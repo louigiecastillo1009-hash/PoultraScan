@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 import requests
 
 BREVO_SMTP_URL = "https://api.brevo.com/v3/smtp/email"
-DEFAULT_APP_URL = "https://poultra-scan.vercel.app"
+DEFAULT_APP_URL = "https://poultry-scan.vercel.app"
 
 # Shared Poultry Scan AgriTech brand palette (matches the frontend theme)
 BRAND_PRIMARY = "#2E7D32"
