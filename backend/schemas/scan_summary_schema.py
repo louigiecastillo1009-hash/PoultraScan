@@ -86,6 +86,9 @@ class DashboardStatsSchema(BaseModel):
     total_farms: int
     healthy_percentage: float
     anomalies_detected: int
+    total_oil_ml: float = 0.0
+    average_oil_per_scan_ml: float = 0.0
+    scans_with_oil: int = 0
     disease_breakdown: list[DiseaseBreakdownItemSchema]
     farm_health_index: list[FarmHealthIndexItemSchema]
     recent_scans: list[ScanHistoryItemSchema]

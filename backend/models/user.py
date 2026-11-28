@@ -24,6 +24,13 @@ class User(Base):
     reset_token = Column(String(255), nullable=True)
     reset_token_expiry = Column(DateTime(timezone=True), nullable=True)
 
+    # Email verification. Only a SHA-256 hash of the link token is stored, so a
+    # leaked DB dump can't be used to verify accounts.
+    email_verified_at = Column(DateTime(timezone=True), nullable=True)
+    email_verification_token_hash = Column(String(64), nullable=True, index=True)
+    email_verification_expiry = Column(DateTime(timezone=True), nullable=True)
+    email_verification_sent_at = Column(DateTime(timezone=True), nullable=True)
+
     # Set once the "Welcome to Poultry Scan" email has gone out (first login only)
     welcome_email_sent_at = Column(DateTime(timezone=True), nullable=True)
 

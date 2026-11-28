@@ -6,6 +6,7 @@ import {
   MdWarning,
   MdHomeWork,
   MdRadar,
+  MdOpacity,
 } from 'react-icons/md';
 
 import { useDashboardStats } from '../hooks/useDashboard';
@@ -16,6 +17,14 @@ import { AlertFeed, AnomalyChart, FarmHealthChart, MetricCard, ScanSummary } fro
 function getFirstName(name) {
   if (!name) return '';
   return String(name).trim().split(' ')[0];
+}
+
+function formatOil(ml) {
+  const value = Number(ml) || 0;
+  if (value >= 1000) {
+    return `${(value / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} L`;
+  }
+  return `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })} ml`;
 }
 
 function getGreeting() {
@@ -145,7 +154,7 @@ export default function Dashboard() {
 
       {!loading && !error && stats && (
         <div className="mt-8">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
             <MetricCard
               icon={MdHomeWork}
               label="Total farms"
@@ -173,6 +182,18 @@ export default function Dashboard() {
               value={stats.anomalies_detected.toLocaleString()}
               caption="Across all completed scans"
               accent="anomaly"
+            />
+            <MetricCard
+              icon={MdOpacity}
+              label="Total chicken oil"
+              value={formatOil(stats.total_oil_ml)}
+              caption={
+                stats.scans_with_oil
+                  ? `Avg ${formatOil(stats.average_oil_per_scan_ml)} per scan · ${stats.scans_with_oil.toLocaleString()} scan${stats.scans_with_oil === 1 ? '' : 's'}`
+                  : 'No oil estimates yet'
+              }
+              accent="oil"
+              className="col-span-2 lg:col-span-1"
             />
           </div>
 

@@ -297,13 +297,21 @@ class ScanSummaryService:
                 func.coalesce(func.sum(ScanSummary.total_detected), 0),
                 func.coalesce(func.sum(ScanSummary.healthy_count), 0),
                 func.coalesce(func.sum(ScanSummary.diseased_count), 0),
+                # Per-scan totals already prefer the user's measured oil over
+                # the AI estimate (see recalculate_for_session).
+                func.coalesce(func.sum(ScanSummary.estimated_total_oil_ml), 0),
+                func.count(ScanSummary.estimated_total_oil_ml),
             )
             .join(ScanSession, ScanSummary.scan_session_id == ScanSession.id)
             .join(Farm, ScanSession.farm_id == Farm.id)
             .filter(Farm.user_id == user_id)
             .first()
         )
-        total_birds_detected, total_healthy, total_diseased = totals
+        total_birds_detected, total_healthy, total_diseased, total_oil_ml, scans_with_oil = totals
+        total_oil_ml = round(float(total_oil_ml or 0), 2)
+        average_oil_per_scan_ml = (
+            round(total_oil_ml / scans_with_oil, 2) if scans_with_oil else 0.0
+        )
 
         healthy_percentage = (
             round((total_healthy / total_birds_detected) * 100, 1)
@@ -385,6 +393,9 @@ class ScanSummaryService:
             "total_birds_detected": total_birds_detected,
             "healthy_percentage": healthy_percentage,
             "anomalies_detected": total_diseased,
+            "total_oil_ml": total_oil_ml,
+            "average_oil_per_scan_ml": average_oil_per_scan_ml,
+            "scans_with_oil": scans_with_oil,
             "disease_breakdown": disease_breakdown,
             "farm_health_index": farm_health_index,
             "recent_scans": recent_scans,

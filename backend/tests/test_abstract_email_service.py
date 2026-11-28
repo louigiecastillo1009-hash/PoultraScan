@@ -306,7 +306,7 @@ def test_register_rejects_risky_email(monkeypatch):
         fullname="Test User",
         username="tester",
         email="temp@mailinator.com",
-        password="strongpassword123",
+        password="Strong!Pass123",
     )
 
     with pytest.raises(HTTPException) as exc:
@@ -332,7 +332,7 @@ def test_register_allows_valid_email(monkeypatch):
         fullname="Test User",
         username="tester",
         email="user@example.com",
-        password="strongpassword123",
+        password="Strong!Pass123",
     )
     db = FakeDB()
 

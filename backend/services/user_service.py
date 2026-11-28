@@ -1,3 +1,4 @@
+import hashlib
 import secrets
 import string
 import io
@@ -9,6 +10,7 @@ from models.user import User
 from schemas.user_schema import RegisterUserSchema, UpdateUserSchema
 from services.abstract_email_service import AbstractEmailService
 from utils.security import hash_password, verify_password
+from utils.password_policy import enforce_password_policy
 from utils.jwt_handler import create_access_token
 from fastapi import UploadFile
 from utils.image_compression import compress_image
@@ -17,6 +19,32 @@ import cloudinary.uploader
 
 MAX_AVATAR_SIZE = 5 * 1024 * 1024      # 5MB — real limit, checked AFTER compression
 RAW_UPLOAD_CAP = 25 * 1024 * 1024      # 25MB — just blocks absurd uploads before wasting CPU compressing them
+
+EMAIL_VERIFICATION_TTL = timedelta(hours=24)
+EMAIL_VERIFICATION_RESEND_COOLDOWN = timedelta(seconds=60)
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _as_utc(dt: datetime | None) -> datetime | None:
+    if dt is not None and dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
+class EmailNotVerifiedError(HTTPException):
+    """Raised on login for accounts that haven't clicked their verification link."""
+
+    CODE = "EMAIL_NOT_VERIFIED"
+
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please verify your email before signing in. Check your inbox for the verification link.",
+            headers={"X-Error-Code": self.CODE},
+        )
 
 
 class UserService:
@@ -100,6 +128,10 @@ class UserService:
                 detail=check_result.get("reason") or "This email address appears invalid or risky.",
             )
 
+        enforce_password_policy(
+            user.password, email=user.email, fullname=user.fullname, username=user.username
+        )
+
         hashed_password = hash_password(user.password)
 
         new_user = User(
@@ -121,6 +153,11 @@ class UserService:
 
         if not user or not verify_password(password, user.password):
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
+
+        # Checked only AFTER the password matches, so this can't be used to
+        # probe which emails are registered.
+        if user.email_verified_at is None:
+            raise EmailNotVerifiedError()
 
         return user
 
@@ -177,9 +214,63 @@ class UserService:
         if expiry < datetime.now(timezone.utc):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset code")
 
+        enforce_password_policy(
+            new_password, email=user.email, fullname=user.fullname, username=user.username
+        )
+
         user.password = hash_password(new_password)
         user.reset_token = None
         user.reset_token_expiry = None
+        db.commit()
+        db.refresh(user)
+        return user
+
+    @staticmethod
+    def create_email_verification_token(db: Session, user: User) -> str:
+        """Issue a fresh single-use verification token (invalidates older links).
+
+        Only the SHA-256 hash is persisted; the raw token goes in the email link.
+        """
+        token = secrets.token_urlsafe(32)
+        now = datetime.now(timezone.utc)
+        user.email_verification_token_hash = _hash_token(token)
+        user.email_verification_expiry = now + EMAIL_VERIFICATION_TTL
+        user.email_verification_sent_at = now
+        db.commit()
+        db.refresh(user)
+        return token
+
+    @staticmethod
+    def can_resend_verification(user: User) -> bool:
+        sent_at = _as_utc(user.email_verification_sent_at)
+        if sent_at is None:
+            return True
+        return datetime.now(timezone.utc) - sent_at >= EMAIL_VERIFICATION_RESEND_COOLDOWN
+
+    @staticmethod
+    def verify_email_token(db: Session, token: str) -> User:
+        invalid = HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This verification link is invalid or has expired. Please request a new one.",
+        )
+        if not token or len(token) > 128:
+            raise invalid
+
+        user = (
+            db.query(User)
+            .filter(User.email_verification_token_hash == _hash_token(token))
+            .first()
+        )
+        if not user:
+            raise invalid
+
+        expiry = _as_utc(user.email_verification_expiry)
+        if expiry is None or expiry < datetime.now(timezone.utc):
+            raise invalid
+
+        user.email_verified_at = datetime.now(timezone.utc)
+        user.email_verification_token_hash = None
+        user.email_verification_expiry = None
         db.commit()
         db.refresh(user)
         return user
@@ -211,6 +302,15 @@ class UserService:
     def find_or_create_google_user(db: Session, email: str, fullname: str, avatar_url: str | None = None) -> User:
         user = UserService.find_by_email(db, email)
         if user:
+            # Google only hands us verified emails, so signing in with Google
+            # proves ownership of the address.
+            if user.email_verified_at is None:
+                user.email_verified_at = datetime.now(timezone.utc)
+                user.email_verification_token_hash = None
+                user.email_verification_expiry = None
+                db.commit()
+                db.refresh(user)
+
             # Backfill avatar for existing accounts that don't have one yet
             # (won't overwrite an avatar the user uploaded manually)
             if avatar_url and not user.avatar_url:
@@ -230,8 +330,9 @@ class UserService:
             fullname=fullname or base_username,
             username=username,
             email=email,
-            password=secrets.token_hex(32),
+            password=hash_password(secrets.token_urlsafe(32)),
             avatar_url=avatar_url,
+            email_verified_at=datetime.now(timezone.utc),
         )
         db.add(new_user)
         db.commit()

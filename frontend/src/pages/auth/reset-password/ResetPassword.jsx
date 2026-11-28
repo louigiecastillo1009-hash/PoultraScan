@@ -14,58 +14,9 @@ import {
   AuthSubmitButton,
   AuthAlert,
   AuthStatusIcon,
+  PasswordChecklist,
 } from "../components";
-
-function evaluatePasswordStrength(password) {
-  if (!password) {
-    return {
-      score: 0,
-      text: "Empty",
-      labelClassName: "text-[#6B6E58]",
-      barClassName: "bg-[#101107]/10",
-    };
-  }
-
-  let score = 0;
-  if (password.length >= 8) score += 1;
-  if (/[A-Z]/.test(password)) score += 1;
-  if (/[0-9]/.test(password)) score += 1;
-  if (/[^A-Za-z0-9]/.test(password)) score += 1;
-
-  if (score <= 1) {
-    return {
-      score,
-      text: "Weak",
-      labelClassName: "text-[#B3261E]",
-      barClassName: "bg-[#B3261E]",
-    };
-  }
-
-  if (score === 2) {
-    return {
-      score,
-      text: "Fair",
-      labelClassName: "text-[#8A6D1F]",
-      barClassName: "bg-[#B1A03E]",
-    };
-  }
-
-  if (score === 3) {
-    return {
-      score,
-      text: "Good",
-      labelClassName: "text-[#4D6938]",
-      barClassName: "bg-[#6E8C56]",
-    };
-  }
-
-  return {
-    score,
-    text: "Strong",
-    labelClassName: "text-[#3F5C2E]",
-    barClassName: "bg-[#3F5C2E]",
-  };
-}
+import { evaluatePassword } from "../utils/passwordPolicy";
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -79,7 +30,7 @@ export default function ResetPassword() {
   const [formError, setFormError] = useState(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const strength = evaluatePasswordStrength(password);
+  const passwordEvaluation = evaluatePassword(password);
   const passwordsMatch = !confirmPassword || password === confirmPassword;
 
   const handleSubmit = async (e) => {
@@ -90,8 +41,8 @@ export default function ResetPassword() {
       setFormError("Passwords do not match.");
       return;
     }
-    if (password.length < 8) {
-      setFormError("Your password must be at least 8 characters long.");
+    if (!passwordEvaluation.isValid) {
+      setFormError("Please choose a stronger password that meets all the requirements below.");
       return;
     }
     if (!token) {
@@ -192,37 +143,7 @@ export default function ResetPassword() {
               </p>
             )}
 
-            <div className="pt-1">
-              <div className="flex items-center justify-between gap-3 px-1">
-                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6B6E58]">
-                  Password strength
-                </span>
-                <span
-                  aria-live="polite"
-                  className={`text-[11px] font-semibold ${strength.labelClassName}`}
-                >
-                  {strength.text}
-                </span>
-              </div>
-
-              <div className="mt-2 flex h-1.5 gap-1.5" aria-hidden="true">
-                {[1, 2, 3, 4].map((index) => (
-                  <span
-                    key={index}
-                    className={`h-full flex-1 rounded-full transition-colors duration-300 ${
-                      password && strength.score >= index
-                        ? strength.barClassName
-                        : "bg-[#101107]/10"
-                    }`}
-                  />
-                ))}
-              </div>
-
-              <p className="mt-2 px-1 text-[11px] leading-5 text-[#6B6E58]">
-                Use at least 8 characters with a mix of letters, numbers, and
-                symbols.
-              </p>
-            </div>
+            <PasswordChecklist password={password} evaluation={passwordEvaluation} />
 
             <AuthSubmitButton
               label="Reset password"

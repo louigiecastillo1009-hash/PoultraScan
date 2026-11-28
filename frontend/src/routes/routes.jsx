@@ -4,6 +4,7 @@ import Register from '../pages/auth/register/Register';
 import ForgotPassword from '../pages/auth/forgot-password/ForgotPassword';
 import VerifyResetCode from '../pages/auth/verify-reset-code/VerifyResetCode';
 import ResetPassword from '../pages/auth/reset-password/ResetPassword';
+import VerifyEmail from '../pages/auth/verify-email/VerifyEmail';
 import Dashboard from '../pages/dashboard/page/Dashboard';
 import FarmDetails from '../pages/farm/page/Farm';
 import FarmList from '../pages/farm/page/FarmList';
@@ -25,6 +26,7 @@ export default function AppRoutes(){
             <Route path='/forgot-password' element={<ForgotPassword/>}/>
             <Route path='/verify-reset-code' element={<VerifyResetCode/>}/>
             <Route path='/reset-password' element={<ResetPassword/>}/>
+            <Route path='/verify-email' element={<VerifyEmail/>}/>
             <Route path='home' element={<HomePage/>} />
             <Route element={<ProtectedRoute/>}>
                 <Route element={<AppLayout/>}>

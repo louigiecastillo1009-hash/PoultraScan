@@ -1,5 +1,6 @@
 from datetime import timedelta
 import logging
+import os
 
 from sqlalchemy.orm import Session
 from fastapi import status, Response, HTTPException
@@ -9,7 +10,7 @@ from database.database import SessionLocal
 from utils.jwt_handler import ACCESS_TOKEN_EXPIRE_MINUTES
 from services.user_service import UserService
 from services.notification_service import NotificationService
-from services.email_service import EmailService
+from services.email_service import EmailService, app_url
 from utils.google_auth import get_google_user_info
 from utils.jwt_handler import create_access_token
 from schemas.user_schema import (
@@ -19,6 +20,8 @@ from schemas.user_schema import (
     ForgotPasswordSchema,
     VerifyResetCodeSchema,
     ResetPasswordSchema,
+    VerifyEmailSchema,
+    ResendVerificationSchema,
 )
 from schemas.notification_schema import CreateNotificationSchema
 
@@ -63,18 +66,78 @@ def _welcome_email_task_for(db: Session, user) -> BackgroundTask | None:
     )
 
 
+def _is_production() -> bool:
+    return os.getenv("APP_ENV", "DEVELOPMENT").strip().upper() == "PRODUCTION"
+
+
+def _send_verification_email_task(email: str, token: str, name: str) -> None:
+    """Runs after the response is sent so a slow/failed email never breaks sign-up.
+
+    If the user never receives it, they can use "Resend verification email".
+    """
+    if not EmailService.is_configured():
+        if _is_production():
+            logger.error("Brevo is not configured; verification email to %s was NOT sent", email)
+        else:
+            # Local dev without Brevo: print the link so you can still verify.
+            logger.warning(
+                "[DEV] Brevo not configured. Verification link for %s: %s/verify-email?token=%s",
+                email, app_url(), token,
+            )
+        return
+    try:
+        EmailService.send_verification_email(email, token, name)
+    except Exception as exc:
+        logger.warning("Failed to send verification email to %s: %s", email, exc)
+
+
 class AuthController:
 
     @staticmethod
     def register(user: RegisterUserSchema, db: Session):
         new_user = UserService.register(db, user)
+        token = UserService.create_email_verification_token(db, new_user)
         return JSONResponse(
             status_code=status.HTTP_201_CREATED,
             content={
-                "message": "User registered successfully",
+                "message": "Account created. Check your email for a link to verify your address.",
+                "verification_required": True,
                 "user": UserResponseSchema.model_validate(new_user).model_dump(mode="json")
-            }
+            },
+            background=BackgroundTask(
+                _send_verification_email_task,
+                new_user.email, token, new_user.fullname or new_user.username,
+            ),
         )
+
+    @staticmethod
+    def verify_email(payload: VerifyEmailSchema, db: Session):
+        UserService.verify_email_token(db, payload.token)
+        return {"message": "Your email has been verified. You can now sign in."}
+
+    @staticmethod
+    def resend_verification(payload: ResendVerificationSchema, db: Session):
+        # Same response no matter what, so this can't be used to discover
+        # which emails are registered or already verified.
+        generic = JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={
+                "message": "If that account exists and isn't verified yet, we've sent a new verification link.",
+            },
+        )
+
+        user = UserService.find_by_email(db, payload.email)
+        if not user or user.email_verified_at is not None:
+            return generic
+        if not UserService.can_resend_verification(user):
+            return generic
+
+        token = UserService.create_email_verification_token(db, user)
+        generic.background = BackgroundTask(
+            _send_verification_email_task,
+            user.email, token, user.fullname or user.username,
+        )
+        return generic
 
     @staticmethod
     def login(credentials: LoginUserSchema, db: Session):

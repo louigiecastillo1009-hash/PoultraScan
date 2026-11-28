@@ -17,15 +17,19 @@ const accents = {
     tile: 'bg-critical-soft text-critical',
     line: 'bg-critical',
   },
+  oil: {
+    tile: 'bg-gold-soft text-olive',
+    line: 'bg-olive',
+  },
 };
 
-export default function MetricCard({ icon: Icon, label, value, caption, accent = 'farm' }) {
+export default function MetricCard({ icon: Icon, label, value, caption, accent = 'farm', className = '' }) {
   const a = accents[accent] || accents.farm;
 
   return (
     <Surface
       padding="none"
-      className="group relative overflow-hidden p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover sm:p-6"
+      className={`group relative overflow-hidden p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover sm:p-6 ${className}`}
     >
       <div className="flex items-start justify-between gap-3">
         <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${a.tile}`}>

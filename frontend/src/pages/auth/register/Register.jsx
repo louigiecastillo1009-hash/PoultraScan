@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   FiAlertCircle,
-  FiCheck,
   FiLock,
   FiMail,
   FiShield,
@@ -14,104 +13,53 @@ import {
   AuthCard,
   AuthField,
   AuthSubmitButton,
+  AuthStatusIcon,
+  PasswordChecklist,
 } from "../components";
+import ResendVerification from "../components/ResendVerification";
+import { evaluatePassword } from "../utils/passwordPolicy";
 import {
   InfoModal,
   PrivacyPolicyContent,
   TermsOfServiceContent,
 } from "../../../components";
 
-function SuccessModal({ onDone }) {
-  const [countdown, setCountdown] = useState(3);
-
-  useEffect(() => {
-    const redirectTimer = setTimeout(() => {
-      onDone();
-    }, 3000);
-
-    const tickInterval = setInterval(() => {
-      setCountdown((prev) => (prev > 1 ? prev - 1 : 1));
-    }, 1000);
-
-    return () => {
-      clearTimeout(redirectTimer);
-      clearInterval(tickInterval);
-    };
-  }, [onDone]);
-
+function CheckEmailModal({ email, onDone }) {
   return (
     <div className="auth-scope fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-[#101107]/60 backdrop-blur-sm" />
 
-      <div className="relative w-full max-w-sm overflow-hidden rounded-[28px] border border-[#101107]/10 bg-[#FCFDF7] p-7 text-center shadow-[0_40px_90px_-40px_rgba(16,17,7,0.75)] sm:p-8">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="check-email-title"
+        className="relative w-full max-w-sm overflow-hidden rounded-[28px] border border-[#101107]/10 bg-[#FCFDF7] p-7 text-center shadow-[0_40px_90px_-40px_rgba(16,17,7,0.75)] sm:p-8"
+      >
         <span
           aria-hidden="true"
           className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#B1A03E]/70 to-transparent"
         />
 
-        <div className="relative mx-auto h-20 w-20">
-          <svg
-            aria-hidden="true"
-            className="h-20 w-20"
-            viewBox="0 0 80 80"
-          >
-            <circle
-              cx="40"
-              cy="40"
-              r="36"
-              fill="none"
-              stroke="#E6EBD6"
-              strokeWidth="3"
-            />
-            <circle
-              cx="40"
-              cy="40"
-              r="36"
-              fill="none"
-              stroke="#6E8C56"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeDasharray="226.19"
-              strokeDashoffset="226.19"
-              style={{
-                animation: "authCircleDraw 0.6s ease-out forwards",
-                transform: "rotate(-90deg)",
-                transformOrigin: "50% 50%",
-              }}
-            />
-          </svg>
-          <div
-            className="absolute inset-0 flex items-center justify-center"
-            style={{ animation: "authCheckPop 0.4s ease-out 0.5s both" }}
-          >
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#6E8C56] shadow-[0_10px_24px_-10px_rgba(110,140,86,0.8)]">
-              <FiCheck
-                className="text-[22px] text-[#101107]"
-                strokeWidth={3}
-                aria-hidden="true"
-              />
-            </div>
-          </div>
-        </div>
+        <AuthStatusIcon icon={FiMail} />
 
-        <h2 className="auth-display mt-5 text-[26px] font-semibold leading-tight tracking-[-0.03em] text-[#101107]">
-          Account created
+        <h2
+          id="check-email-title"
+          className="auth-display mt-5 text-[26px] font-semibold leading-tight tracking-[-0.03em] text-[#101107]"
+        >
+          Check your inbox
         </h2>
         <p className="mt-2 text-[13.5px] leading-6 text-[#555743]">
-          Your Poultry Scan AI account is ready. Taking you to sign in in{" "}
-          <span className="font-semibold text-[#101107]">{countdown}</span>...
+          We sent a verification link to{" "}
+          <span className="font-semibold break-all text-[#101107]">{email}</span>.
+          Click it to activate your account, then sign in. The link expires in 24 hours.
         </p>
 
-        <style>{`
-          @keyframes authCircleDraw {
-            to { stroke-dashoffset: 0; }
-          }
-          @keyframes authCheckPop {
-            0% { opacity: 0; transform: scale(0.5); }
-            70% { opacity: 1; transform: scale(1.1); }
-            100% { opacity: 1; transform: scale(1); }
-          }
-        `}</style>
+        <div className="mt-6">
+          <AuthSubmitButton type="button" label="Go to sign in" onClick={onDone} />
+        </div>
+
+        <p className="mt-4 text-[12px] text-[#6B6E58]">Didn't get it? Check spam, or</p>
+        <ResendVerification email={email} className="mt-1" />
       </div>
     </div>
   );
@@ -130,9 +78,16 @@ export default function Register() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [legalDoc, setLegalDoc] = useState(null); // null | "terms" | "privacy"
 
+  const passwordEvaluation = evaluatePassword(password, { email, fullname: fullName });
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError("");
+
+    if (!passwordEvaluation.isValid) {
+      setFormError("Please choose a stronger password that meets all the requirements below.");
+      return;
+    }
 
     if (password !== confirmPassword) {
       setFormError("Passwords do not match!");
@@ -210,6 +165,8 @@ export default function Register() {
               password
             />
 
+            <PasswordChecklist password={password} evaluation={passwordEvaluation} />
+
             <AuthField
               id="register-confirm-password"
               name="confirmPassword"
@@ -274,7 +231,9 @@ export default function Register() {
         </AuthCard>
       </AuthLayout>
 
-      {showSuccess && <SuccessModal onDone={() => navigate("/login")} />}
+      {showSuccess && (
+        <CheckEmailModal email={email} onDone={() => navigate("/login")} />
+      )}
 
       <InfoModal
         isOpen={legalDoc === "terms"}

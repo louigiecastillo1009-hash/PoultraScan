@@ -10,6 +10,8 @@ from schemas.user_schema import (
     VerifyResetCodeSchema,
     ResetPasswordSchema,
     GoogleLoginSchema,
+    VerifyEmailSchema,
+    ResendVerificationSchema,
 )
 from middleware.auth_middleware import get_current_user_id
 
@@ -25,6 +27,22 @@ def register(
     db: Session = Depends(get_db)
 ):
     return AuthController.register(user, db)
+
+
+@router.post("/verify-email")
+def verify_email(
+    payload: VerifyEmailSchema,
+    db: Session = Depends(get_db)
+):
+    return AuthController.verify_email(payload, db)
+
+
+@router.post("/resend-verification")
+def resend_verification(
+    payload: ResendVerificationSchema,
+    db: Session = Depends(get_db)
+):
+    return AuthController.resend_verification(payload, db)
 
 
 @router.post("/login")

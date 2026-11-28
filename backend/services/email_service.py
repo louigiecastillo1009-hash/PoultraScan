@@ -1,5 +1,6 @@
 import html
 import os
+from urllib.parse import urlencode
 
 import requests
 
@@ -14,6 +15,11 @@ BRAND_CANVAS = "#F8FAF7"
 BRAND_INK = "#1B1D1B"
 BRAND_TEXT_MUTED = "#6B7280"
 BRAND_BORDER = "#E5E7EB"
+
+
+def app_url() -> str:
+    """Public frontend URL used in email links (no trailing slash)."""
+    return (os.getenv("FRONTEND_URL") or DEFAULT_APP_URL).rstrip("/")
 
 
 class EmailService:
@@ -144,7 +150,7 @@ class EmailService:
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0 0;">
         <tr>
           <td align="center" style="background-color:{BRAND_PRIMARY};border-radius:8px;">
-            <a href="{DEFAULT_APP_URL}/verify-reset-code" target="_blank"
+            <a href="{app_url()}/verify-reset-code" target="_blank"
                style="display:inline-block;padding:12px 28px;color:#ffffff;font-size:14px;font-weight:bold;text-decoration:none;">
               Enter Your Code
             </a>
@@ -156,6 +162,47 @@ class EmailService:
             to_email,
             "Your Poultry Scan AI password reset code",
             cls._render_shell("Password Reset", body_html),
+        )
+
+    @classmethod
+    def send_verification_email(cls, to_email: str, token: str, name: str | None = None) -> None:
+        """Email a one-click verification link after registration."""
+        greeting = html.escape((name or "").strip() or "there")
+        link = html.escape(f"{app_url()}/verify-email?{urlencode({'token': token})}", quote=True)
+
+        body_html = f"""      <h1 style="margin:0 0 12px 0;color:{BRAND_INK};font-size:22px;line-height:28px;">Verify your email, {greeting}</h1>
+      <p style="margin:0 0 24px 0;color:{BRAND_TEXT_MUTED};font-size:15px;line-height:24px;">
+        Thanks for signing up for Poultry Scan AI. Please confirm this is your email address
+        by clicking the button below. You'll be able to sign in once it's verified.
+      </p>
+
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px 0;">
+        <tr>
+          <td align="center" style="background-color:{BRAND_PRIMARY};border-radius:8px;">
+            <a href="{link}" target="_blank"
+               style="display:inline-block;padding:12px 28px;color:#ffffff;font-size:14px;font-weight:bold;text-decoration:none;">
+              Verify Email Address
+            </a>
+          </td>
+        </tr>
+      </table>
+
+      <p style="margin:0 0 8px 0;color:{BRAND_TEXT_MUTED};font-size:13px;line-height:20px;">
+        If the button doesn't work, copy and paste this link into your browser:
+      </p>
+      <p style="margin:0 0 20px 0;font-size:13px;line-height:20px;word-break:break-all;">
+        <a href="{link}" target="_blank" style="color:{BRAND_PRIMARY};">{link}</a>
+      </p>
+
+      <p style="margin:0;color:{BRAND_TEXT_MUTED};font-size:14px;line-height:22px;">
+        This link expires in <strong style="color:{BRAND_INK};">24 hours</strong>. If you didn't create an account,
+        you can safely ignore this email.
+      </p>"""
+
+        cls._send(
+            to_email,
+            "Verify your Poultry Scan AI email",
+            cls._render_shell("Verify your email", body_html),
         )
 
     @classmethod
@@ -195,7 +242,7 @@ class EmailService:
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:12px 0 0 0;">
         <tr>
           <td align="center" style="background-color:{BRAND_PRIMARY};border-radius:8px;">
-            <a href="{DEFAULT_APP_URL}/dashboard" target="_blank"
+            <a href="{app_url()}/dashboard" target="_blank"
                style="display:inline-block;padding:12px 28px;color:#ffffff;font-size:14px;font-weight:bold;text-decoration:none;">
               Go to Dashboard
             </a>

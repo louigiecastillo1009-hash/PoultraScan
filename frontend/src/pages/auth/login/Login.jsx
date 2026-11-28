@@ -14,6 +14,12 @@ import {
   AuthField,
   AuthSubmitButton,
 } from "../components";
+import ResendVerification from "../components/ResendVerification";
+import {
+  InfoModal,
+  PrivacyPolicyContent,
+  TermsOfServiceContent,
+} from "../../../components";
 
 export default function Login() {
   const { login, loading, error, loginWithGoogle } = useAuth();
@@ -23,6 +29,8 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
+  const [legalDoc, setLegalDoc] = useState(null); // null | "terms" | "privacy"
+  const [needsVerification, setNeedsVerification] = useState(false);
 
   // Server wake-up state
   const [serverStatus, setServerStatus] = useState("waking"); // "waking" | "ready" | "unreachable"
@@ -48,11 +56,14 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setNeedsVerification(false);
     try {
       await login({ email, password, rememberMe });
       navigate("/dashboard"); // adjust to your actual post-login route
-    } catch {
-      // error already captured in `error` state from useAuth
+    } catch (err) {
+      // error message already captured in `error` state from useAuth;
+      // 403 means correct password but the email isn't verified yet.
+      if (err?.status === 403) setNeedsVerification(true);
     }
   };
 
@@ -72,6 +83,7 @@ export default function Login() {
   });
 
   return (
+    <>
     <AuthLayout>
       <AuthCard
         eyebrow="Account access"
@@ -122,6 +134,10 @@ export default function Login() {
               />
               <span>{error}</span>
             </div>
+          )}
+
+          {needsVerification && (
+            <ResendVerification email={email} className="px-1" />
           )}
 
           <AuthField
@@ -224,7 +240,44 @@ export default function Login() {
             Create an account
           </Link>
         </p>
+
+        <p className="mt-4 text-center text-[11.5px] leading-5 text-[#555743]">
+          By signing in, you agree to our{" "}
+          <button
+            type="button"
+            onClick={() => setLegalDoc("terms")}
+            className="font-semibold text-[#564F1E] underline decoration-[#564F1E]/30 underline-offset-2 transition-colors hover:text-[#101107] hover:decoration-[#101107]/50"
+          >
+            Terms of Service
+          </button>{" "}
+          and{" "}
+          <button
+            type="button"
+            onClick={() => setLegalDoc("privacy")}
+            className="font-semibold text-[#564F1E] underline decoration-[#564F1E]/30 underline-offset-2 transition-colors hover:text-[#101107] hover:decoration-[#101107]/50"
+          >
+            Privacy Policy
+          </button>
+          .
+        </p>
       </AuthCard>
     </AuthLayout>
+
+    <InfoModal
+      isOpen={legalDoc === "terms"}
+      onClose={() => setLegalDoc(null)}
+      title="Terms of Service"
+    >
+      <TermsOfServiceContent />
+    </InfoModal>
+
+    <InfoModal
+      isOpen={legalDoc === "privacy"}
+      onClose={() => setLegalDoc(null)}
+      title="Privacy Policy"
+    >
+      <PrivacyPolicyContent />
+    </InfoModal>
+    </>
   );
 }

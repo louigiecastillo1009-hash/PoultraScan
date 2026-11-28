@@ -52,3 +52,11 @@ class VerifyResetCodeSchema(BaseModel):
 class ResetPasswordSchema(BaseModel):
     token: str
     new_password: str
+
+
+class VerifyEmailSchema(BaseModel):
+    token: str
+
+
+class ResendVerificationSchema(BaseModel):
+    email: EmailStr

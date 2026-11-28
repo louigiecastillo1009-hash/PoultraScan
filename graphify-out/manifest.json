@@ -24,9 +24,9 @@
     "semantic_hash": "9a1794e7d02af4fb71f75772667960cf"
   },
   "backend/controllers/auth_controller.py": {
-    "mtime": 1795155110.8697727,
-    "seen": 1795155178.4895318,
-    "ast_hash": "8fff95a4c10a4f3b6aef8db33af82ada",
+    "mtime": 1795827147.3285167,
+    "seen": 1795827313.1557698,
+    "ast_hash": "5cd332908df3f80dd49137e8888fdfad",
     "semantic_hash": ""
   },
   "backend/controllers/chicken_image_controller.py": {
@@ -252,9 +252,9 @@
     "semantic_hash": "76dfc0f64db9c1e253224443dbe1514d"
   },
   "backend/models/user.py": {
-    "mtime": 1795155064.18207,
-    "seen": 1795155178.4957166,
-    "ast_hash": "3eb96b3dd60219a25e57345aed0e55f8",
+    "mtime": 1795827089.1404757,
+    "seen": 1795827313.19759,
+    "ast_hash": "af51b9fac217a14114936a2fcb54078f",
     "semantic_hash": ""
   },
   "backend/package.json": {
@@ -276,10 +276,10 @@
     "semantic_hash": ""
   },
   "backend/routes/auth_route.py": {
-    "mtime": 1789193533.1249626,
-    "seen": 1794985661.952369,
-    "ast_hash": "c99225651b7ffd19d0c30d63883e3a21",
-    "semantic_hash": "c99225651b7ffd19d0c30d63883e3a21"
+    "mtime": 1795827147.3305302,
+    "seen": 1795827313.202821,
+    "ast_hash": "90b493fd87973b67ce37eb50a0025e97",
+    "semantic_hash": ""
   },
   "backend/routes/chicken_image_route.py": {
     "mtime": 1783131686.918073,
@@ -390,16 +390,16 @@
     "semantic_hash": ""
   },
   "backend/schemas/scan_summary_schema.py": {
-    "mtime": 1783404173.2280822,
-    "seen": 1794985661.9524004,
-    "ast_hash": "f38b7e03cf51d743bd137fbeac89c2f0",
-    "semantic_hash": "f38b7e03cf51d743bd137fbeac89c2f0"
+    "mtime": 1795827373.8250968,
+    "seen": 1795827421.9696834,
+    "ast_hash": "1a2226737d12c0d57ca2164ca206e2b2",
+    "semantic_hash": ""
   },
   "backend/schemas/user_schema.py": {
-    "mtime": 1789193520.5416,
-    "seen": 1794985661.952402,
-    "ast_hash": "6eb13fcf3ac81735cbb8c76ecbc70593",
-    "semantic_hash": "6eb13fcf3ac81735cbb8c76ecbc70593"
+    "mtime": 1795827147.3295295,
+    "seen": 1795827313.233705,
+    "ast_hash": "ba4a17932625cf7194487dd75c266592",
+    "semantic_hash": ""
   },
   "backend/services/abstract_email_service.py": {
     "mtime": 1789194152.2980666,
@@ -432,9 +432,9 @@
     "semantic_hash": ""
   },
   "backend/services/email_service.py": {
-    "mtime": 1795155078.328516,
-    "seen": 1795155178.4999864,
-    "ast_hash": "b89d56324b7ce5975466df1e6a88e091",
+    "mtime": 1795827129.1155772,
+    "seen": 1795827313.2382011,
+    "ast_hash": "900b68b81e0adce00ca3935863510a10",
     "semantic_hash": ""
   },
   "backend/services/farm_service.py": {
@@ -462,15 +462,15 @@
     "semantic_hash": ""
   },
   "backend/services/scan_summary_service.py": {
-    "mtime": 1795052033.2210975,
-    "seen": 1795052102.4606059,
-    "ast_hash": "100fe7120645158c8e3990230eda46da",
+    "mtime": 1795827373.8236613,
+    "seen": 1795827421.9713428,
+    "ast_hash": "257eda7192297c1d4e033906b0c4cf6b",
     "semantic_hash": ""
   },
   "backend/services/user_service.py": {
-    "mtime": 1795155095.0824318,
-    "seen": 1795155178.5007155,
-    "ast_hash": "0078eff45ae4f770fcd7cdf3dddbcb83",
+    "mtime": 1795827110.9090707,
+    "seen": 1795827313.2446105,
+    "ast_hash": "03ed712759bbfc523688e989b2f1afa5",
     "semantic_hash": ""
   },
   "backend/tests/conftest.py": {
@@ -480,10 +480,10 @@
     "semantic_hash": "647c3bbc55bfebf2207578d9ca33b12c"
   },
   "backend/tests/test_abstract_email_service.py": {
-    "mtime": 1789194251.196733,
-    "seen": 1794985661.9524271,
-    "ast_hash": "b2ed370df090ae9586c15761d1429532",
-    "semantic_hash": "b2ed370df090ae9586c15761d1429532"
+    "mtime": 1795827202.038399,
+    "seen": 1795827313.2503948,
+    "ast_hash": "cf9c62022b5e0de56e21c0780f88652d",
+    "semantic_hash": ""
   },
   "backend/utils/chicken_weight_estimator.py": {
     "mtime": 1783133035.560166,
@@ -582,10 +582,10 @@
     "semantic_hash": ""
   },
   "backend/utils/security.py": {
-    "mtime": 1783066849.6380343,
-    "seen": 1794985661.952458,
-    "ast_hash": "6ff9133d3419a291682c50b94c009b05",
-    "semantic_hash": "6ff9133d3419a291682c50b94c009b05"
+    "mtime": 1795827128.161401,
+    "seen": 1795827313.3383934,
+    "ast_hash": "187ddc03c6b882b15de8c4e82201a083",
+    "semantic_hash": ""
   },
   "frontend/.oxlintrc.json": {
     "mtime": 1783150605.7635076,
@@ -966,10 +966,10 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/auth/api/auth.js": {
-    "mtime": 1789193540.786626,
-    "seen": 1794985661.9525683,
-    "ast_hash": "65c90c7c4848e5bd76713f62b3f15032",
-    "semantic_hash": "65c90c7c4848e5bd76713f62b3f15032"
+    "mtime": 1795827257.526042,
+    "seen": 1795827313.5404043,
+    "ast_hash": "78f1674228dc6a2fc86f30427e0acc69",
+    "semantic_hash": ""
   },
   "frontend/src/pages/auth/components/AuthAlert.jsx": {
     "mtime": 1792750392.9138224,
@@ -1008,10 +1008,10 @@
     "semantic_hash": "c6a77c5f532b601d4bb5f7ab92622e2c"
   },
   "frontend/src/pages/auth/components/index.js": {
-    "mtime": 1792750392.91508,
-    "seen": 1794985661.9525802,
-    "ast_hash": "f478e3bd30098c703f8932d98fd7801a",
-    "semantic_hash": "f478e3bd30098c703f8932d98fd7801a"
+    "mtime": 1795827257.453905,
+    "seen": 1795827313.5423074,
+    "ast_hash": "5e888fc52c4e1c03ee11c1a33661add1",
+    "semantic_hash": ""
   },
   "frontend/src/pages/auth/forgot-password/ForgotPassword.jsx": {
     "mtime": 1792750498.7328274,
@@ -1026,22 +1026,22 @@
     "semantic_hash": "a3afb1579b50389214048aa100f3907f"
   },
   "frontend/src/pages/auth/login/Login.jsx": {
-    "mtime": 1794985906.3234189,
-    "seen": 1794987147.4544857,
-    "ast_hash": "8276778f3a24e5c43fb487dae4c9821b",
+    "mtime": 1795827320.0151558,
+    "seen": 1795827421.9904354,
+    "ast_hash": "69cab2f0e1064ba2655268d1413333ce",
     "semantic_hash": ""
   },
   "frontend/src/pages/auth/register/Register.jsx": {
-    "mtime": 1794985906.3077965,
-    "seen": 1794987147.4544892,
-    "ast_hash": "216e8cbfdc75f6332c35089154e0d1fd",
+    "mtime": 1795827273.118276,
+    "seen": 1795827313.5437143,
+    "ast_hash": "7566cd9886dd0b4309f70fb14f8fd641",
     "semantic_hash": ""
   },
   "frontend/src/pages/auth/reset-password/ResetPassword.jsx": {
-    "mtime": 1792750581.2471108,
-    "seen": 1794985661.9525907,
-    "ast_hash": "5cd6e59604cb7c09d53f7e6840b5470b",
-    "semantic_hash": "5cd6e59604cb7c09d53f7e6840b5470b"
+    "mtime": 1795827284.852924,
+    "seen": 1795827313.5437195,
+    "ast_hash": "2310cb4623b2e21ecb309e7d62ddd515",
+    "semantic_hash": ""
   },
   "frontend/src/pages/auth/verify-reset-code/VerifyResetCode.jsx": {
     "mtime": 1792750535.8068447,
@@ -1068,10 +1068,10 @@
     "semantic_hash": "e4d97650059466fe9e6eed15a5a0f3b4"
   },
   "frontend/src/pages/dashboard/components/MetricCard.jsx": {
-    "mtime": 1792801444.168254,
-    "seen": 1794985661.9525993,
-    "ast_hash": "2f37b096de4ff78494d2035899d42435",
-    "semantic_hash": "2f37b096de4ff78494d2035899d42435"
+    "mtime": 1795827381.579326,
+    "seen": 1795827421.9918954,
+    "ast_hash": "4671a8373af7684a8038d780002a4380",
+    "semantic_hash": ""
   },
   "frontend/src/pages/dashboard/components/ScanSummary.jsx": {
     "mtime": 1792801444.168254,
@@ -1092,9 +1092,9 @@
     "semantic_hash": "8607f2dab3e17b837b4bc12e310db0c6"
   },
   "frontend/src/pages/dashboard/page/Dashboard.jsx": {
-    "mtime": 1795052027.9865355,
-    "seen": 1795052102.503506,
-    "ast_hash": "9b7832ea34b9d576073c368ed5e8e506",
+    "mtime": 1795827373.8283741,
+    "seen": 1795827421.9924452,
+    "ast_hash": "d54e3dbeb133e933e86966827252bdf9",
     "semantic_hash": ""
   },
   "frontend/src/pages/farm/api/farmApi.js": {
@@ -1464,10 +1464,10 @@
     "semantic_hash": ""
   },
   "frontend/src/routes/routes.jsx": {
-    "mtime": 1792801175.1006687,
-    "seen": 1794985661.9527116,
-    "ast_hash": "947a477fd372a8e2d4e0b768c68d8915",
-    "semantic_hash": "947a477fd372a8e2d4e0b768c68d8915"
+    "mtime": 1795827257.7192523,
+    "seen": 1795827313.5868573,
+    "ast_hash": "c2976033d53e10ee8d3f8090bf6c775f",
+    "semantic_hash": ""
   },
   "frontend/src/utils/AvatarSrc.js": {
     "mtime": 1783922975.7863808,
@@ -4509,6 +4509,48 @@
     "mtime": 1795155064.2969377,
     "seen": 1795155178.4939513,
     "ast_hash": "9fb93a29a216759d367c1ac64c555c69",
+    "semantic_hash": ""
+  },
+  "backend/migrations/versions/a9e2c4b7d1f3_add_email_verification_to_users.py": {
+    "mtime": 1795827089.2728162,
+    "seen": 1795827313.1678376,
+    "ast_hash": "b89bac1f6d8fe36b82e4fca3797db2df",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_password_policy_and_verification.py": {
+    "mtime": 1795827174.841602,
+    "seen": 1795827313.2545063,
+    "ast_hash": "7ff0703a9614a2637bc4f90101580e64",
+    "semantic_hash": ""
+  },
+  "backend/utils/password_policy.py": {
+    "mtime": 1795827078.2203417,
+    "seen": 1795827313.3362432,
+    "ast_hash": "ea396e65d331f22a1f1c38bc53c4cc24",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/auth/components/PasswordChecklist.jsx": {
+    "mtime": 1795827235.1704102,
+    "seen": 1795827313.5422978,
+    "ast_hash": "b14036c5bdd021701e182790f26aae8d",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/auth/components/ResendVerification.jsx": {
+    "mtime": 1795827258.7820163,
+    "seen": 1795827313.5423021,
+    "ast_hash": "d895e55e797e15e9838b642702640a4f",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/auth/utils/passwordPolicy.js": {
+    "mtime": 1795827234.8857906,
+    "seen": 1795827313.543725,
+    "ast_hash": "84667257ac3cc633c70e1d26c5326f9d",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/auth/verify-email/VerifyEmail.jsx": {
+    "mtime": 1795827258.9368525,
+    "seen": 1795827313.5437293,
+    "ast_hash": "97e4bb1f42a91722560ceb875a46db20",
     "semantic_hash": ""
   },
   "backend/package-lock.json": {

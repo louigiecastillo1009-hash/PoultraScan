@@ -8,4 +8,9 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        return pwd_context.verify(plain_password, hashed_password)
+    except ValueError:
+        # Unrecognized/legacy hash (e.g. old Google accounts stored a raw random
+        # string). Treat as a non-match instead of a 500.
+        return False
