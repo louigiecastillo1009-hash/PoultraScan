@@ -141,6 +141,16 @@ export default function CameraCaptureModal({ onCapture, onClose }) {
               <span className="absolute bottom-0 left-0 h-5 w-5 rounded-bl border-b-2 border-l-2 border-gold/85" />
               <span className="absolute bottom-0 right-0 h-5 w-5 rounded-br border-b-2 border-r-2 border-gold/85" />
             </div>
+
+            <button
+              type="button"
+              onClick={handleSnap}
+              disabled={!ready || Boolean(error)}
+              aria-label="Capture photo"
+              className="absolute bottom-3 left-1/2 z-10 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full border-4 border-cream/80 bg-gold text-ink shadow-lg transition-colors hover:bg-cream disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <MdCameraAlt className="text-2xl" aria-hidden="true" />
+            </button>
           </div>
         </div>
 

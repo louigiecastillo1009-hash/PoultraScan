@@ -1,17 +1,17 @@
-# Graph Report - Poultry Scanner  (2026-11-28)
+# Graph Report - Poultry Scanner  (2026-12-09)
 
 ## Corpus Check
-- 276 files · ~76,292 words
+- 276 files · ~76,326 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 13 file(s) not represented in the graph (top: (none) 6, .css 2, .example 1)
 
 ## Summary
-- 1446 nodes · 4119 edges · 67 communities (49 shown, 18 thin omitted)
+- 1446 nodes · 4118 edges · 67 communities (49 shown, 18 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 216 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f0897944`
+- Built from commit: `6c62be69`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -53,7 +53,7 @@
 - ScanHistory.jsx
 - ai_prediction_service.py
 - Dashboard.jsx
-- RecentScansTable.jsx
+- app/index.js
 - ResultsView.jsx
 - .oxlintrc.json
 - detection_service.py
@@ -74,23 +74,23 @@
 3. `apiRequest()` - 46 edges
 4. `AIPredictionService` - 39 edges
 5. `UserService` - 37 edges
-6. `Button()` - 36 edges
-7. `react-router-dom` - 35 edges
+6. `react-router-dom` - 35 edges
+7. `Button()` - 34 edges
 8. `AuthController` - 32 edges
 9. `Base` - 29 edges
 10. `User` - 27 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `AIPredictionService` --uses--> `ScanStatus`  [INFERRED]
-  backend/services/ai_prediction_service.py → backend/models/scan_session.py
-- `ScanSessionService` --uses--> `ScanStatus`  [INFERRED]
-  backend/services/scan_session_service.py → backend/models/scan_session.py
-- `test_quota_retry_replaces_previous_rows()` --uses--> `ScanStatus`  [INFERRED]
-  backend/tests/test_scan_integrity.py → backend/models/scan_session.py
-- `ScanSessionService` --uses--> `ScanSession`  [INFERRED]
-  backend/services/scan_session_service.py → backend/models/scan_session.py
+- `AuthController` --uses--> `EmailService`  [INFERRED]
+  backend/controllers/auth_controller.py → backend/services/email_service.py
 - `FeedbackController` --uses--> `EmailService`  [INFERRED]
   backend/controllers/feedback_controller.py → backend/services/email_service.py
+- `ScanSessionService` --uses--> `ScanSession`  [INFERRED]
+  backend/services/scan_session_service.py → backend/models/scan_session.py
+- `ScanSessionService` --uses--> `ScanStatus`  [INFERRED]
+  backend/services/scan_session_service.py → backend/models/scan_session.py
+- `ChickenImageService` --uses--> `ChickenImage`  [INFERRED]
+  backend/services/chicken_image_service.py → backend/models/chicken_image.py
 
 ## Import Cycles
 - 2-file cycle: `frontend/src/pages/home/components/HowItWorks.jsx -> frontend/src/pages/home/components/index.js -> frontend/src/pages/home/components/HowItWorks.jsx`
@@ -100,11 +100,11 @@
 - 2-file cycle: `frontend/src/pages/home/components/HeroVisual.jsx -> frontend/src/pages/home/components/index.js -> frontend/src/pages/home/components/HeroVisual.jsx`
 - 2-file cycle: `frontend/src/components/Footer.jsx -> frontend/src/components/index.js -> frontend/src/components/Footer.jsx`
 - 2-file cycle: `frontend/src/components/BottomNav.jsx -> frontend/src/components/index.js -> frontend/src/components/BottomNav.jsx`
-- 4-file cycle: `frontend/src/components/QuickScanModal.jsx -> frontend/src/pages/ai-scan/components/index.js -> frontend/src/pages/ai-scan/components/NoActiveFarmNotice.jsx -> frontend/src/components/index.js -> frontend/src/components/QuickScanModal.jsx`
-- 4-file cycle: `frontend/src/components/QuickScanModal.jsx -> frontend/src/pages/ai-scan/components/index.js -> frontend/src/pages/ai-scan/components/AccuracyNotice.jsx -> frontend/src/components/index.js -> frontend/src/components/QuickScanModal.jsx`
 - 4-file cycle: `frontend/src/components/QuickScanModal.jsx -> frontend/src/pages/ai-scan/components/index.js -> frontend/src/pages/ai-scan/components/CameraCaptureModal.jsx -> frontend/src/components/index.js -> frontend/src/components/QuickScanModal.jsx`
-- 4-file cycle: `frontend/src/components/QuickScanModal.jsx -> frontend/src/pages/ai-scan/components/index.js -> frontend/src/pages/ai-scan/components/ChickenCard.jsx -> frontend/src/components/index.js -> frontend/src/components/QuickScanModal.jsx`
+- 4-file cycle: `frontend/src/components/QuickScanModal.jsx -> frontend/src/pages/ai-scan/components/index.js -> frontend/src/pages/ai-scan/components/NoActiveFarmNotice.jsx -> frontend/src/components/index.js -> frontend/src/components/QuickScanModal.jsx`
 - 4-file cycle: `frontend/src/components/QuickScanModal.jsx -> frontend/src/pages/ai-scan/components/index.js -> frontend/src/pages/ai-scan/components/FarmRequiredModal.jsx -> frontend/src/components/index.js -> frontend/src/components/QuickScanModal.jsx`
+- 4-file cycle: `frontend/src/components/QuickScanModal.jsx -> frontend/src/pages/ai-scan/components/index.js -> frontend/src/pages/ai-scan/components/ChickenCard.jsx -> frontend/src/components/index.js -> frontend/src/components/QuickScanModal.jsx`
+- 4-file cycle: `frontend/src/components/QuickScanModal.jsx -> frontend/src/pages/ai-scan/components/index.js -> frontend/src/pages/ai-scan/components/AccuracyNotice.jsx -> frontend/src/components/index.js -> frontend/src/components/QuickScanModal.jsx`
 - 4-file cycle: `frontend/src/components/QuickScanModal.jsx -> frontend/src/pages/ai-scan/components/index.js -> frontend/src/pages/ai-scan/components/ScanningView.jsx -> frontend/src/components/index.js -> frontend/src/components/QuickScanModal.jsx`
 - 4-file cycle: `frontend/src/components/QuickScanModal.jsx -> frontend/src/pages/ai-scan/components/index.js -> frontend/src/pages/ai-scan/components/TotalsFooter.jsx -> frontend/src/components/index.js -> frontend/src/components/QuickScanModal.jsx`
 - 4-file cycle: `frontend/src/components/Footer.jsx -> frontend/src/components/index.js -> frontend/src/components/app/index.js -> frontend/src/components/app/AppLayout.jsx -> frontend/src/components/Footer.jsx`
@@ -161,8 +161,8 @@ Cohesion: 0.07
 Nodes (35): dependencies, lucide-react@^1.23.0, react@^19.2.7, react-dom@^19.2.7, react-icons@^5.7.0, @react-oauth/google@^0.13.5, react-router-dom@^7.18.1, tailwindcss@^4.3.2 (+27 more)
 
 ### Community 11 - "Surface"
-Cohesion: 0.12
-Nodes (21): EmptyState(), paddings, radii, Surface(), tones, NoActiveFarmNotice(), AlertFeed(), timeAgo() (+13 more)
+Cohesion: 0.09
+Nodes (31): Badge(), sizes, tones, EmptyState(), paddings, radii, Surface(), tones (+23 more)
 
 ### Community 12 - "Register.jsx"
 Cohesion: 0.16
@@ -189,8 +189,8 @@ Cohesion: 0.22
 Nodes (12): forgotPassword(), verifyResetCode(), AuthAlert(), TONES, AuthCard(), AuthField(), AuthLayout(), AuthStatusIcon() (+4 more)
 
 ### Community 18 - "react-icons"
-Cohesion: 0.09
-Nodes (11): QuickScanModal(), SettingsMenu(), navLinks, navLinksRight, SEVERITY_STYLES, CameraCaptureModal(), VIEWS, HIGHLIGHTS (+3 more)
+Cohesion: 0.08
+Nodes (14): QuickScanModal(), SettingsMenu(), navLinks, navLinksRight, SEVERITY_STYLES, AccuracyNotice(), CameraCaptureModal(), NoActiveFarmNotice() (+6 more)
 
 ### Community 19 - "project.yml"
 Cohesion: 0.08
@@ -264,9 +264,9 @@ Nodes (11): AIPrediction, DetectedChicken, Farm, ScanSession, ScanStatus, ScanTy
 Cohesion: 0.23
 Nodes (6): getDashboardStats(), useDashboardStats(), Dashboard(), formatOil(), getFirstName(), getGreeting()
 
-### Community 40 - "RecentScansTable.jsx"
-Cohesion: 0.22
-Nodes (11): Badge(), sizes, tones, formatDate(), formatScanType(), RecentScansTable(), CONFIG, ScanStatusBadge() (+3 more)
+### Community 40 - "app/index.js"
+Cohesion: 0.17
+Nodes (4): buttonStyles(), sizes, variants, tones
 
 ### Community 42 - ".oxlintrc.json"
 Cohesion: 0.33
@@ -297,16 +297,16 @@ Cohesion: 0.22
 Nodes (6): sizes, emptyPlaceholder(), FarmLocationSelect(), handleSearchKey(), handleSelect(), react-dom
 
 ### Community 57 - "src/components/index.js"
-Cohesion: 0.14
-Nodes (9): LoadingScreen(), NotificationsMenu(), timeAgo(), PoultryScanLoader(), useNotifications(), HomeRedirect(), ProtectedRoute(), AccuracyNotice() (+1 more)
+Cohesion: 0.22
+Nodes (7): LoadingScreen(), NotificationsMenu(), timeAgo(), PoultryScanLoader(), useNotifications(), HomeRedirect(), ProtectedRoute()
 
 ### Community 58 - "ScanDetailModal.jsx"
-Cohesion: 0.14
+Cohesion: 0.13
 Nodes (18): ChickenCard(), MeasurementEditor(), FarmCard(), FarmInfoCard(), getPredictionsBySession(), ChickenPredictionCard(), ConfirmDeleteModal(), DetailStat() (+10 more)
 
 ### Community 65 - "home/components/Footer.jsx"
-Cohesion: 0.11
-Nodes (21): AppLayout(), buttonStyles(), sizes, variants, tones, BottomNav(), ContactSupportContent(), FeedbackModal() (+13 more)
+Cohesion: 0.19
+Nodes (17): AppLayout(), BottomNav(), ContactSupportContent(), FeedbackModal(), Footer(), navigateLinks, InfoModal(), PrivacyPolicyContent() (+9 more)
 
 ### Community 66 - "user_service.py"
 Cohesion: 0.16
@@ -318,16 +318,16 @@ Nodes (5): _as_utc(), EmailNotVerifiedError, create_access_token(), hash_passwor
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react-icons` connect `react-icons` to `useAuth`, `home/components/Footer.jsx`, `AiScan.jsx`, `ScanHistory.jsx`, `Dashboard.jsx`, `RecentScansTable.jsx`, `ResultsView.jsx`, `frontend/package.json`, `Surface`, `Register.jsx`, `Button`, `ForgotPassword.jsx`, `Profile.jsx`, `FarmLocationSelect`, `src/components/index.js`, `ScanDetailModal.jsx`, `avatarIcons.jsx`?**
-  _High betweenness centrality (0.037) - this node is a cross-community bridge._
+- **Why does `react-icons` connect `react-icons` to `useAuth`, `home/components/Footer.jsx`, `AiScan.jsx`, `ScanHistory.jsx`, `Dashboard.jsx`, `app/index.js`, `ResultsView.jsx`, `frontend/package.json`, `Surface`, `Register.jsx`, `Button`, `ForgotPassword.jsx`, `Profile.jsx`, `FarmLocationSelect`, `src/components/index.js`, `ScanDetailModal.jsx`, `avatarIcons.jsx`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
 - **Should `useAuth` be split into smaller, more focused modules?**
   _Cohesion score 0.12162162162162163 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `react-icons` to `useAuth`, `home/components/Footer.jsx`, `psgcApi.js`, `AiScan.jsx`, `ScanHistory.jsx`, `Dashboard.jsx`, `ResultsView.jsx`, `frontend/package.json`, `Surface`, `Register.jsx`, `Button`, `ForgotPassword.jsx`, `Profile.jsx`, `apiRequest`, `FarmLocationSelect`, `src/components/index.js`, `ScanDetailModal.jsx`, `AppRoutes`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+- **Why does `react` connect `react-icons` to `useAuth`, `AiScan.jsx`, `frontend/package.json`, `Surface`, `Register.jsx`, `Button`, `ForgotPassword.jsx`, `apiRequest`, `AppRoutes`, `psgcApi.js`, `ScanHistory.jsx`, `Dashboard.jsx`, `app/index.js`, `ResultsView.jsx`, `Profile.jsx`, `FarmLocationSelect`, `src/components/index.js`, `ScanDetailModal.jsx`, `home/components/Footer.jsx`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `ScanSessionController` be split into smaller, more focused modules?**
   _Cohesion score 0.1282051282051282 - nodes in this community are weakly interconnected._
 - **Why does `User` connect `UserService` to `test_scan_integrity.py`, `user_service.py`, `ai_prediction_service.py`, `sqlalchemy`, `test_abstract_email_service.py`, `RegisterUserSchema`, `test_password_policy_and_verification.py`, `gemini_client.py`, `UserController`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `ScanSummaryController` be split into smaller, more focused modules?**
   _Cohesion score 0.09643605870020965 - nodes in this community are weakly interconnected._
 - **Should `CreateNotificationSchema` be split into smaller, more focused modules?**

@@ -432,9 +432,9 @@
     "semantic_hash": ""
   },
   "backend/services/email_service.py": {
-    "mtime": 1795827129.1155772,
-    "seen": 1795827313.2382011,
-    "ast_hash": "900b68b81e0adce00ca3935863510a10",
+    "mtime": 1795828268.6211116,
+    "seen": 1796814422.7449162,
+    "ast_hash": "213872b3c1c3af741c3965c0ea49f1fb",
     "semantic_hash": ""
   },
   "backend/services/farm_service.py": {
@@ -876,10 +876,10 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/CameraCaptureModal.jsx": {
-    "mtime": 1792802642.3838415,
-    "seen": 1794985661.9525433,
-    "ast_hash": "1aa7dd61128d0687f0c6260f27c5d038",
-    "semantic_hash": "1aa7dd61128d0687f0c6260f27c5d038"
+    "mtime": 1796814379.2955945,
+    "seen": 1796814422.8025563,
+    "ast_hash": "0d9958fd14b223877ebda8b23799f79d",
+    "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenCard.jsx": {
     "mtime": 1795052042.961208,

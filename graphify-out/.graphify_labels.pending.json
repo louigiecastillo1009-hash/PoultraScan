@@ -39,7 +39,7 @@
   "37": "Exception",
   "38": "ai_prediction_service.py",
   "39": "Dashboard.jsx",
-  "40": "RecentScansTable.jsx",
+  "40": "app/index.js",
   "41": "ResultsView.jsx",
   "42": ".oxlintrc.json",
   "43": "detection_service.py",
