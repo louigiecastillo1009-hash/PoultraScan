@@ -7,8 +7,8 @@ export default function ConfirmDeleteModal({ open, onCancel, onConfirm, loading 
     <ModalShell
       open={open}
       onClose={onCancel}
-      title="Delete this scan?"
-      description="This will permanently remove the scan and its results. This action can't be undone."
+      title="Delete Scan?"
+      description="This permanently removes the scan and its results."
       icon={<MdWarning className="text-lg" />}
       size="sm"
       footer={
@@ -32,7 +32,7 @@ export default function ConfirmDeleteModal({ open, onCancel, onConfirm, loading 
                 Deleting...
               </>
             ) : (
-              'Delete scan'
+              'Delete Scan'
             )}
           </Button>
         </div>
@@ -40,8 +40,7 @@ export default function ConfirmDeleteModal({ open, onCancel, onConfirm, loading 
     >
       <div className="rounded-2xl border border-[#E9C4BE] bg-critical-soft p-4">
         <p className="text-[12.5px] leading-5 text-[#8F1D17]">
-          The scan photo, health counts, and per-chicken results will all be removed from this
-          farm&apos;s history.
+          The photo, health counts, and chicken results will be removed. This can't be undone.
         </p>
       </div>
     </ModalShell>

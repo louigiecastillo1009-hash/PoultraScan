@@ -65,3 +65,49 @@ def assess_market_readiness(weight_kg, healthy) -> dict:
             f"for {MARKET_TARGET_LABEL}s."
         ),
     }
+
+
+# Statuses produced by the health screening engine (services.health_engine).
+SCREENING_STATUSES = {
+    "NO_VISIBLE_ABNORMALITIES", "POSSIBLE_VISIBLE_ABNORMALITIES", "FURTHER_EXAMINATION_RECOMMENDED",
+    "URGENT_VET_ASSESSMENT", "INSUFFICIENT_VISUAL_EVIDENCE", "RESCAN_REQUIRED",
+}
+PRELIMINARY_NOTE = " Preliminary screening only; this is not a veterinary or food-safety certification."
+
+
+def decide_market_readiness(weight_kg, screening_status) -> dict:
+    """Deterministic readiness from a validated weight and the rule-based health screening.
+
+    No AI provider ever calls or overrides this. An unresolved suspicion does not disqualify a
+    chicken ("Pending Health Review") and a serious one is never ignored. Returns the same keys as
+    assess_market_readiness plus ``market_status``.
+    """
+    target = MARKET_TARGET_KG
+    base = {"market_target_kg": target, "market_ready": False}
+
+    def out(status, label, note):
+        return {**base, "market_status": status, "market_ready_label": label, "market_ready_note": note}
+
+    if screening_status == "RESCAN_REQUIRED":
+        return out("RESCAN_REQUIRED", "Rescan required",
+                   "The photo could not be assessed. Retake it with the whole bird visible.")
+    if screening_status == "URGENT_VET_ASSESSMENT":
+        return out("URGENT_EXAMINATION_REQUIRED", "Urgent examination required",
+                   "Visible signs need prompt examination by a veterinarian before any market decision.")
+    if weight_kg is not None and float(weight_kg) < target:
+        return out("NOT_MARKET_READY", "Not ready",
+                   f"{float(weight_kg):.2f} kg is below the {target:g} kg market target for {MARKET_TARGET_LABEL}s.")
+    if screening_status in ("FURTHER_EXAMINATION_RECOMMENDED", "POSSIBLE_VISIBLE_ABNORMALITIES"):
+        return out("PENDING_HEALTH_REVIEW", "Pending health review",
+                   "Possible visible signs have not been resolved. Review them before a market decision.")
+    if screening_status == "INSUFFICIENT_VISUAL_EVIDENCE":
+        return out("PENDING_ASSESSMENT", "Pending assessment",
+                   "There was not enough visible evidence to assess health. Add a clearer photo or another angle.")
+    if weight_kg is None:
+        return out("PENDING_ASSESSMENT", "Check weight",
+                   f"Weight is unavailable. The market target is at least {target:g} kg for {MARKET_TARGET_LABEL}s.")
+    return {**base, "market_ready": True, "market_status": "MARKET_READY_PRELIMINARY",
+            "market_ready_label": "Market ready",
+            "market_ready_note": (f"{float(weight_kg):.2f} kg meets the {target:g} kg market target for "
+                                  f"{MARKET_TARGET_LABEL}s; no visible abnormalities in assessed regions."
+                                  + PRELIMINARY_NOTE)}

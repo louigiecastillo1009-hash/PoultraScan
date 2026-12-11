@@ -6,6 +6,7 @@ export default function TextField({
   hint,
   error,
   icon: Icon,
+  trailing,
   className = '',
   inputClassName = '',
   ...inputProps
@@ -33,11 +34,12 @@ export default function TextField({
           id={fieldId}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error || hint ? `${fieldId}-help` : undefined}
-          className={`input-field ${Icon ? 'pl-11' : ''} ${
+          className={`input-field ${Icon ? 'pl-11' : ''} ${trailing ? 'pr-12' : ''} ${
             error ? 'border-critical/60 focus:border-critical' : ''
           } ${inputClassName}`}
           {...inputProps}
         />
+        {trailing && <span className="absolute right-2 top-1/2 -translate-y-1/2">{trailing}</span>}
       </div>
       {(error || hint) && (
         <p

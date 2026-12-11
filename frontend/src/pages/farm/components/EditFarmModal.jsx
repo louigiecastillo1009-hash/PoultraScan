@@ -76,11 +76,11 @@ export default function EditFarmModal({ farm, onClose, onSave, saving, error }) 
 
   return (
     <FarmModalShell
-      title={farm ? 'Edit farm' : 'Add a new farm'}
+      title={farm ? 'Edit Farm' : 'Add Farm'}
       description={
         farm
-          ? 'Update the farm profile and scan location.'
-          : 'Create a farm profile so scans and flock records have a home.'
+          ? 'Update farm details and location.'
+          : 'Add a farm to save scans and flock records.'
       }
       icon={farm ? MdEdit : MdImage}
       onClose={onClose}
@@ -103,9 +103,9 @@ export default function EditFarmModal({ farm, onClose, onSave, saving, error }) 
                   Saving...
                 </>
               ) : farm ? (
-                'Save changes'
+                'Save Changes'
               ) : (
-                'Add farm'
+                'Add Farm'
               )}
             </Button>
           </div>
@@ -158,13 +158,13 @@ export default function EditFarmModal({ farm, onClose, onSave, saving, error }) 
 
         <section aria-labelledby="farm-details-heading" className="space-y-4">
           <h3 id="farm-details-heading" className="font-display text-lg font-medium text-ink">
-            Farm details
+            Farm Details
           </h3>
 
           <TextField
             label={
               <>
-                Farm name <span className="text-critical">*</span>
+                Farm Name <span className="text-critical">*</span>
               </>
             }
             id="farm-name"
@@ -185,7 +185,7 @@ export default function EditFarmModal({ farm, onClose, onSave, saving, error }) 
             onChange={(event) => setCapacity(event.target.value)}
             inputMode="numeric"
             placeholder="Number of chickens"
-            hint="Optional. You can update this as your flock grows."
+            hint="Optional."
           />
         </section>
 
@@ -282,12 +282,12 @@ export default function EditFarmModal({ farm, onClose, onSave, saving, error }) 
           </div>
 
           <TextField
-            label="Street, purok, or subdivision"
+            label="Street / Purok"
             id="farm-street"
             type="text"
             value={location.details}
             onChange={(event) => location.setDetails(event.target.value)}
-            placeholder="House no., street, sitio / purok, etc. (optional)"
+            placeholder="House no., street, sitio (optional)"
           />
 
           {location.regionsState.error && !location.region && (

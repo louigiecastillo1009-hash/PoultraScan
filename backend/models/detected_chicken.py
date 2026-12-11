@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Float, DECIMAL, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, Float, DECIMAL, DateTime, ForeignKey, String
 from sqlalchemy.sql import func
 from database.base import Base
 
@@ -40,5 +40,22 @@ class DetectedChicken(Base):
     bounding_box_width = Column(Float)
 
     bounding_box_height = Column(Float)
+
+    # Computer-vision validation + calibrated measurement (all nullable;
+    # NULL status = legacy / unvalidated record).
+    validation_status = Column(String(32))
+    validation_message = Column(String(255))
+    weight_eligibility = Column(String(32))
+    scan_mode = Column(String(16))
+    scale_px_per_cm = Column(Float)
+    body_length_cm = Column(Float)
+    body_width_cm = Column(Float)
+    calibrated_weight_kg = Column(DECIMAL(6, 3))
+    # Experimental oil measurements entered by the user (grams). Yield % is
+    # always calculated from these, never stored or inferred.
+    measured_fat_weight_g = Column(DECIMAL(10, 3))
+    measured_oil_weight_g = Column(DECIMAL(10, 3))
+    weight_method = Column(String(32))
+    weight_model_version = Column(String(50))
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

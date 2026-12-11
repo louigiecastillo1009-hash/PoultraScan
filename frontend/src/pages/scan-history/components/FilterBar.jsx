@@ -34,7 +34,7 @@ export default function FilterBar({ filters, onChange }) {
           type="text"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search by farm name..."
+          placeholder="Search farms..."
           aria-label="Search scans by farm name"
           className="input-field h-11 pl-10 text-[16px] sm:text-sm"
         />
@@ -60,7 +60,7 @@ export default function FilterBar({ filters, onChange }) {
         aria-label="Filter by farm"
         className="input-field h-11 w-full cursor-pointer sm:w-[180px]"
       >
-        <option value="">All farms</option>
+        <option value="">All Farms</option>
         {farms.map((farm) => (
           <option key={farm.id} value={farm.id}>
             {farm.farm_name}
@@ -79,7 +79,7 @@ export default function FilterBar({ filters, onChange }) {
             onChange({ search: '', farmId: '', dateFrom: '', dateTo: '' });
           }}
         >
-          Clear filters
+          Clear Filters
         </Button>
       )}
     </Surface>

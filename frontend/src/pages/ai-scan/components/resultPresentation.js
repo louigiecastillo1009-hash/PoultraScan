@@ -29,6 +29,9 @@ export function presentChicken(chicken) {
     display_weight: weight == null ? null : Number(weight),
     display_oil_ml: oil == null ? null : Number(oil),
     weight_source: weightSource,
+    weight_method:
+      chicken.weight_method ??
+      (weightSource === 'user' ? 'user_measured' : weightSource === 'ai' ? 'legacy_visual' : null),
     oil_source: oilSource,
     market_ready_label:
       chicken.market_ready_label ?? (chicken.market_ready ? 'Market ready' : 'Check weight'),

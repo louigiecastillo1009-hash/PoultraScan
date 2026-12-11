@@ -1,0 +1,118 @@
+import { useEffect, useState } from 'react';
+
+import { validateScanImage } from '../api/scanValidation';
+
+const FRAME_WIDTH = 640; // enough for detection; keeps uploads small
+const INTERVAL_MS = 1500; // throttle: ~0.7 frames/s, never overlapping
+const FRESH_MS = 4000; // a result older than this cannot enable capture
+const MAX_FAILURES = 3;
+const MOTION_THRESHOLD = 14; // mean gray diff (0-255) between frames; experimental
+const SAMPLE_W = 32;
+const SAMPLE_H = 24;
+
+function frameToBlob(video, canvas) {
+  const scale = Math.min(1, FRAME_WIDTH / video.videoWidth);
+  canvas.width = Math.round(video.videoWidth * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.7));
+}
+
+function sampleGray(video, canvas) {
+  canvas.width = SAMPLE_W;
+  canvas.height = SAMPLE_H;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(video, 0, 0, SAMPLE_W, SAMPLE_H);
+  const { data } = ctx.getImageData(0, 0, SAMPLE_W, SAMPLE_H);
+  const gray = new Uint8Array(SAMPLE_W * SAMPLE_H);
+  for (let i = 0; i < gray.length; i += 1) {
+    gray[i] = (data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]) / 3;
+  }
+  return gray;
+}
+
+/**
+ * Samples the live <video> at a low rate, asks the backend to validate each
+ * frame (one request in flight, aborted on mode change/unmount), and exposes
+ * the latest result. State: 'starting' | 'checking' | 'ok' | 'unavailable'.
+ */
+export function useLiveValidation({ videoRef, mode, enabled }) {
+  const [result, setResult] = useState(null);
+  const [state, setState] = useState('starting');
+  const [moving, setMoving] = useState(false);
+  const [receivedAt, setReceivedAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+
+  // Re-render once a second so a stale result stops enabling capture.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [enabled]);
+
+  useEffect(() => {
+    setResult(null);
+    setState('starting');
+    setMoving(false);
+    if (!enabled) return undefined;
+
+    let stopped = false;
+    let timer = null;
+    let failures = 0;
+    let previous = null;
+    const controller = new AbortController();
+    const frameCanvas = document.createElement('canvas');
+    const sampleCanvas = document.createElement('canvas');
+
+    const tick = async () => {
+      const video = videoRef.current;
+      const ready = video && video.videoWidth > 0 && !video.paused && !document.hidden;
+      let delay = INTERVAL_MS;
+      if (ready) {
+        try {
+          const gray = sampleGray(video, sampleCanvas);
+          if (previous) {
+            let diff = 0;
+            for (let i = 0; i < gray.length; i += 1) diff += Math.abs(gray[i] - previous[i]);
+            if (!stopped) setMoving(diff / gray.length > MOTION_THRESHOLD);
+          }
+          previous = gray;
+
+          setState((s) => (s === 'ok' ? s : 'checking'));
+          const blob = await frameToBlob(video, frameCanvas);
+          if (blob && !stopped) {
+            const data = await validateScanImage({
+              image: new File([blob], 'frame.jpg', { type: 'image/jpeg' }),
+              mode,
+              signal: controller.signal,
+            });
+            if (stopped) return;
+            failures = 0;
+            setResult(data);
+            setReceivedAt(Date.now());
+            setState('ok');
+          }
+        } catch (error) {
+          if (stopped || error?.name === 'AbortError') return;
+          if (/busy/i.test(error?.message || '')) {
+            delay = INTERVAL_MS * 2; // back off, not a failure
+          } else {
+            failures += 1;
+            if (failures >= MAX_FAILURES) setState('unavailable');
+          }
+        }
+      }
+      if (!stopped) timer = setTimeout(tick, delay);
+    };
+
+    timer = setTimeout(tick, 400);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [videoRef, mode, enabled]);
+
+  const fresh = result != null && now - receivedAt < FRESH_MS;
+  return { result, state, moving, fresh };
+}

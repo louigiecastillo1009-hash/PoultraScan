@@ -17,10 +17,10 @@ export default function NotFound() {
           </p>
 
           <h1 className="mt-4 font-display text-[2rem] font-medium leading-tight tracking-[-0.025em] text-ink sm:text-[2.35rem]">
-            Page not found
+            Page Not Found
           </h1>
           <p className="mt-2 max-w-sm text-[12.5px] leading-6 text-muted">
-            The page you&apos;re looking for doesn&apos;t exist or may have been moved.
+            This page doesn&apos;t exist or has moved.
           </p>
 
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
@@ -30,7 +30,7 @@ export default function NotFound() {
             </Button>
             <Button className="flex-1" onClick={() => navigate('/scan')}>
               <MdCenterFocusStrong className="text-lg" aria-hidden="true" />
-              Scan poultry
+              Start Scan
             </Button>
           </div>
         </div>

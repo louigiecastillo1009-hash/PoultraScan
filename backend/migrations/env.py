@@ -4,6 +4,11 @@ from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
 from alembic import context
+from dotenv import load_dotenv
+
+# database.py reads DB_* from the environment at import time; the app loads
+# backend/.env in main.py, so migrations must do the same.
+load_dotenv()
 
 from database.base import Base
 from database.database import DATABASE_URL, engine

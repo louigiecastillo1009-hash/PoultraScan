@@ -29,9 +29,9 @@ export default function FarmHealthChart({ farmHealthIndex = [] }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-[1.25rem] font-medium tracking-[-0.02em] text-ink">
-            Health index by farm
+            Farm Health
           </h2>
-          <p className="mt-0.5 text-[10.5px] text-muted">Healthy chicken percentage per farm</p>
+          <p className="mt-0.5 text-[10.5px] text-muted">Healthy chickens per farm</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
@@ -54,8 +54,8 @@ export default function FarmHealthChart({ farmHealthIndex = [] }) {
         <div className="mt-4 flex flex-1 items-center justify-center">
           <EmptyState
             icon={null}
-            title="No farm scan data yet"
-            description="Farm health appears here after your first completed scan."
+            title="No Data Yet"
+            description="Appears after your first completed scan."
             className="w-full border-0 bg-transparent px-2 py-8"
           />
         </div>

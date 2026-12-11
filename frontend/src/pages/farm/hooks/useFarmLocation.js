@@ -63,7 +63,7 @@ export function useFarmLocation() {
     } catch (err) {
       setRegionsState({
         loading: false,
-        error: err?.message || 'Unable to load locations. Please try again.',
+        error: err?.message || 'Couldn’t load locations. Try again.',
       });
     }
   }, []);
@@ -115,7 +115,7 @@ export function useFarmLocation() {
       if (regionReqId.current !== reqId) return; // stale
       setRegionDataState({
         loading: false,
-        error: err?.message || 'Unable to load locations. Please try again.',
+        error: err?.message || 'Couldn’t load locations. Try again.',
       });
     }
   }, []);
@@ -148,7 +148,7 @@ export function useFarmLocation() {
       if (cityReqId.current !== reqId) return; // stale
       setCityState({
         loading: false,
-        error: err?.message || 'Unable to load locations. Please change province to retry.',
+        error: err?.message || 'Couldn’t load locations. Change province to retry.',
       });
     }
   }, []);
@@ -178,7 +178,7 @@ export function useFarmLocation() {
       if (barangayReqId.current !== reqId) return; // stale
       setBarangayState({
         loading: false,
-        error: err?.message || 'Unable to load barangays. Please change municipality to retry.',
+        error: err?.message || 'Couldn’t load barangays. Change municipality to retry.',
       });
     }
   }, []);

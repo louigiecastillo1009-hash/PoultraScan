@@ -45,7 +45,7 @@ export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
             <SeverityBadge severity={chicken.severity} />
           </div>
           <p className="mt-0.5 text-[10.5px] text-muted">
-            {chicken.breed || 'Breed not identified'} ·{' '}
+            {chicken.breed || 'Breed unknown'} ·{' '}
             {chicken.confidence != null ? `${chicken.confidence}% confidence` : '--'}
           </p>
         </div>
@@ -62,21 +62,21 @@ export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
             <DetailStat
               icon={MdScale}
-              label={chicken.weight_source === 'user' ? 'Actual weight' : 'Estimated weight'}
+              label={chicken.weight_source === 'user' ? 'Weight (measured)' : 'Weight (estimated)'}
               value={chicken.display_weight != null
                 ? `${chicken.weight_source === 'user' ? '' : '~'}${chicken.display_weight} kg`
-                : 'Estimate unavailable'}
+                : 'No estimate'}
             />
             <DetailStat
               icon={MdOpacity}
-              label={chicken.oil_source === 'user' ? 'Actual oil yield' : 'Estimated oil yield'}
+              label={chicken.oil_source === 'user' ? 'Oil (measured)' : 'Oil (estimated)'}
               value={chicken.display_oil_ml != null
                 ? `${chicken.oil_source === 'user' ? '' : '~'}${Math.round(chicken.display_oil_ml)} mL`
                 : 'Not estimated'}
             />
             <DetailStat
               icon={MdHealthAndSafety}
-              label="Market ready"
+              label="Market Ready"
               value={chicken.market_ready_label}
               tone={chicken.market_ready ? 'good' : 'default'}
             />
@@ -99,7 +99,7 @@ export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
           {chicken.care_tips && (
             <div className="rounded-xl border border-ink/10 bg-cream-deep/45 p-3">
               <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-olive">
-                Observed condition
+                Observed Condition
               </p>
               <p className="text-[12px] leading-relaxed text-soft">{chicken.care_tips}</p>
             </div>

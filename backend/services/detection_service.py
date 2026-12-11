@@ -20,12 +20,43 @@ from models.detected_chicken import DetectedChicken
 from models.chicken_image import ChickenImage
 from models.ai_prediction import AIPrediction
 from models.scan_photo import ScanPhoto
+from services.scan_validation_service import prepare_image, normalise_mode, rejection_message
+from scan_cv.detector import DetectorUnavailable
+from scan_cv.pipeline import analyze
+from utils.gemini_image_counter import ImageQualityError
+from fastapi import HTTPException, status as http_status
 
 
 class DetectionService:
 
     @staticmethod
-    def detect_and_count(db: Session, scan_session_id: int, image_bytes: bytes, angle: str = "FRONT") -> dict:
+    def _validate(image_bytes: bytes, mode: str):
+        """Run the deterministic CV pipeline. Returns (prepared_bytes, result).
+
+        Raises ImageQualityError (400) for user-fixable rejections and HTTP 503
+        when the detector is down; validation is never silently bypassed.
+        """
+        mode = normalise_mode(mode)
+        prepared = prepare_image(image_bytes)
+        try:
+            result = analyze(prepared, mode)
+        except DetectorUnavailable:
+            raise HTTPException(
+                http_status.HTTP_503_SERVICE_UNAVAILABLE,
+                "Chicken validation is temporarily unavailable. Please try again shortly.",
+            )
+        # Multiple mode with no YOLO detections falls back to the legacy
+        # counter (unvalidated) rather than regressing existing behaviour.
+        if result.get("legacy_fallback"):
+            return prepared, result
+        reason = rejection_message(result)
+        if reason:
+            raise ImageQualityError(reason)
+        return prepared, result
+
+    @staticmethod
+    def detect_and_count(db: Session, scan_session_id: int, image_bytes: bytes, angle: str = "FRONT",
+                         mode: str | None = None) -> dict:
         """
         Runs Gemini vision inference on the given image to detect and count
         chickens, persists one DetectedChicken row per detection (with real
@@ -40,7 +71,26 @@ class DetectionService:
         Raises:
             GeminiCountingError: propagated from the util, handled by the controller.
         """
-        gemini_result = count_chickens_with_gemini(image_bytes)
+        validation = None
+        if mode is not None:
+            image_bytes, validation = DetectionService._validate(image_bytes, mode)
+            if validation["total_detected"] == 0:
+                validation = None  # legacy fallback below
+
+        if validation is not None:
+            gemini_result = {
+                "total_chickens": validation["total_detected"],
+                "confidence_note": f"{validation['valid_count']} of {validation['total_detected']} ready for analysis",
+                "detections": [
+                    {"x": d["bounding_box"]["x"], "y": d["bounding_box"]["y"],
+                     "width": d["bounding_box"]["width"], "height": d["bounding_box"]["height"],
+                     "confidence": d["confidence"]}
+                    for d in validation["detections"]
+                ],
+                "raw_response": None,
+            }
+        else:
+            gemini_result = count_chickens_with_gemini(image_bytes)
 
         total_chickens = gemini_result["total_chickens"]
         confidence_note = gemini_result["confidence_note"]
@@ -111,12 +161,31 @@ class DetectionService:
                 bounding_box_width=detection["width"],
                 bounding_box_height=detection["height"]
             )
+            check = validation["detections"][offset - 1] if validation else None
+            if check:
+                feats, weight = check["features"], check["weight"]
+                cal = validation["calibration"]
+                has_weight = weight["weight_kg"] is not None
+                detected_chicken.validation_status = check["validation_status"]
+                detected_chicken.validation_message = check["message"][:255]
+                detected_chicken.weight_eligibility = check["weight_eligibility"]
+                detected_chicken.scan_mode = validation["mode"]
+                detected_chicken.scale_px_per_cm = cal.get("px_per_cm") if cal.get("available") else None
+                detected_chicken.body_length_cm = feats["body_length_cm"]
+                detected_chicken.body_width_cm = feats["body_width_cm"]
+                detected_chicken.calibrated_weight_kg = weight["weight_kg"]
+                detected_chicken.weight_method = weight["method"] if has_weight else None
+                detected_chicken.weight_model_version = weight["model_version"] if has_weight else None
             db.add(detected_chicken)
 
             detections.append({
                 "tracking_id": max_existing_tracking_id + offset,
                 "confidence": detection["confidence"],
                 "angle": angle,
+                "validation_status": check["validation_status"] if check else None,
+                "valid": check["valid"] if check else None,
+                "message": check["message"] if check else None,
+                "weight_eligibility": check["weight_eligibility"] if check else None,
                 "bounding_box": {
                     "x": detection["x"],
                     "y": detection["y"],
@@ -134,5 +203,15 @@ class DetectionService:
             "angle": angle,
             "scan_photo_id": scan_photo.id,
             "detections": detections,
-            "raw_response": gemini_result["raw_response"]
+            "raw_response": gemini_result["raw_response"],
+            "validation": {
+                "validated": validation is not None,
+                "mode": validation["mode"] if validation else None,
+                "total_detected": total_chickens,
+                "valid_count": validation["valid_count"] if validation else None,
+                "needs_rescan_count": validation["needs_rescan_count"] if validation else None,
+                "weight_eligible_count": validation["weight_eligible_count"] if validation else None,
+                "calibration": validation["calibration"] if validation else None,
+                "quality": validation["quality"] if validation else None,
+            },
         }

@@ -24,7 +24,7 @@ export default function VerifyResetCode() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (code.length < 6) {
-      setError("Please enter the 6-character code.");
+      setError("Enter the 6-character code.");
       return;
     }
 
@@ -35,7 +35,7 @@ export default function VerifyResetCode() {
       await verifyResetCode(code);
       navigate("/reset-password", { state: { token: code }, replace: true });
     } catch (err) {
-      setError(err.message || "That code isn't valid. Please try again.");
+      setError(err.message || "Invalid code. Try again.");
     } finally {
       setLoading(false);
     }
@@ -45,7 +45,7 @@ export default function VerifyResetCode() {
     <AuthLayout>
       <AuthCard
         eyebrow="Verification"
-        title="Enter your reset code"
+        title="Enter Code"
         subtitle={
           email ? (
             <>
@@ -56,7 +56,7 @@ export default function VerifyResetCode() {
               . Enter it below to continue.
             </>
           ) : (
-            "Enter the 6-character code from your email to continue."
+            "Enter the 6-character code from your email."
           )
         }
       >
@@ -66,7 +66,7 @@ export default function VerifyResetCode() {
           <AuthField
             id="reset-code"
             name="code"
-            label="Reset code"
+            label="Reset Code"
             icon={FiKey}
             type="text"
             value={code}
@@ -82,11 +82,11 @@ export default function VerifyResetCode() {
           />
 
           <p className="px-1 text-[11.5px] leading-5 text-[#6B6E58]">
-            The code is case-insensitive and expires after a short time.
+            Not case-sensitive. Expires soon.
           </p>
 
           <AuthSubmitButton
-            label="Verify code"
+            label="Verify Code"
             loadingLabel="Verifying..."
             loading={loading}
           />
@@ -99,7 +99,7 @@ export default function VerifyResetCode() {
               to="/forgot-password"
               className="font-semibold text-[#564F1E] underline-offset-4 transition-colors hover:text-[#101107] hover:underline"
             >
-              Request a new one
+              Request New Code
             </Link>
           </span>
           <span aria-hidden="true" className="text-[#101107]/25">
@@ -109,7 +109,7 @@ export default function VerifyResetCode() {
             to="/login"
             className="font-semibold text-[#564F1E] underline-offset-4 transition-colors hover:text-[#101107] hover:underline"
           >
-            Back to sign in
+            Back to Sign In
           </Link>
         </div>
       </AuthCard>

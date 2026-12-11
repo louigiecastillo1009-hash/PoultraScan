@@ -10,6 +10,8 @@ export default function MeasurementEditor({ chicken, onSaved }) {
   const [open, setOpen] = useState(false);
   const [weight, setWeight] = useState(chicken.measured_weight_kg ?? '');
   const [oil, setOil] = useState(chicken.measured_oil_ml ?? '');
+  const [fatG, setFatG] = useState(chicken.measured_fat_weight_g ?? '');
+  const [oilG, setOilG] = useState(chicken.measured_oil_weight_g ?? '');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -25,11 +27,17 @@ export default function MeasurementEditor({ chicken, onSaved }) {
           body: JSON.stringify({
             measured_weight_kg: weight === '' ? null : Number(weight),
             measured_oil_ml: oil === '' ? null : Number(oil),
+            measured_fat_weight_g: fatG === '' ? null : Number(fatG),
+            measured_oil_weight_g: oilG === '' ? null : Number(oilG),
           }),
         }
       );
       onSaved?.(updated);
-      setMessage('Saved. Your values now replace the AI estimate in this card and in totals.');
+      setMessage(
+        updated.oil_yield_percent != null
+          ? `Saved. Calculated oil yield: ${updated.oil_yield_percent}% (extracted oil / initial fat x 100).`
+          : 'Saved. Your values now replace the estimate in this card and in totals.'
+      );
       setOpen(false);
     } catch (error) {
       setMessage(error.message || 'Could not save measurements. Try again.');
@@ -46,6 +54,8 @@ export default function MeasurementEditor({ chicken, onSaved }) {
           onClick={() => {
             setWeight(chicken.measured_weight_kg ?? '');
             setOil(chicken.measured_oil_ml ?? '');
+            setFatG(chicken.measured_fat_weight_g ?? '');
+            setOilG(chicken.measured_oil_weight_g ?? '');
             setMessage('');
             setOpen(true);
           }}
@@ -99,6 +109,44 @@ export default function MeasurementEditor({ chicken, onSaved }) {
           />
         </label>
       </div>
+      <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-olive">
+        Oil extraction experiment (optional)
+      </p>
+      <p className="mt-1 text-[10.5px] text-muted">
+        Oil yield % is calculated only from two real measurements: initial fat weight and extracted
+        oil weight, both in grams. It is not an estimate.
+      </p>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <label className="text-[11px] text-soft">
+          Initial fat weight (g)
+          <input
+            type="number"
+            min="0.001"
+            step="0.001"
+            value={fatG}
+            disabled={busy}
+            onChange={(event) => setFatG(event.target.value)}
+            className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]"
+          />
+        </label>
+        <label className="text-[11px] text-soft">
+          Extracted oil weight (g)
+          <input
+            type="number"
+            min="0"
+            step="0.001"
+            value={oilG}
+            disabled={busy}
+            onChange={(event) => setOilG(event.target.value)}
+            className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]"
+          />
+        </label>
+      </div>
+      {chicken.oil_yield_percent != null && (
+        <p className="mt-1 text-[11px] font-semibold text-sage-dark">
+          Calculated oil yield: {chicken.oil_yield_percent}%
+        </p>
+      )}
       <div className="mt-2 flex items-center gap-3">
         <button
           type="submit"
@@ -113,6 +161,8 @@ export default function MeasurementEditor({ chicken, onSaved }) {
           onClick={() => {
             setWeight('');
             setOil('');
+            setFatG('');
+            setOilG('');
             setMessage('');
             setOpen(false);
           }}

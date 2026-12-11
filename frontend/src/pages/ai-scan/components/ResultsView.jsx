@@ -3,7 +3,14 @@ import { MdHistory, MdPhotoCamera, MdRefresh } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
 
 import { Badge, Button, SectionHeading, Surface } from '../../../components/index';
-import { ChickenCard, ChickenList, ChickenTable, TotalsFooter, ViewModeToggle } from './index';
+import {
+  ChickenCard,
+  ChickenList,
+  ChickenTable,
+  ScanValidationSummary,
+  TotalsFooter,
+  ViewModeToggle,
+} from './index';
 import { presentChicken } from './resultPresentation';
 
 const VIEW_STORAGE_KEY = 'ai_scan_results_view';
@@ -121,10 +128,10 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
             </span>
             <div>
               <h2 className="font-display text-[1.15rem] font-medium tracking-[-0.02em] text-ink">
-                Scan preview
+                Scan Preview
               </h2>
               <p className="mt-0.5 text-[11px] text-muted">
-                Captured flock with AI-detected chickens
+                Detected chickens
               </p>
             </div>
           </div>
@@ -183,11 +190,11 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
       <section>
         <SectionHeading
           eyebrow="Detections"
-          title="Individual results"
+          title="Chicken Results"
           description={
             multiAngle
               ? 'Each photo angle is analyzed independently. The same bird may appear more than once; these are observations, not a unique flock count.'
-              : 'Detailed analysis for each detected chicken.'
+              : 'Details for each detected chicken.'
           }
           action={
             <div className="flex items-center gap-3">
@@ -231,8 +238,11 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
         </div>
       </section>
 
+      <ScanValidationSummary predictionData={predictionData} />
+
       <TotalsFooter
         chickens={chickens}
+        totalDetected={predictionData?.total_detected}
         totalWeight={totalWeight}
         totalOilMl={totalOilMl}
         marketReadyCount={marketReadyCount}
@@ -242,11 +252,11 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
       <div className="flex flex-col items-center justify-center gap-3 pt-1 sm:flex-row">
         <Button variant="secondary" className="w-full sm:w-auto" onClick={onScanAgain}>
           <MdRefresh className="text-lg text-sage-dark" aria-hidden="true" />
-          Scan again
+          Scan Again
         </Button>
         <Button className="w-full sm:w-auto" onClick={() => navigate('/scan/history')}>
           <MdHistory className="text-lg" aria-hidden="true" />
-          Go to history
+          View History
         </Button>
       </div>
     </div>

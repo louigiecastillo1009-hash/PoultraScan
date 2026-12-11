@@ -54,7 +54,7 @@ export default function FarmDetails() {
       await deleteFarm(farm.id);
       navigate('/farm');
     } catch (err) {
-      setDeleteError(err.message || 'Failed to delete farm. Please try again.');
+      setDeleteError(err.message || 'Couldn’t delete farm. Try Again.');
     } finally {
       setDeleting(false);
     }
@@ -63,16 +63,16 @@ export default function FarmDetails() {
   return (
     <div>
       <PageHeader
-        eyebrow="Farm profile"
+        eyebrow="Farm"
         backTo="/farm"
-        backLabel="All farms"
-        title={farm?.farm_name || 'Farm details'}
-        description="Manage operations and monitor flock health for this farm."
+        backLabel="Farms"
+        title={farm?.farm_name || 'Farm Details'}
+        description="Manage this farm and track its flock health."
         actions={
           <>
             <Button onClick={handleOpenModal}>
               <MdEdit className="text-lg" aria-hidden="true" />
-              {farm ? 'Edit farm' : 'Add farm'}
+              {farm ? 'Edit Farm' : 'Add Farm'}
             </Button>
             {farm && (
               <Button variant="danger-ghost" onClick={() => setDeleteOpen(true)}>
@@ -86,23 +86,23 @@ export default function FarmDetails() {
 
       {loading && (
         <div className="mt-8 flex flex-col items-center justify-center rounded-[1.5rem] border border-ink/10 bg-paper py-20">
-          <PoultryScanLoader size={48} label="Loading farm details..." />
+          <PoultryScanLoader size={48} label="Loading..." />
         </div>
       )}
 
       {error && !loading && (
         <Notice
           tone="error"
-          title="Could not load this farm"
+          title="Couldn't Load Farm"
           className="mt-8"
           action={
             <div className="flex flex-wrap gap-2">
               <Button variant="danger-ghost" size="sm" onClick={refetch}>
                 <MdRefresh className="text-base" aria-hidden="true" />
-                Try again
+                Try Again
               </Button>
               <Button variant="ghost" size="sm" onClick={() => navigate('/farm')}>
-                Back to farms
+                Back to Farms
               </Button>
             </div>
           }
@@ -128,13 +128,13 @@ export default function FarmDetails() {
       {!loading && !error && !farm && (
         <EmptyState
           icon={MdAgriculture}
-          title="No farm added yet"
-          description="Add a farm to start tracking its flock health."
+          title="No Farm Yet"
+          description="Add a farm to track flock health."
           className="mt-8"
           action={
             <Button onClick={handleOpenModal}>
               <MdAgriculture className="text-lg" aria-hidden="true" />
-              Add your farm
+              Add Farm
             </Button>
           }
         />

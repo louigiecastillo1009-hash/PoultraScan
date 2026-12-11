@@ -1,0 +1,78 @@
+"""Configurable scan-validation parameters.
+
+Nothing here is a validated physical constant. Every threshold is an
+EXPERIMENTAL default that must be tuned on real farm photos. Distance-style
+limits default to ``None`` (disabled) so the system never claims a physical
+distance it cannot measure; framing limits are image-space only.
+
+Override any value with a JSON file (SCAN_PARAMS_PATH) or env var
+SCAN_<NAME_IN_UPPERCASE>, e.g. SCAN_MIN_CONFIDENCE=0.5.
+"""
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, fields, asdict
+
+
+@dataclass(frozen=True)
+class ScanParams:
+    # --- detection ---
+    min_confidence: float = 0.40          # minimum YOLO confidence to count a bird
+    low_confidence_below: float = 0.55    # detections under this are "low confidence"
+    nms_iou: float = 0.5
+    max_detections: int = 50
+    inference_size: int = 640
+    # --- framing (image-space only; NOT physical distance) ---
+    min_box_area_fraction: float = 0.04   # bird smaller than this share of frame => frame too far
+    max_box_area_fraction: float = 0.85   # larger => frame too close
+    edge_margin_fraction: float = 0.01    # box touching the frame edge => partially visible
+    min_body_visibility: float = 0.80     # visible fraction of the box inside the frame
+    max_overlap_iou: float = 0.30         # box overlap above this => obstructed
+    max_overlap_fraction: float = 0.35    # share of a box covered by another bird
+    # --- image quality ---
+    min_sharpness: float = 60.0           # variance of Laplacian on 640px-wide image
+    min_brightness: float = 50.0          # mean gray level 0-255
+    max_brightness: float = 215.0
+    # --- calibration (physical) ---
+    marker_size_cm: float = 5.0           # printed side length of the ArUco marker
+    max_marker_skew: float = 0.25         # perspective skew tolerated for scale (0=frontal)
+    # Calibrated image-scale window (marker-plane pixels per cm). None = not
+    # established yet: TOO_CLOSE/TOO_FAR then never fire from scale.
+    min_px_per_cm: float | None = None
+    max_px_per_cm: float | None = None
+    preferred_px_per_cm: float | None = None
+    # --- orientation / stability ---
+    max_tilt_deg: float = 25.0            # device tilt tolerated when sensor is available
+    # --- API / eligibility ---
+    require_calibration_for_weight: bool = True
+    single_mode_max_chickens: int = 1
+    # Multiple mode only: if the local detector finds nothing on a good-quality
+    # photo, fall back to the legacy (unvalidated) counter instead of rejecting.
+    # Set SCAN_ALLOW_LEGACY_DETECTOR_FALLBACK=false for strict rejection.
+    allow_legacy_detector_fallback: bool = True
+
+    def to_public_dict(self) -> dict:
+        return asdict(self)
+
+
+def _coerce(value: str, default):
+    if default is None:
+        return float(value)
+    if isinstance(default, bool):
+        return value.strip().lower() in {"1", "true", "yes"}
+    return type(default)(value)
+
+
+def load_params() -> ScanParams:
+    values: dict = {}
+    path = os.getenv("SCAN_PARAMS_PATH")
+    if path and os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as handle:
+            values.update(json.load(handle))
+    for field in fields(ScanParams):
+        raw = os.getenv(f"SCAN_{field.name.upper()}")
+        if raw not in (None, ""):
+            values[field.name] = _coerce(raw, field.default)
+    known = {f.name for f in fields(ScanParams)}
+    return ScanParams(**{k: v for k, v in values.items() if k in known})

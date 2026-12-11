@@ -78,7 +78,8 @@ class DetectionController:
         return jpeg_bytes
 
     @staticmethod
-    def count_chickens(db: Session, scan_session_id: int, file: UploadFile, angle: str = "FRONT"):
+    def count_chickens(db: Session, scan_session_id: int, file: UploadFile, angle: str = "FRONT",
+                       mode: str = "multiple"):
         contents = file.file.read()
 
         # Validate + convert to JPEG before sending to Gemini.
@@ -90,8 +91,13 @@ class DetectionController:
                 scan_session_id=scan_session_id,
                 image_bytes=jpeg_bytes,
                 angle=angle,
+                mode=mode,
             )
             return result
+
+        except HTTPException:
+            db.rollback()
+            raise
 
         except ImageQualityError as e:
             # User-fixable issue (blurry photo / no chicken in frame) —

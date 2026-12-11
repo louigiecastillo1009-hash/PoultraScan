@@ -36,7 +36,7 @@ export default function FeedbackModal({ isOpen, onClose }) {
       });
       setIsSent(true);
     } catch {
-      setError('Something went wrong sending your feedback. Please try again.');
+      setError('Couldn’t send feedback. Try again.');
     } finally {
       setLoading(false);
     }
@@ -47,11 +47,11 @@ export default function FeedbackModal({ isOpen, onClose }) {
       open
       onClose={handleClose}
       eyebrow="We're listening"
-      title={isSent ? 'Feedback sent' : 'Send feedback'}
+      title={isSent ? 'Feedback Sent' : 'Send Feedback'}
       description={
         isSent
-          ? 'Thanks for helping us improve Poultry Scan AI.'
-          : 'Found a bug or have a suggestion? Let us know below.'
+          ? 'Thanks for your feedback.'
+          : 'Report a bug or share a suggestion.'
       }
       icon={isSent ? <MdCheckCircle className="text-lg" /> : <MdEmail className="text-lg" />}
       size="sm"
@@ -71,7 +71,7 @@ export default function FeedbackModal({ isOpen, onClose }) {
                 Sending...
               </>
             ) : (
-              'Send feedback'
+              'Send Feedback'
             )}
           </Button>
         )
@@ -83,13 +83,13 @@ export default function FeedbackModal({ isOpen, onClose }) {
             <MdCheckCircle className="text-3xl" aria-hidden="true" />
           </span>
           <p className="mt-4 text-[12.5px] leading-5 text-soft">
-            Your note is on its way. We read every message and use it to make the product better.
+            We read every message.
           </p>
         </div>
       ) : (
         <form id={FORM_ID} onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error && (
-            <Notice tone="error" title="Could not send feedback">
+            <Notice tone="error" title="Couldn't Send Feedback">
               {error}
             </Notice>
           )}
@@ -121,7 +121,7 @@ export default function FeedbackModal({ isOpen, onClose }) {
               rows={5}
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              placeholder="Tell us what's on your mind..."
+              placeholder="Your message..."
               className="input-field resize-none"
             />
           </div>

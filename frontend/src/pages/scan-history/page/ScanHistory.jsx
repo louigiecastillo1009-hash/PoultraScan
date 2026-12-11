@@ -35,12 +35,12 @@ export default function ScanHistory() {
     <div>
       <PageHeader
         eyebrow="Records"
-        title="Scan history"
-        description="Review and manage past AI scans across all facilities."
+        title="Scan History"
+        description="Review and manage past scans."
         actions={
           <Button onClick={() => navigate('/scan')}>
             <MdAdd className="text-lg" aria-hidden="true" />
-            New scan
+            New Scan
           </Button>
         }
       />
@@ -51,12 +51,12 @@ export default function ScanHistory() {
         {error && (
           <Notice
             tone="error"
-            title="Could not load scan history"
+            title="Couldn't Load History"
             className="mb-5"
             action={
               <Button variant="danger-ghost" size="sm" onClick={refetch}>
                 <MdRefresh className="text-base" aria-hidden="true" />
-                Try again
+                Try Again
               </Button>
             }
           >
@@ -68,18 +68,18 @@ export default function ScanHistory() {
           <div className="p-3 sm:p-4 md:p-6">
             {loading ? (
               <div className="py-16">
-                <PoultryScanLoader size={48} label="Loading scan history..." />
+                <PoultryScanLoader size={48} label="Loading..." />
               </div>
             ) : scans.length === 0 ? (
               <EmptyState
                 icon={MdHealthAndSafety}
-                title="No scans yet"
-                description="Run your first scan to see it here."
+                title="No Scans Yet"
+                description="Run Scan to see it here."
                 className="border-0 bg-transparent"
                 action={
                   <Button onClick={() => navigate('/scan')}>
                     <MdAdd className="text-lg" aria-hidden="true" />
-                    Run a scan
+                    Run Scan
                   </Button>
                 }
               />
@@ -93,16 +93,16 @@ export default function ScanHistory() {
                           Image
                         </th>
                         <th className="px-3 pb-3 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
-                          Date &amp; time
+                          Date &amp; Time
                         </th>
                         <th className="px-3 pb-3 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
-                          Farm / location
+                          Farm
                         </th>
                         <th className="px-3 pb-3 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
                           Health
                         </th>
                         <th className="px-3 pb-3 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
-                          Market ready
+                          Market Ready
                         </th>
                         <th className="px-3 pb-3 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
                           Status

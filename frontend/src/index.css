@@ -243,6 +243,17 @@ textarea:focus-visible,
   line-height: 1.25rem;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
+/* 16px on phones stops iOS Safari from zooming the page when a field is focused */
+@media (max-width: 639px) {
+  .input-field {
+    font-size: 1rem;
+  }
+}
+.input-field:disabled {
+  background-color: var(--color-cream-deep);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
 .input-field::placeholder {
   color: var(--color-muted);
 }
@@ -428,7 +439,19 @@ textarea:focus-visible,
   }
 }
 .animate-fade-in-up {
-  animation: fade-in-up 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: fade-in-up 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Respect the user's reduced-motion setting */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @keyframes modal-in {

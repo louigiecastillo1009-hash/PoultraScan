@@ -25,16 +25,15 @@ export default function ScanSummary({ recentScans = [] }) {
       <div className="flex items-center justify-between gap-3 border-b border-ink/10 px-5 py-4 sm:px-6">
         <div>
           <h2 className="font-display text-[1.25rem] font-medium tracking-[-0.02em] text-ink">
-            Recent scans
+            Recent Scans
           </h2>
-          <p className="mt-0.5 text-[10.5px] text-muted">Latest activity across your farms</p>
         </div>
         <button
           type="button"
           onClick={() => navigate('/scan/history')}
           className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.12em] text-olive transition-colors hover:text-ink"
         >
-          View all
+          View All
           <MdArrowForward className="text-sm" aria-hidden="true" />
         </button>
       </div>
@@ -43,8 +42,8 @@ export default function ScanSummary({ recentScans = [] }) {
         <div className="flex flex-1 items-center justify-center p-5 sm:p-6">
           <EmptyState
             icon={MdCenterFocusStrong}
-            title="No scans yet"
-            description="Run your first scan to see flock results here."
+            title="No Scans Yet"
+            description="Run a scan to see results here."
             className="w-full border-0 bg-transparent px-2 py-8"
           />
         </div>

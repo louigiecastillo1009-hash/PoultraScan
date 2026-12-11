@@ -6,11 +6,11 @@ export function useDetection() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const runDetection = useCallback(async ({ scanSessionId, imageFile, angle }) => {
+  const runDetection = useCallback(async ({ scanSessionId, imageFile, angle, mode }) => {
     setLoading(true);
     setError(null);
     try {
-      const result = await countChickens({ scanSessionId, imageFile, angle });
+      const result = await countChickens({ scanSessionId, imageFile, angle, mode });
       setData(result);
       return result;
     } catch (err) {

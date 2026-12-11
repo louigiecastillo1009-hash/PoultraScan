@@ -52,8 +52,8 @@ export default function AvatarModal({
       onClose={() => {
         if (!saving) onCancel();
       }}
-      eyebrow="Account photo"
-      title="Update profile photo"
+      eyebrow="Photo"
+      title="Profile Photo"
       description="Upload a photo or choose an illustrated icon."
       icon={<MdPhotoCamera className="text-lg" />}
       size="sm"
@@ -101,7 +101,7 @@ export default function AvatarModal({
                 : 'text-muted hover:text-ink'
             }`}
           >
-            Upload photo
+            Upload Photo
           </button>
           <button
             type="button"
@@ -111,7 +111,7 @@ export default function AvatarModal({
               tab === 'icon' ? 'bg-paper text-ink shadow-card' : 'text-muted hover:text-ink'
             }`}
           >
-            Choose icon
+            Choose Icon
           </button>
         </div>
 
@@ -148,7 +148,7 @@ export default function AvatarModal({
                 onClick={() => fileInputRef.current?.click()}
                 disabled={saving}
               >
-                Choose a different photo
+                Change Photo
               </Button>
             )}
           </>

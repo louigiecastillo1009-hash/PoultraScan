@@ -22,6 +22,8 @@ from routes.ai_prediction_route import router as ai_prediction_router
 from routes.chicken_image_route import router as chicken_image_router
 
 from routes.detection_route import router as detection_router
+from routes.scan_validation_route import router as scan_validation_router
+from routes.ai_status_route import router as ai_status_router
 from routes.journal_entry_route import router as journal_entry_router
 from routes.feedback_route import router as feedback_router
 from fastapi.middleware.cors import CORSMiddleware
@@ -70,6 +72,8 @@ app.include_router(activity_log_router)
 app.include_router(ai_prediction_router)
 app.include_router(chicken_image_router)
 app.include_router(detection_router)
+app.include_router(scan_validation_router)
+app.include_router(ai_status_router)
 app.include_router(journal_entry_router)
 app.include_router(feedback_router)
 

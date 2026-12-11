@@ -86,7 +86,7 @@ export default function ScanDetailModal({ scan, onClose }) {
 
           <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-paper/95 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-soft shadow-sm backdrop-blur-sm">
             <MdAgriculture className="text-[13px]" aria-hidden="true" />
-            {scan.scan_type === 'WEBCAM' ? 'Live capture' : 'Uploaded image'}
+            {scan.scan_type === 'WEBCAM' ? 'Live Capture' : 'Uploaded Image'}
           </span>
         </div>
 
@@ -119,7 +119,7 @@ export default function ScanDetailModal({ scan, onClose }) {
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
           <DetailStat
             icon={MdOutlinePets}
-            label="Total detected"
+            label="Detected"
             value={scan.total_detected ?? '--'}
           />
           <DetailStat
@@ -136,12 +136,12 @@ export default function ScanDetailModal({ scan, onClose }) {
           />
           <DetailStat
             icon={MdScale}
-            label="Avg. weight"
+            label="Avg. Weight"
             value={scan.average_weight != null ? `${scan.average_weight} kg` : '--'}
           />
           <DetailStat
             icon={MdOpacity}
-            label="Est. oil yield"
+            label="Oil (Est.)"
             value={
               scan.estimated_total_oil_ml != null
                 ? `~${Math.round(scan.estimated_total_oil_ml)} mL`
@@ -150,7 +150,7 @@ export default function ScanDetailModal({ scan, onClose }) {
           />
           <DetailStat
             icon={MdHealthAndSafety}
-            label="Market ready"
+            label="Market Ready"
             value={marketReadyValue}
             tone="good"
           />
@@ -169,12 +169,12 @@ export default function ScanDetailModal({ scan, onClose }) {
         )}
 
         <details className="rounded-xl border border-ink/10 p-4">
-          <summary className="cursor-pointer text-sm font-semibold">Optional manual journal logs</summary>
+          <summary className="cursor-pointer text-sm font-semibold">Manual Logs (Optional)</summary>
           <ManualScanLog key={scan.scan_session_id} scan={scan} />
         </details>
         <div className="flex flex-col gap-2.5">
           <h3 className="font-display text-[1.15rem] font-medium text-ink">
-            Chicken-by-chicken results
+            Chicken Results
           </h3>
           {loadingChickens ? (
             <div className="flex justify-center py-6">

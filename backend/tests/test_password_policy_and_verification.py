@@ -102,3 +102,39 @@ def test_resend_cooldown():
     assert UserService.can_resend_verification(user)
     user.email_verification_sent_at = datetime.now(timezone.utc)
     assert not UserService.can_resend_verification(user)
+
+
+def test_change_password_flow():
+    from utils.security import hash_password, verify_password
+
+    user = SimpleNamespace(
+        id=1, email="a@b.com", fullname="Ryan Cruz", username="rc",
+        password=hash_password("Old!Passw0rd#1"), reset_token="X", reset_token_expiry=None,
+    )
+
+    class DB(FakeDB):
+        def query(self, _model):
+            class Q:
+                def filter(_s, *_a):
+                    return _s
+                def first(_s):
+                    return user
+            return Q()
+
+    db = DB(user)
+
+    with pytest.raises(HTTPException) as exc:
+        UserService.change_password(db, 1, "wrong", "Tq7!mLp2#zR")
+    assert exc.value.status_code == 400
+
+    with pytest.raises(HTTPException) as exc:
+        UserService.change_password(db, 1, "Old!Passw0rd#1", "Old!Passw0rd#1")
+    assert exc.value.status_code == 400
+
+    with pytest.raises(HTTPException) as exc:
+        UserService.change_password(db, 1, "Old!Passw0rd#1", "weak")
+    assert exc.value.status_code == 422
+
+    UserService.change_password(db, 1, "Old!Passw0rd#1", "Tq7!mLp2#zR")
+    assert verify_password("Tq7!mLp2#zR", user.password)
+    assert user.reset_token is None

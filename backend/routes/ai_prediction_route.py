@@ -1,3 +1,4 @@
+import json
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
 from sqlalchemy.orm import Session
 
@@ -13,6 +14,19 @@ router = APIRouter(
     prefix="/api/ai",
     tags=["AI Prediction"]
 )
+
+
+def _parse_reported(raw):
+    """Optional JSON list of farmer-reported symptom ids; invalid input is a 400."""
+    if not raw:
+        return []
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        raise HTTPException(400, "reported_symptoms must be a JSON list.")
+    if not isinstance(value, list) or len(value) > 20 or not all(isinstance(v, str) for v in value):
+        raise HTTPException(400, "reported_symptoms must be a short list of symptom ids.")
+    return value
 
 
 @router.patch("/chicken/{chicken_id}/measurements", response_model=MeasurementResponseSchema)
@@ -43,12 +57,14 @@ def predict_disease(
     scan_session_id: int = Form(...),
     image_type: ImageTypeSchema = Form(...),
     file: UploadFile = File(None),
+    reported_symptoms: str = Form(None),
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
     AIPredictionService.require_owned_session(db, scan_session_id, current_user_id)
     with scan_capacity():
-        return AIPredictionController.predict(scan_session_id, image_type.value, file, db)
+        return AIPredictionController.predict(scan_session_id, image_type.value, file, db,
+                                              _parse_reported(reported_symptoms))
 
 
 @router.get("/session/{scan_session_id}")

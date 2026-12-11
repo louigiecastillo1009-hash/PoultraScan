@@ -7,12 +7,32 @@ import {
 } from 'react-icons/md';
 
 import { Button } from '../../../components/index';
+import { validateScanImage } from '../api/scanValidation';
+import { useLiveValidation } from '../hooks/useLiveValidation';
+import { SCAN_MODES } from '../utils/scanStatus';
+import CameraDetectionOverlay from './CameraDetectionOverlay';
 
-export default function CameraCaptureModal({ onCapture, onClose }) {
+function cameraErrorMessage(err) {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    return 'This device or browser does not support camera access. Upload a photo instead.';
+  }
+  if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError') {
+    return 'Camera permission was denied. Allow camera access in your browser settings, or upload a photo instead.';
+  }
+  if (err?.name === 'NotFoundError' || err?.name === 'OverconstrainedError') {
+    return 'No usable camera was found on this device. Upload a photo instead.';
+  }
+  return 'Could not start the camera. Close other apps using it, or upload a photo instead.';
+}
+
+export default function CameraCaptureModal({ onCapture, onClose, mode = 'multiple' }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const capturing = useRef(false);
   const [error, setError] = useState(null);
   const [ready, setReady] = useState(false);
+  const [capturing_, setCapturing] = useState(false);
+  const [captureError, setCaptureError] = useState(null);
   const [orientation, setOrientation] = useState('landscape'); // 'landscape' | 'portrait'
 
   useEffect(() => {
@@ -20,6 +40,7 @@ export default function CameraCaptureModal({ onCapture, onClose }) {
 
     async function startCamera() {
       try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'environment' },
           audio: false,
@@ -34,7 +55,7 @@ export default function CameraCaptureModal({ onCapture, onClose }) {
           setReady(true);
         }
       } catch (err) {
-        setError(err.message || 'Could not access camera');
+        if (!cancelled) setError(cameraErrorMessage(err));
       }
     }
 
@@ -43,28 +64,66 @@ export default function CameraCaptureModal({ onCapture, onClose }) {
     return () => {
       cancelled = true;
       streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
     };
   }, []);
 
-  const handleSnap = () => {
+  const live = useLiveValidation({ videoRef, mode, enabled: ready && !error });
+  const guidance = live.result?.guidance;
+
+  // Capture is only enabled from a FRESH backend verdict; if validation is
+  // unavailable we never fall back to "allow".
+  let instruction;
+  let canCapture = false;
+  if (error) {
+    instruction = null;
+  } else if (live.state === 'unavailable') {
+    instruction = 'Scan validation is unavailable right now. Try again shortly or upload a photo.';
+  } else if (!live.result) {
+    instruction = 'Checking the view…';
+  } else if (live.moving) {
+    instruction = 'Hold your camera steady.';
+  } else if (!live.fresh) {
+    instruction = 'Updating…';
+  } else {
+    instruction = guidance.message;
+    canCapture = guidance.can_capture;
+  }
+  const calibrationNote = live.result && !live.result.calibration?.available
+    ? 'No calibration marker in view: weight will be an unverified legacy estimate.'
+    : null;
+  const disabled = !ready || Boolean(error) || !canCapture || capturing_;
+
+  const handleSnap = async () => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || capturing.current || disabled) return;
+    capturing.current = true; // block rapid repeated submissions
+    setCapturing(true);
+    setCaptureError(null);
 
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const context = canvas.getContext('2d');
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      if (!blob) throw new Error('Could not read the camera image.');
+      const file = new File([blob], `capture-${Date.now()}.jpg`, { type: 'image/jpeg' });
 
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) return;
-        const file = new File([blob], `capture-${Date.now()}.jpg`, { type: 'image/jpeg' });
-        onCapture(file);
-      },
-      'image/jpeg',
-      0.92
-    );
+      // Re-validate the exact image that will be submitted.
+      const verdict = await validateScanImage({ image: file, mode });
+      if (!verdict.accepted) {
+        setCaptureError(verdict.guidance?.message || 'This photo did not pass validation. Try again.');
+        return;
+      }
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      onCapture(file, verdict);
+    } catch (err) {
+      setCaptureError(err?.message || 'Could not validate the photo. Please try again.');
+    } finally {
+      capturing.current = false;
+      setCapturing(false);
+    }
   };
 
   const handleClose = () => {
@@ -77,10 +136,13 @@ export default function CameraCaptureModal({ onCapture, onClose }) {
   };
 
   const isPortrait = orientation === 'portrait';
+  const imageSize = live.result
+    ? { width: live.result.image_width, height: live.result.image_height }
+    : null;
 
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-ink/85 p-3 backdrop-blur-md sm:p-6">
-      <div className="relative flex w-full max-w-3xl flex-col overflow-hidden rounded-[1.75rem] border border-cream/10 bg-[#0B0C04] shadow-modal">
+      <div className="relative flex max-h-full w-full max-w-3xl flex-col overflow-y-auto rounded-[1.75rem] border border-cream/10 bg-[#0B0C04] shadow-modal">
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-cream/10 px-4 py-3 sm:px-5">
           <button
             type="button"
@@ -97,7 +159,7 @@ export default function CameraCaptureModal({ onCapture, onClose }) {
           </button>
 
           <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-cream/50">
-            Camera capture
+            {SCAN_MODES[mode]?.short ?? 'Camera'} · camera capture
           </p>
 
           <button
@@ -130,7 +192,15 @@ export default function CameraCaptureModal({ onCapture, onClose }) {
               />
             )}
 
-            <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-cream/15 bg-ink/45 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-cream backdrop-blur-sm">
+            {!error && live.fresh && !live.moving && (
+              <CameraDetectionOverlay
+                detections={live.result.detections}
+                imageSize={imageSize}
+                fit="cover"
+              />
+            )}
+
+            <span className="pointer-events-none absolute left-3 top-3 z-[6] inline-flex items-center gap-1.5 rounded-full border border-cream/15 bg-ink/45 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-cream backdrop-blur-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
               Live
             </span>
@@ -145,7 +215,7 @@ export default function CameraCaptureModal({ onCapture, onClose }) {
             <button
               type="button"
               onClick={handleSnap}
-              disabled={!ready || Boolean(error)}
+              disabled={disabled}
               aria-label="Capture photo"
               className="absolute bottom-3 left-1/2 z-10 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full border-4 border-cream/80 bg-gold text-ink shadow-lg transition-colors hover:bg-cream disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -154,15 +224,36 @@ export default function CameraCaptureModal({ onCapture, onClose }) {
           </div>
         </div>
 
+        <div className="px-4 pb-2 text-center sm:px-6" aria-live="polite">
+          {instruction && (
+            <p
+              className={`inline-block rounded-full px-3 py-1.5 text-[12.5px] font-semibold ${
+                canCapture ? 'bg-success text-white' : 'bg-cream/10 text-cream'
+              }`}
+            >
+              {canCapture ? '✓ ' : ''}
+              {instruction}
+            </p>
+          )}
+          {calibrationNote && !captureError && (
+            <p className="mt-2 text-[11px] text-cream/60">{calibrationNote}</p>
+          )}
+          {captureError && (
+            <p role="alert" className="mt-2 text-[12px] font-medium text-[#F3B4AE]">
+              {captureError}
+            </p>
+          )}
+        </div>
+
         <div className="flex shrink-0 justify-center border-t border-cream/10 px-4 py-4">
           <Button
             type="button"
             onClick={handleSnap}
-            disabled={!ready || Boolean(error)}
+            disabled={disabled}
             className="h-12 w-full bg-gold text-ink hover:bg-cream sm:w-auto sm:px-10"
           >
             <MdCameraAlt className="text-xl" aria-hidden="true" />
-            Take photo
+            {capturing_ ? 'Checking…' : 'Take Photo'}
           </Button>
         </div>
       </div>

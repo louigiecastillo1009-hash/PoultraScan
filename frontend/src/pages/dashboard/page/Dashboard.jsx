@@ -11,7 +11,7 @@ import {
 
 import { useDashboardStats } from '../hooks/useDashboard';
 import { useAuth } from '../../../middleware/AuthContext';
-import { Button, Notice, PoultryScanLoader } from '../../../components/index';
+import { Button, Notice } from '../../../components/index';
 import { AlertFeed, AnomalyChart, FarmHealthChart, MetricCard, ScanSummary } from '../components/index';
 
 function getFirstName(name) {
@@ -69,24 +69,21 @@ export default function Dashboard() {
               </h1>
 
               <p className="mt-3 max-w-lg text-[12.5px] leading-6 text-cream/65 sm:text-[13px]">
-                Monitor flock health, review recent scans, and keep an eye on anomalies across your
-                farms.
+                Track flock health and recent scans across your farms.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-2.5">
                 <Button variant="cream" onClick={() => navigate('/scan')}>
                   <MdAdd className="text-lg" aria-hidden="true" />
-                  New scan
+                  New Scan
                 </Button>
                 <Button variant="dark-ghost" onClick={() => navigate('/scan/history')}>
                   <MdRadar className="text-base" aria-hidden="true" />
-                  Scan history
+                  Scan History
                 </Button>
               </div>
 
               <div className="mt-7 flex flex-wrap items-center gap-2.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-cream/45">
-                <span>AI flock overview</span>
-                <span className="h-1 w-1 rounded-full bg-cream/25" aria-hidden="true" />
                 <span>{today}</span>
               </div>
             </div>
@@ -104,7 +101,7 @@ export default function Dashboard() {
               <div className="flex items-end justify-between gap-4">
                 <div>
                   <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-cream/55">
-                    Healthy flock rate
+                    Healthy Rate
                   </p>
                   <p className="mt-1 font-display text-[2.2rem] font-medium leading-none text-cream">
                     {stats?.healthy_percentage ?? '—'}
@@ -113,7 +110,7 @@ export default function Dashboard() {
                 </div>
                 <div className="text-right">
                   <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-cream/55">
-                    Chickens scanned
+                    Chickens Scanned
                   </p>
                   <p className="mt-1 text-[12.5px] font-semibold text-cream">
                     {stats?.total_birds_detected?.toLocaleString() ?? '—'}
@@ -132,19 +129,30 @@ export default function Dashboard() {
       </section>
 
       {loading && (
-        <div className="py-24">
-          <PoultryScanLoader label="Loading dashboard..." />
+        <div className="mt-8" role="status" aria-label="Loading">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className={`skeleton h-[148px] rounded-[1.5rem] ${i === 4 ? 'col-span-2 lg:col-span-1' : ''}`}
+              />
+            ))}
+          </div>
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="skeleton h-[320px] rounded-[1.5rem] lg:col-span-8" />
+            <div className="skeleton h-[320px] rounded-[1.5rem] lg:col-span-4" />
+          </div>
         </div>
       )}
 
       {error && !loading && (
         <Notice
           tone="error"
-          title="Couldn't load the dashboard"
+          title="Couldn't Load Dashboard"
           className="mt-8"
           action={
             <Button variant="danger-ghost" size="sm" onClick={refetch}>
-              Try again
+              Try Again
             </Button>
           }
         >
@@ -157,40 +165,38 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
             <MetricCard
               icon={MdHomeWork}
-              label="Total farms"
+              label="Farms"
               value={stats.total_farms.toLocaleString()}
-              caption="Farms under your account"
               accent="farm"
             />
             <MetricCard
               icon={MdCenterFocusStrong}
-              label="Total scans"
+              label="Scans"
               value={stats.total_scans.toLocaleString()}
-              caption="All-time, across all farms"
               accent="scans"
             />
             <MetricCard
               icon={MdCheckCircle}
-              label="Healthy chickens"
+              label="Healthy"
               value={`${stats.healthy_percentage}%`}
-              caption={`${stats.total_birds_detected.toLocaleString()} chickens scanned total`}
+              caption={`${stats.total_birds_detected.toLocaleString()} chickens scanned`}
               accent="healthy"
             />
             <MetricCard
               icon={MdWarning}
-              label="Anomalies detected"
+              label="Unhealthy"
               value={stats.anomalies_detected.toLocaleString()}
-              caption="Across all completed scans"
+              caption="From completed scans"
               accent="anomaly"
             />
             <MetricCard
               icon={MdOpacity}
-              label="Total chicken oil"
+              label="Chicken Oil"
               value={formatOil(stats.total_oil_ml)}
               caption={
                 stats.scans_with_oil
-                  ? `Avg ${formatOil(stats.average_oil_per_scan_ml)} per scan · ${stats.scans_with_oil.toLocaleString()} scan${stats.scans_with_oil === 1 ? '' : 's'}`
-                  : 'No oil estimates yet'
+                  ? `Average: ${formatOil(stats.average_oil_per_scan_ml)}/scan · ${stats.scans_with_oil.toLocaleString()} scan${stats.scans_with_oil === 1 ? '' : 's'}`
+                  : 'No estimates yet'
               }
               accent="oil"
               className="col-span-2 lg:col-span-1"

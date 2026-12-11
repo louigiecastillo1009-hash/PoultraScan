@@ -22,6 +22,7 @@ def count_chickens(
     scan_session_id: int = Form(...),
     image: UploadFile = File(...),
     angle: ImageTypeSchema = Form(ImageTypeSchema.FRONT),
+    mode: str = Form("multiple"),
     current_user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db)
 ):
@@ -37,5 +38,5 @@ def count_chickens(
     AIPredictionService.require_owned_session(db, scan_session_id, current_user_id)
     with scan_capacity():
         return DetectionController.count_chickens(
-            db=db, scan_session_id=scan_session_id, file=image, angle=angle.value,
+            db=db, scan_session_id=scan_session_id, file=image, angle=angle.value, mode=mode,
         )

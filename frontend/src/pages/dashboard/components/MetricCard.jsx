@@ -43,7 +43,7 @@ export default function MetricCard({ icon: Icon, label, value, caption, accent =
         <p className="mt-1.5 font-display text-[2rem] font-medium leading-none tracking-[-0.03em] text-ink sm:text-[2.35rem]">
           {value}
         </p>
-        <p className="mt-2 text-[10.5px] leading-4 text-muted">{caption}</p>
+        {caption && <p className="mt-2 text-[10.5px] leading-4 text-muted">{caption}</p>}
       </div>
 
       <span className={`absolute inset-x-0 bottom-0 h-[2px] ${a.line}`} aria-hidden="true" />

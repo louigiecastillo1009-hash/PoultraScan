@@ -17,7 +17,7 @@ const variants = {
 };
 
 const sizes = {
-  sm: 'min-h-9 px-3.5 text-[12px]',
+  sm: 'min-h-10 px-3.5 text-[12px] sm:min-h-9',
   md: 'min-h-11 px-5 text-[13px]',
   lg: 'min-h-12 px-6 text-sm',
   icon: 'h-10 w-10 min-h-10 p-0',
@@ -35,6 +35,8 @@ export default function Button({
   size = 'md',
   className = '',
   type = 'button',
+  loading = false,
+  disabled,
   children,
   ...props
 }) {
@@ -44,8 +46,16 @@ export default function Button({
     <Tag
       type={isButton ? type : undefined}
       className={buttonStyles({ variant, size, className })}
+      aria-busy={loading || undefined}
+      {...(isButton ? { disabled: disabled || loading } : {})}
       {...props}
     >
+      {loading && (
+        <span
+          className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+          aria-hidden="true"
+        />
+      )}
       {children}
     </Tag>
   );

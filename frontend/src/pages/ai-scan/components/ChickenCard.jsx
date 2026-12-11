@@ -7,6 +7,7 @@ import {
 
 import { Button } from '../../../components/index';
 import { SEVERITY_STYLES } from '../../../constant/severity';
+import HealthScreeningPanel from './HealthScreeningPanel';
 import MeasurementEditor from './MeasurementEditor';
 
 export default function ChickenCard({ chicken, onMeasurementSaved }) {
@@ -30,10 +31,13 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
     chicken.display_weight == null
       ? 'Unavailable'
       : `${weightIsUser ? '' : '~'}${chicken.display_weight}`;
+  const oilInGrams = chicken.display_oil_ml == null && chicken.estimated_oil_g != null;
   const oilValue =
-    chicken.display_oil_ml == null
+    chicken.display_oil_ml == null && !oilInGrams
       ? 'Unavailable'
-      : `${oilIsUser ? '' : '~'}${Math.round(chicken.display_oil_ml)}`;
+      : oilInGrams
+        ? `~${Math.round(chicken.estimated_oil_g)}`
+        : `${oilIsUser ? '' : '~'}${Math.round(chicken.display_oil_ml)}`;
 
   const marketReady = chicken.market_ready === true;
   const severityLabel =
@@ -113,7 +117,11 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
         <div className="grid grid-cols-2 gap-4 border-y border-ink/10 py-4">
           <div>
             <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
-              {weightIsUser ? 'Actual weight' : 'Estimated weight'}
+              {weightIsUser
+                ? 'Actual weight'
+                : chicken.weight_method === 'calibrated_regression'
+                  ? 'Calibrated est. (experimental)'
+                  : 'Estimated weight'}
             </p>
             <p className="mt-1 font-display text-[1.35rem] font-medium text-ink">
               {weightValue}
@@ -126,6 +134,8 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
                 ? 'Retake with a clear, full-body view or add your own scale reading.'
                 : weightIsUser
                   ? 'You entered this; it replaces the AI estimate in totals.'
+                  : chicken.weight_method === 'calibrated_regression'
+                    ? `Measured from the calibration marker scale${chicken.weight_model_version ? ` (model ${chicken.weight_model_version})` : ''}. Experimental and unverified; check with a scale.`
                   : `AI estimate: ${chicken.weight_confidence == null ? 'confidence not provided' : `${Math.round(chicken.weight_confidence)}% self-reported`}. Verify with a scale.`}
             </p>
           </div>
@@ -146,19 +156,22 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
               )}
             </p>
             <p className="mt-0.5 text-[9.5px] text-muted">
-              {chicken.display_oil_ml == null
-                ? 'Not available'
+              {chicken.display_oil_ml == null && !oilInGrams
+                ? 'Needs a weight first'
                 : oilIsUser
                   ? 'You entered this value'
-                  : 'from estimated weight'}
+                  : chicken.oil_method === 'regression'
+                    ? 'Regression estimate (experimental)'
+                    : 'Assumption-based, unvalidated'}
             </p>
           </div>
         </div>
 
+        {chicken.confidence != null && (
         <div>
           <div className="flex items-center justify-between">
             <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
-              AI confidence
+              AI Confidence
             </span>
             <span className="text-[11px] font-bold text-sage-dark">
               {chicken.confidence == null ? 'Not provided' : `${Math.round(chicken.confidence)}%`}
@@ -172,15 +185,20 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
             />
           </div>
         </div>
+        )}
+
+        <HealthScreeningPanel screening={chicken.health_screening} />
 
         <div
           className={`rounded-xl border px-3.5 py-2.5 ${
             marketReady
               ? 'border-[#CFDDB8] bg-success-soft'
-              : 'border-ink/10 bg-cream-deep/45'
+              : chicken.market_status === 'URGENT_EXAMINATION_REQUIRED'
+                ? 'border-critical/30 bg-critical-soft'
+                : 'border-ink/10 bg-cream-deep/45'
           }`}
         >
-          <p className={`text-[11px] font-semibold ${marketReady ? 'text-sage-dark' : 'text-muted'}`}>
+          <p className={`text-[11px] font-semibold ${marketReady ? 'text-sage-dark' : chicken.market_status === 'URGENT_EXAMINATION_REQUIRED' ? 'text-critical' : 'text-muted'}`}>
             {chicken.market_ready_label || (marketReady ? 'Market ready' : 'Not ready')}
           </p>
           {chicken.market_ready_note && (
@@ -201,7 +219,7 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
             {chicken.care_tips && (
               <div className="rounded-xl border border-ink/10 bg-cream-deep/45 p-3">
                 <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-olive">
-                  Observed condition
+                  Observed Condition
                 </span>
                 <p className="mt-1 text-[11.5px] leading-relaxed text-soft">{chicken.care_tips}</p>
               </div>
@@ -216,7 +234,7 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
             className="mt-auto w-full"
             onClick={() => setIsExpanded((value) => !value)}
           >
-            {isExpanded ? 'See less' : 'See more'}
+            {isExpanded ? 'Show Less' : 'Show More'}
           </Button>
         )}
       </div>

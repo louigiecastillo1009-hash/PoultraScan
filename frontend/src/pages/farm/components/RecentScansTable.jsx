@@ -30,7 +30,7 @@ export default function RecentScansTable({ farmId }) {
       <div className="flex items-center justify-between gap-3 border-b border-ink/10 px-5 py-4 sm:px-6 sm:py-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <h2 className="font-display text-[1.25rem] font-medium tracking-[-0.02em] text-ink">
-            Recent scans
+            Recent Scans
           </h2>
           {!loading && !error && scans.length > 0 && (
             <Badge tone="neutral" size="sm">
@@ -42,7 +42,7 @@ export default function RecentScansTable({ farmId }) {
 
       {loading && (
         <div className="flex flex-col items-center justify-center gap-3 px-5 py-12">
-          <PoultryScanLoader size={40} label="Loading scans..." />
+          <PoultryScanLoader size={40} label="Loading..." />
         </div>
       )}
 
@@ -50,11 +50,11 @@ export default function RecentScansTable({ farmId }) {
         <div className="p-5 sm:p-6">
           <Notice
             tone="error"
-            title="Could not load recent scans"
+            title="Couldn't Load Scans"
             action={
               <Button variant="danger-ghost" size="sm" onClick={refetch}>
                 <MdRefresh className="text-base" aria-hidden="true" />
-                Try again
+                Try Again
               </Button>
             }
           >
@@ -66,8 +66,8 @@ export default function RecentScansTable({ farmId }) {
       {!loading && !error && scans.length === 0 && (
         <EmptyState
           icon={MdHistory}
-          title="No scans recorded yet"
-          description="Scan results for this farm will appear here."
+          title="No Scans Yet"
+          description="Results for this farm appear here."
           className="m-5 border-0 bg-transparent px-2 py-8 sm:m-6"
         />
       )}

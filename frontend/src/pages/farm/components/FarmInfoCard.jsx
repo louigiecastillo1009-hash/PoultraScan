@@ -14,7 +14,7 @@ export default function FarmInfoCard({
     {
       icon: MdLocationOn,
       label: 'Location',
-      value: location || 'No location provided',
+      value: location || 'No location',
     },
     {
       icon: MdGridView,
@@ -45,7 +45,7 @@ export default function FarmInfoCard({
           {isActive && (
             <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-paper/95 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-sage-dark shadow-sm ring-1 ring-sage/15 backdrop-blur-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-sage-dark" aria-hidden="true" />
-              Active scanning farm
+              Active Farm
             </span>
           )}
         </div>
@@ -53,7 +53,7 @@ export default function FarmInfoCard({
         <div className="flex min-w-0 flex-1 flex-col justify-center p-5 sm:p-6 md:p-8">
           <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-olive">Farm profile</p>
           <h2 className="mt-2 break-words font-display text-[1.75rem] font-medium leading-tight tracking-[-0.025em] text-ink sm:text-[2rem]">
-            {farmName || 'Unnamed farm'}
+            {farmName || 'Unnamed Farm'}
           </h2>
 
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -78,7 +78,7 @@ export default function FarmInfoCard({
           {isActive && (
             <p className="mt-4 inline-flex items-center gap-1.5 text-[11.5px] font-medium text-sage-dark">
               <MdCheckCircle className="text-base" aria-hidden="true" />
-              New scans are saved to this farm.
+              New scans are saved here.
             </p>
           )}
         </div>

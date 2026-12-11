@@ -1,0 +1,171 @@
+{
+  "kb_meta": {
+    "retrieved": "2026-12-11",
+    "method": "Pages fetched and read on the retrieval date; only facts stated on the page are recorded.",
+    "note": "Merck Veterinary Manual is the primary verified source. No heat-stress page was found; second-source verification (FAO, extension, BAI) is outstanding."
+  },
+  "references": [
+    {
+      "id": "merck_ai",
+      "title": "Avian Influenza in Poultry and Wild Birds - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/avian-influenza-in-poultry-and-wild-birds/avian-influenza-in-poultry-and-wild-birds",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Visible HPAI signs (head/comb/wattle edema and cyanosis, comb necrosis, red leg/foot discoloration); clinical signs alone are not diagnostic; suspected outbreaks reported to authorities."
+    },
+    {
+      "id": "woah_ai",
+      "title": "Avian Influenza - WOAH",
+      "publisher": "World Organisation for Animal Health",
+      "url": "https://www.woah.org/en/disease/avian-influenza",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "HPAI is WOAH-listed and must be reported by national Veterinary Authorities; HPAI can cause severe signs and high mortality."
+    },
+    {
+      "id": "merck_nd",
+      "title": "Newcastle Disease in Poultry - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/newcastle-disease-and-other-avian-paramyxovirus-infections/newcastle-disease-in-poultry",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Periorbital/head edema, blue or necrotic comb, torticollis, wing/leg paralysis; notifiable; laboratory confirmation required; signs not pathognomonic."
+    },
+    {
+      "id": "woah_nd",
+      "title": "Newcastle disease - WOAH",
+      "publisher": "World Organisation for Animal Health",
+      "url": "https://www.woah.org/en/disease/newcastle-disease",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Twisted necks and paralyzed wings/legs among nervous signs; clinical picture very similar to avian influenza so laboratory testing is important."
+    },
+    {
+      "id": "merck_fowlpox",
+      "title": "Fowlpox in Chickens and Turkeys - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/fowlpox/fowlpox-in-chickens-and-turkeys",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Nodular lesions progressing to dark scabs on unfeathered skin, eyelid lesions closing eyes, lesions on feet/legs; small lesions hard to tell from fighting abrasions; PCR for diagnosis."
+    },
+    {
+      "id": "merck_coryza",
+      "title": "Infectious Coryza - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/infectious-coryza/infectious-coryza",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Facial swelling, eyes swollen shut, ocular and nasal discharge, wattle edema in adults; confirmed by PCR or culture."
+    },
+    {
+      "id": "merck_coccidiosis",
+      "title": "Coccidiosis in Poultry - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/coccidiosis-in-poultry/coccidiosis-in-poultry",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Main signs are non-visual (diarrhea, reduced growth, mortality); ruffled feathers/lethargy listed for turkeys; confirmed by fecal oocysts and lesions."
+    },
+    {
+      "id": "merck_ib",
+      "title": "Infectious Bronchitis in Chickens - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/infectious-bronchitis/infectious-bronchitis-in-chickens",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Conjunctivitis, dyspnea/gasping, sometimes facial swelling; chicks listless and huddled; respiratory form requires laboratory confirmation."
+    },
+    {
+      "id": "merck_marek",
+      "title": "Marek's Disease in Poultry - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/neoplasms-in-poultry/marek-s-disease-in-poultry",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Leg paresis (one leg forward, one back), ataxia/paralysis, enlarged feather follicles, red shank lesions in broilers; presumptive diagnosis by standard criteria."
+    },
+    {
+      "id": "merck_mites",
+      "title": "Mites of Poultry - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/arthropods-in-poultry/mites-of-poultry",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Crusty skin and soiled feathers at the vent, thickened raised leg scales (scaly leg mite), feather pulling and loss."
+    },
+    {
+      "id": "merck_lice",
+      "title": "Lice of Poultry - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/arthropods-in-poultry/lice-of-poultry",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Eggs and moving lice visible on skin/feathers around the vent and under wings; skin irritation."
+    },
+    {
+      "id": "merck_vitamins",
+      "title": "Vitamin Deficiencies in Poultry - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Vitamin A: emaciation, ruffled feathers, eye discharge/xerophthalmia, pale comb in chicks; riboflavin: curled toes; niacin: poor feathering and leg bowing; thiamine: star-gazing."
+    },
+    {
+      "id": "merck_minerals",
+      "title": "Mineral Deficiencies in Poultry - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/mineral-deficiencies-in-poultry",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Rickets (flattened beaded ribs, lameness), perosis, cage layer fatigue (found on side), zinc scaling skin of feet."
+    },
+    {
+      "id": "merck_cholera",
+      "title": "Fowl Cholera - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/fowl-cholera/fowl-cholera",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Swollen wattles, lameness, torticollis, swollen joints/footpads, exudative conjunctivitis; sudden onset with high mortality; confirmed by isolation of P multocida."
+    },
+    {
+      "id": "merck_cannibalism",
+      "title": "Cannibalism in Poultry - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/miscellaneous-conditions-of-poultry/cannibalism-in-poultry",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Damaged feathers, torn flesh and hemorrhage from feather/vent/skin pecking; blood on skin induces more pecking."
+    },
+    {
+      "id": "merck_staph",
+      "title": "Staphylococcosis in Poultry (bumblefoot) - Merck Veterinary Manual",
+      "publisher": "Merck Veterinary Manual",
+      "url": "https://www.merckvetmanual.com/poultry/staphylococcosis/staphylococcosis-in-poultry",
+      "status": "verified",
+      "retrieved": "2026-12-11",
+      "supports": "Bumblefoot: swollen footpads and limping, often after injury; confirmed by culture of lesions."
+    },
+    {
+      "id": "woah_fowlpox",
+      "title": "Fowl pox - WOAH",
+      "publisher": "World Organisation for Animal Health",
+      "url": "https://www.woah.org/en/disease/fowl-pox/",
+      "status": "pending_review",
+      "retrieved": "2026-12-11",
+      "supports": "Page loaded but contained no disease text; not used as support."
+    },
+    {
+      "id": "bai_ph",
+      "title": "Bureau of Animal Industry (Philippines)",
+      "publisher": "Department of Agriculture - BAI",
+      "url": "https://www.bai.da.gov.ph",
+      "status": "pending_review",
+      "retrieved": "2026-12-11",
+      "supports": "Host did not resolve on the retrieval date; no Philippine-specific guidance could be verified. Add and review before relying on local regulatory advice."
+    }
+  ]
+}

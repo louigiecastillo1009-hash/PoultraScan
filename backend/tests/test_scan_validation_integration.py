@@ -1,0 +1,327 @@
+"""Integration: backend-enforced validation, per-chicken eligibility, provenance."""
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+import io
+
+from PIL import Image
+from utils.gemini_image_counter import ImageQualityError
+
+
+def photo(width=2400, height=1200):
+    out = io.BytesIO()
+    Image.new("RGB", (width, height), "gray").save(out, "JPEG")
+    return out.getvalue()
+
+
+def _det(i, status="READY", weight=None):
+    valid = status == "READY"
+    return {
+        "detection_id": i, "confidence": 0.9,
+        "bounding_box": {"x": 100.0 * i, "y": 100.0, "width": 90.0, "height": 90.0},
+        "validation_status": status, "valid": valid,
+        "message": "Ready for analysis." if valid else f"{status} message",
+        "features": {"body_length_cm": 30.0 if weight else None, "body_width_cm": 20.0 if weight else None},
+        "weight": {"weight_kg": weight, "method": "calibrated_regression" if weight else "unavailable",
+                   "model_version": "t1" if weight else None},
+        "weight_eligibility": "ELIGIBLE" if weight else ("INELIGIBLE" if not valid else "CALIBRATION_UNAVAILABLE"),
+    }
+
+
+def _result(detections, mode="multiple", accepted=True, quality_ok=True):
+    return {
+        "mode": mode, "accepted": accepted, "total_detected": len(detections),
+        "valid_count": sum(d["valid"] for d in detections),
+        "needs_rescan_count": sum(not d["valid"] for d in detections),
+        "weight_eligible_count": sum(d["weight_eligibility"] == "ELIGIBLE" for d in detections),
+        "detections": detections,
+        "calibration": {"available": False},
+        "quality": {"ok": quality_ok, "issues": [] if quality_ok else ["BLURRY"]},
+        "guidance": {"message": "Hold your camera steady (image is blurry)."},
+    }
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    from database.base import Base
+    from models.user import User  # noqa: F401  (register FK targets)
+    from models.scan_session import ScanSession, ScanType
+
+    monkeypatch.setattr("utils.image_storage.UPLOAD_DIR", str(tmp_path))
+    monkeypatch.setattr("services.ai_prediction_service.UPLOAD_DIR", str(tmp_path))
+    classified = []
+
+    def observe(crops):
+        classified.append(len(crops))
+        obs = {"chicken_visible": True, "image_quality": {"usable": True},
+               "regions": {r: "VISIBLE" for r in ["head", "eyes", "comb", "wattles", "beak", "nostrils",
+                                                   "feathers", "wings", "skin", "legs", "feet", "posture"]},
+               "observations": []}
+        return [obs for _ in crops], {"requests": 1, "prompt_tokens": 0, "output_tokens": 0,
+                                       "providers": ["mock"], "failed": False}
+
+    monkeypatch.setattr("services.ai_prediction_service.observe_chickens", observe)
+    # A generative-AI guess that must NEVER beat a calibrated value.
+    monkeypatch.setattr("services.ai_prediction_service.get_disease_insights_batch", lambda items: [
+        {"estimated_weight": 9.9, "estimated_oil_ml": 0, "weight_confidence": 80,
+         "market_ready": False, "tips": "t"} for _ in items])
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        db.add(ScanSession(id=1, farm_id=1, scan_type=ScanType.UPLOAD))
+        db.commit()
+        yield db, classified
+
+
+def test_health_screening_and_weight_eligibility_are_separate(env, monkeypatch):
+    from services.detection_service import DetectionService
+    from services.ai_prediction_service import AIPredictionService
+    db, classified = env
+    monkeypatch.setenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true")  # AI guess (9.9 kg) must still lose
+    dets = [_det(1, weight=1.5), _det(2, "TOO_FAR"), _det(3, weight=2.5), _det(4, "OBSTRUCTED")]
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result(dets))
+
+    out = DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="multiple")
+    assert out["total_chickens"] == 4
+    assert out["validation"]["valid_count"] == 2 and out["validation"]["needs_rescan_count"] == 2
+
+    result = AIPredictionService.predict(db, 1, "FRONT")
+    assert classified == [3]  # TOO_FAR is framed well enough to screen; OBSTRUCTED costs no provider call
+    assert result["total_detected"] == 4 and result["analyzed_count"] == 3
+    assert result["needs_rescan_count"] == 1
+    assert result["aggregate_scope"] == "eligible_only"
+    assert [c["validation_status"] for c in result["skipped_chickens"]] == ["OBSTRUCTED"]
+    assert result["skipped_chickens"][0]["estimated_weight"] is None
+    weights = [c["effective_weight"] for c in result["chickens"]]
+    assert weights == [1.5, None, 2.5]  # calibrated beats the AI guess; TOO_FAR gets no weight at all
+    assert all(c["health_screening"] is not None for c in result["chickens"])
+    assert result["weighed_count"] == 2 and result["total_weight"] == 4.0 and result["average_weight"] == 2.0
+    assert result["token_usage"]["failed"] is False
+
+
+def test_legacy_visual_weight_is_off_by_default(env, monkeypatch):
+    from services.detection_service import DetectionService
+    from services.ai_prediction_service import AIPredictionService
+    db, _ = env
+    monkeypatch.delenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", raising=False)
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1)]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
+    c = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
+    assert c["effective_weight"] is None and c["estimated_weight"] is None
+    assert c["oil"]["method"] == "unavailable" and c["estimated_oil_ml"] is None
+    assert c["screening_status"] == "NO_VISIBLE_ABNORMALITIES"
+
+
+def test_uncalibrated_valid_chicken_keeps_labeled_legacy_estimate_when_enabled(env, monkeypatch):
+    from services.detection_service import DetectionService
+    from services.ai_prediction_service import AIPredictionService
+    db, _ = env
+    monkeypatch.setenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true")
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1)]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
+    c = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
+    assert c["weight_method"] == "legacy_visual" and c["weight_experimental"] is True
+    assert c["weight_verified"] is False
+    assert c["oil"]["method"] == "assumption" and c["oil"]["validated"] is False
+
+
+def test_user_scale_weight_beats_calibrated(env, monkeypatch):
+    from services.detection_service import DetectionService
+    from services.ai_prediction_service import AIPredictionService
+    from models.detected_chicken import DetectedChicken
+    db, _ = env
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1, weight=1.5)]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
+    db.query(DetectedChicken).update({"measured_weight_kg": 1.8})
+    db.commit()
+    c = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
+    assert c["effective_weight"] == 1.8 and c["weight_method"] == "user_measured" and c["weight_verified"]
+
+
+def test_single_mode_rejection_persists_nothing(env, monkeypatch):
+    from services.detection_service import DetectionService
+    from models.detected_chicken import DetectedChicken
+    db, _ = env
+    monkeypatch.setattr("services.detection_service.analyze",
+                        lambda *_: _result([_det(1), _det(2)], mode="single", accepted=False))
+    monkeypatch.setattr("services.detection_service.rejection_message", lambda r: "2 chickens detected.")
+    with pytest.raises(ImageQualityError):
+        DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
+    assert db.query(DetectedChicken).count() == 0
+
+
+def test_detector_failure_is_503_and_never_bypassed(env, monkeypatch):
+    from services.detection_service import DetectionService
+    from scan_cv.detector import DetectorUnavailable
+
+    def boom(*_):
+        raise DetectorUnavailable("secret internal path /srv/model.pt")
+
+    monkeypatch.setattr("services.detection_service.analyze", boom)
+    db, _ = env
+    with pytest.raises(HTTPException) as err:
+        DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
+    assert err.value.status_code == 503 and "model.pt" not in err.value.detail
+
+
+def test_unknown_mode_rejected(env):
+    from services.detection_service import DetectionService
+    db, _ = env
+    with pytest.raises(HTTPException) as err:
+        DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="bogus")
+    assert err.value.status_code == 400
+
+
+def test_http_response_contract_keeps_every_new_field(env, monkeypatch):
+    """The controller's response model must not silently drop provenance, validation or screening data."""
+    from controllers.ai_prediction_controller import AIPredictionController
+    from services.detection_service import DetectionService
+    db, _ = env
+    monkeypatch.setattr("services.detection_service.analyze",
+                        lambda *_: _result([_det(1, weight=1.5), _det(2, "OBSTRUCTED")]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="multiple")
+    out = AIPredictionController.predict(1, "FRONT", None, db).model_dump()
+    assert out["total_detected"] == 2 and out["analyzed_count"] == 1 and out["needs_rescan_count"] == 1
+    assert out["aggregate_scope"] == "eligible_only" and out["skipped_chickens"][0]["validation_status"] == "OBSTRUCTED"
+    chicken = out["chickens"][0]
+    assert chicken["weight_method"] == "calibrated_regression" and chicken["weight_verified"] is False
+    assert chicken["validation_status"] == "READY" and chicken["weight_eligibility"] == "ELIGIBLE"
+    assert chicken["screening_status"] == "NO_VISIBLE_ABNORMALITIES"
+    assert chicken["health_screening"]["diagnosis_confirmed"] is False
+    assert chicken["confidence"] is None and chicken["oil"]["method"] in ("assumption", "regression")
+    # history path returns the same screening data
+    hist = AIPredictionController.get_by_session(1, db)[0].model_dump()
+    assert hist["health_screening"]["status"] == "NO_VISIBLE_ABNORMALITIES"
+    assert hist["weight_method"] == "calibrated_regression"
+
+
+def test_oil_yield_measurements_round_trip_and_validate(env, monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+    from schemas.ai_prediction_schema import MeasurementSchema
+    from services.detection_service import DetectionService
+    from services.ai_prediction_service import AIPredictionService
+    from models.detected_chicken import DetectedChicken
+    db, _ = env
+    monkeypatch.setattr(AIPredictionService, "require_owned_session", staticmethod(lambda *a: None))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1)]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
+    cid = db.query(DetectedChicken).first().id
+    # oil heavier than fat is physically impossible: rejected at the schema
+    with pytest.raises(ValueError):
+        MeasurementSchema(measured_fat_weight_g=10, measured_oil_weight_g=11)
+    # only one of the pair: no yield is invented
+    r = AIPredictionService.save_measurements(db, cid, 1, MeasurementSchema(measured_fat_weight_g=100))
+    assert r["oil_yield_percent"] is None
+    # second request completes the pair: yield is calculated
+    r = AIPredictionService.save_measurements(db, cid, 1, MeasurementSchema(measured_oil_weight_g=72.5))
+    assert r["oil_yield_percent"] == 72.5
+    # a later lone update that makes the stored pair impossible is rejected and rolled back
+    with pytest.raises(HTTPException) as err:
+        AIPredictionService.save_measurements(db, cid, 1, MeasurementSchema(measured_oil_weight_g=150))
+    assert err.value.status_code == 422
+    assert db.query(DetectedChicken).first().measured_oil_weight_g == 72.5
+
+
+# ---- multi-agent review through the real prediction pipeline -------------------
+
+def _ruffled_observation():
+    from ai_fakes import raw_obs
+    return raw_obs([("feathers", "FEATHERS_RUFFLED", "OBSERVED")])
+
+
+def test_flagged_chicken_is_reviewed_persisted_and_market_decision_stays_deterministic(env, monkeypatch):
+    import ai.agents as agents
+    from ai_fakes import Fake, make_orch, verdicts
+    from services.detection_service import DetectionService
+    from services.ai_prediction_service import AIPredictionService
+    db, _ = env
+    meta = {"requests": 1, "prompt_tokens": 0, "output_tokens": 0, "providers": ["mock"], "failed": False}
+    monkeypatch.setattr("services.ai_prediction_service.observe_chickens",
+                        lambda crops: ([_ruffled_observation() for _ in crops], dict(meta)))
+    groq = Fake("groq", ["g"], verdicts(lambda c, s: "POSSIBLY_NORMAL"))
+    orch = make_orch([groq])
+    monkeypatch.setattr(agents, "get_orchestrator", lambda: orch)
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1, weight=2.0)]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
+
+    result = AIPredictionService.predict(db, 1, "FRONT")
+    chicken = result["chickens"][0]
+    assert chicken["screening_status"] == "INSUFFICIENT_VISUAL_EVIDENCE"        # inconclusive, not healthy
+    assert chicken["health_screening"]["review"]["initial_status"] == "POSSIBLE_VISIBLE_ABNORMALITIES"
+    assert chicken["health_screening"]["review"]["adjustments"][0]["action"] == "downgraded_to_uncertain"
+    assert chicken["market_status"] == "PENDING_ASSESSMENT" and chicken["market_ready"] is False
+    assert chicken["effective_weight"] == 2.0                                   # AI never touched the weight
+    assert result["token_usage"]["review"]["requests"] == 1 and len(groq.calls) == 1
+
+    again = AIPredictionService.get_predictions_for_session(db, 1)[0]            # history keeps it
+    assert again["health_screening"]["review"]["final_status"] == "INSUFFICIENT_VISUAL_EVIDENCE"
+    assert again["market_status"] == "PENDING_ASSESSMENT"
+
+
+def test_a_crash_in_the_review_layer_never_breaks_the_scan(env, monkeypatch):
+    from services.detection_service import DetectionService
+    from services.ai_prediction_service import AIPredictionService
+    db, _ = env
+    monkeypatch.setattr("services.ai_prediction_service.review_screenings",
+                        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1, weight=2.0)]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
+    chicken = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
+    assert chicken["screening_status"] == "NO_VISIBLE_ABNORMALITIES" and chicken["market_ready"] is True
+
+
+def test_observation_falls_back_to_a_configured_vision_model_but_never_a_text_only_one(monkeypatch):
+    import json
+    import ai.orchestrator as orchestrator_module
+    from ai_fakes import Fake, make_orch, raw_obs
+    from utils import health_observation as ho
+
+    def boom(_chunk):
+        raise ho.HealthObservationError("gemini down")
+    monkeypatch.setattr(ho, "_observe_gemini", boom)
+    answer = json.dumps([{**raw_obs(), "image_id": "image_1"}])
+    groq = Fake("groq", ["g-text"], lambda *a: answer)                           # no vision model
+    cloud = Fake("cloudflare", ["c-text"], lambda *a: answer, vision=["c-vision"])
+    monkeypatch.setattr(orchestrator_module, "_instance", make_orch([groq, cloud]))
+    monkeypatch.setitem(__import__("sys").modules, "utils.openrouter_vision", None)  # no openrouter module
+
+    results, meta = ho.observe_chickens([b"\xff\xd8crop"])
+    assert results[0] is not None and meta["failed"] is False
+    assert meta["providers"] == ["cloudflare:c-vision"] and groq.calls == []
+    assert cloud.calls[0]["images"]
+
+
+def test_historical_mistral_scan_records_stay_readable(env, monkeypatch):
+    """Scans saved while Mistral was a provider keep their provider/model strings and still load."""
+    import json
+    import ai.agents as agents
+    from ai_fakes import Fake, make_orch, verdicts
+    from controllers.ai_prediction_controller import AIPredictionController
+    from models.ai_prediction import AIPrediction
+    from services.detection_service import DetectionService
+    from services.ai_prediction_service import AIPredictionService
+    db, _ = env
+    meta = {"requests": 1, "prompt_tokens": 0, "output_tokens": 0, "providers": ["mock"], "failed": False}
+    monkeypatch.setattr("services.ai_prediction_service.observe_chickens",
+                        lambda crops: ([_ruffled_observation() for _ in crops], dict(meta)))
+    orch = make_orch([Fake("groq", ["g"], verdicts(lambda c, s: "SUPPORTED"))])
+    monkeypatch.setattr(agents, "get_orchestrator", lambda: orch)
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1, weight=2.0)]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
+    AIPredictionService.predict(db, 1, "FRONT")
+
+    row = db.query(AIPrediction).first()
+    data = json.loads(row.health_screening)
+    data["review"]["stages"].append({"stage": "evidence_verification", "outcome": "completed",
+                                     "provider": "mistral", "model": "mistral-small-2603"})
+    row.health_screening = json.dumps(data)
+    db.commit()
+
+    history = AIPredictionController.get_by_session(1, db)[0].model_dump()
+    stages = history["health_screening"]["review"]["stages"]
+    assert {"provider": "mistral", "model": "mistral-small-2603", "stage": "evidence_verification",
+            "outcome": "completed"} in stages
+    assert history["market_status"] == "PENDING_HEALTH_REVIEW"       # readiness still computed

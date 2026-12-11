@@ -1,4 +1,4 @@
-import { apiRequest } from '../../../api/apiClient';
+import { apiRequest, setAuthToken } from '../../../api/apiClient';
 
 export function registerUser({ fullname, username, email, password }) {
   return apiRequest('/api/auth/register', {
@@ -8,18 +8,24 @@ export function registerUser({ fullname, username, email, password }) {
   });
 }
 
-export function loginUser({ email, password, rememberMe }) {
-  return apiRequest('/api/auth/login', {
+export async function loginUser({ email, password, rememberMe }) {
+  const data = await apiRequest('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password, remember_me: !!rememberMe }),
   });
+  setAuthToken(data?.access_token);
+  return data;
 }
 
-export function logoutUser() {
-  return apiRequest('/api/auth/logout', {
-    method: 'POST',
-  });
+export async function logoutUser() {
+  try {
+    return await apiRequest('/api/auth/logout', {
+      method: 'POST',
+    });
+  } finally {
+    setAuthToken(null);
+  }
 }
 
 export function getCurrentUser() {
@@ -29,11 +35,13 @@ export function getCurrentUser() {
 }
 
 export async function googleLogin(credential) {
-  return apiRequest('/api/auth/google', {
+  const data = await apiRequest('/api/auth/google', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ credential }),
   });
+  setAuthToken(data?.access_token);
+  return data;
 }
 
 export function forgotPassword(email) {

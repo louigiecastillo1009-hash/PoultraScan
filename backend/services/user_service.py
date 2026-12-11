@@ -365,6 +365,31 @@ class UserService:
         return user
 
     @staticmethod
+    def change_password(db: Session, user_id: int, current_password: str, new_password: str) -> None:
+        """Change the password of a logged-in user after re-checking the current one."""
+        user = UserService.find_by_id(db, user_id)
+
+        if not verify_password(current_password, user.password):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Current password is incorrect.",
+            )
+        if verify_password(new_password, user.password):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="New password must be different from the current one.",
+            )
+
+        enforce_password_policy(
+            new_password, email=user.email, fullname=user.fullname, username=user.username
+        )
+
+        user.password = hash_password(new_password)
+        user.reset_token = None
+        user.reset_token_expiry = None
+        db.commit()
+
+    @staticmethod
     def delete(db: Session, user_id: int) -> None:
         user = UserService.find_by_id(db, user_id)
         db.delete(user)

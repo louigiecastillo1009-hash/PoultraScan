@@ -160,7 +160,7 @@ class AuthController:
 
         response = JSONResponse(
             status_code=status.HTTP_200_OK,
-            content={"message": "Login successful"},
+            content={"message": "Login successful", "access_token": token},
             background=_welcome_email_task_for(db, user),
         )
         response.set_cookie(
@@ -262,7 +262,7 @@ class AuthController:
 
         response = JSONResponse(
             status_code=status.HTTP_200_OK,
-            content={"message": "Login successful"},
+            content={"message": "Login successful", "access_token": token},
             background=_welcome_email_task_for(db, user),
         )
         response.set_cookie(

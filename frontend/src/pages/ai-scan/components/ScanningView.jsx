@@ -3,6 +3,7 @@ import { MdPhotoCamera, MdUpload } from 'react-icons/md';
 import { Button, Notice } from '../../../components/index';
 import { PoultryScanLoader } from '../../../components/ui';
 import AccuracyNotice from './AccuracyNotice';
+import CameraDetectionOverlay from './CameraDetectionOverlay';
 
 export default function ScanningView({
   onCapture,
@@ -13,6 +14,7 @@ export default function ScanningView({
   previewUrl,
   errorMsg,
   allowMultiple = false,
+  validation = null,
 }) {
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -52,9 +54,17 @@ export default function ScanningView({
             </div>
           )}
 
+          {previewUrl && validation && (
+            <CameraDetectionOverlay
+              detections={validation.detections}
+              imageSize={{ width: validation.image_width, height: validation.image_height }}
+              fit="cover"
+            />
+          )}
+
           <div className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-cream/15 bg-cream/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-cream backdrop-blur-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
-            Live preview
+            Live Preview
           </div>
 
           <div className="pointer-events-none absolute inset-4 z-[5]">
@@ -72,7 +82,7 @@ export default function ScanningView({
             <div className="absolute inset-0 z-10 flex items-center justify-center bg-ink/75 backdrop-blur-sm">
               <PoultryScanLoader
                 size={56}
-                label={previewUrl ? 'Processing results...' : 'Analyzing poultry...'}
+                label={previewUrl ? 'Processing...' : 'Analyzing...'}
                 labelClassName="text-cream"
               />
             </div>
@@ -81,7 +91,7 @@ export default function ScanningView({
       </div>
 
       {errorMsg && (
-        <Notice tone="error" title="Scan failed" className="mt-4">
+        <Notice tone="error" title="Scan not completed" className="mt-4">
           {errorMsg}
         </Notice>
       )}
@@ -94,7 +104,7 @@ export default function ScanningView({
           disabled={isProcessing}
         >
           <MdUpload className="text-lg text-sage-dark" aria-hidden="true" />
-          {allowMultiple ? 'Upload images' : 'Upload image'}
+          {allowMultiple ? 'Upload Images' : 'Upload Image'}
         </Button>
         <Button className="h-12 w-full" onClick={onCapture} disabled={isProcessing}>
           <MdPhotoCamera className="text-lg" aria-hidden="true" />

@@ -1,0 +1,611 @@
+{
+  "conditions": [
+    {
+      "id": "AVIAN_INFLUENZA",
+      "name": "Avian influenza",
+      "status": "verified",
+      "visible_links": [
+        {
+          "symptom": "COMB_WATTLE_DISCOLORATION_BLUE_PURPLE",
+          "ref": "merck_ai",
+          "support": "HPAI: cyanosis and edema of head, comb, wattles."
+        },
+        {
+          "symptom": "COMB_WATTLE_NECROSIS_OR_DARK_SCABS",
+          "ref": "merck_ai",
+          "support": "HPAI: ischemic necrosis of comb or wattles."
+        },
+        {
+          "symptom": "COMB_WATTLE_SWELLING",
+          "ref": "merck_ai",
+          "support": "HPAI: edema of head, comb, wattles."
+        },
+        {
+          "symptom": "FACE_OR_HEAD_SWELLING",
+          "ref": "merck_ai",
+          "support": "HPAI: edema of the head; LPAI: swollen infraorbital sinuses."
+        },
+        {
+          "symptom": "LEG_FOOT_REDDISH_DISCOLORATION_OR_SWELLING",
+          "ref": "merck_ai",
+          "support": "HPAI: edema and red discoloration of shanks and feet."
+        },
+        {
+          "symptom": "NASAL_DISCHARGE",
+          "ref": "merck_ai",
+          "support": "Blood-tinged oral/nasal discharge (HPAI); nasal discharge (LPAI)."
+        },
+        {
+          "symptom": "EYE_DISCHARGE",
+          "ref": "merck_ai",
+          "support": "LPAI: ocular discharge."
+        },
+        {
+          "symptom": "WING_DROOP_OR_PARALYSIS",
+          "ref": "merck_ai",
+          "support": "Survivors of peracute HPAI: drooping wings, paralysis."
+        },
+        {
+          "symptom": "TORTICOLLIS",
+          "ref": "merck_ai",
+          "support": "Survivors of peracute HPAI: torticollis."
+        }
+      ],
+      "nonvisual_signs": [
+        "Sudden death, sometimes with no prior signs",
+        "Greenish diarrhea",
+        "Respiratory distress",
+        "Drop in egg production"
+      ],
+      "screening_limitations": [
+        "Clinical signs alone are not diagnostic; laboratory confirmation is required.",
+        "Peracute cases may show no signs before death."
+      ],
+      "veterinary_recommendation": "Treat as an emergency: isolate the bird, limit movement of people and equipment, and contact your veterinarian or the local animal health authority.",
+      "urgent_note": "Suspected outbreaks should be reported to the appropriate regulatory authorities (Merck); HPAI is reportable to WOAH by national Veterinary Authorities.",
+      "differentials": [
+        "NEWCASTLE_DISEASE",
+        "FOWL_CHOLERA"
+      ],
+      "notifiable_note": "Merck states suspected outbreaks should be reported to regulatory authorities; WOAH lists HPAI as reportable.",
+      "references": [
+        "merck_ai"
+      ]
+    },
+    {
+      "id": "NEWCASTLE_DISEASE",
+      "name": "Newcastle disease",
+      "status": "verified",
+      "visible_links": [
+        {
+          "symptom": "FACE_OR_HEAD_SWELLING",
+          "ref": "merck_nd",
+          "support": "Periorbital and head edema."
+        },
+        {
+          "symptom": "COMB_WATTLE_DISCOLORATION_BLUE_PURPLE",
+          "ref": "merck_nd",
+          "support": "The comb can become blue."
+        },
+        {
+          "symptom": "COMB_WATTLE_NECROSIS_OR_DARK_SCABS",
+          "ref": "merck_nd",
+          "support": "Necrotic/hemorrhagic areas of the comb (image caption)."
+        },
+        {
+          "symptom": "TORTICOLLIS",
+          "ref": "merck_nd",
+          "support": "Neurologic signs include torticollis and twisted necks (also WOAH)."
+        },
+        {
+          "symptom": "WING_DROOP_OR_PARALYSIS",
+          "ref": "merck_nd",
+          "support": "Paralysis of wings and legs."
+        },
+        {
+          "symptom": "LEG_PARALYSIS_OR_SPLAYED",
+          "ref": "merck_nd",
+          "support": "Paralysis of wings and legs."
+        },
+        {
+          "symptom": "MOUTH_DISCHARGE",
+          "ref": "merck_nd",
+          "support": "Clear mucus discharge from the mouth."
+        },
+        {
+          "symptom": "HUNCHED_LISTLESS_POSTURE",
+          "ref": "merck_nd",
+          "support": "Lethargy."
+        }
+      ],
+      "nonvisual_signs": [
+        "Sudden death (sometimes the only finding)",
+        "Respiratory distress, whistling, coughing",
+        "Tremors",
+        "Greenish diarrhea",
+        "Egg production drop"
+      ],
+      "screening_limitations": [
+        "Signs and gross lesions are not pathognomonic; laboratory confirmation is required.",
+        "Vaccinated birds can look normal while shedding virus."
+      ],
+      "veterinary_recommendation": "Treat as an emergency: isolate the bird and contact your veterinarian or local animal health authority.",
+      "urgent_note": "Merck: occurrence is notifiable; authorities should be notified immediately of suspected virulent infection. WOAH: highly pathogenic form must be reported.",
+      "differentials": [
+        "AVIAN_INFLUENZA",
+        "INFECTIOUS_BRONCHITIS"
+      ],
+      "notifiable_note": "Notifiable disease per Merck and WOAH.",
+      "references": [
+        "merck_nd"
+      ]
+    },
+    {
+      "id": "FOWLPOX",
+      "name": "Fowlpox",
+      "status": "verified",
+      "visible_links": [
+        {
+          "symptom": "NODULAR_OR_SCABBY_LESIONS",
+          "ref": "merck_fowlpox",
+          "support": "Nodular lesions on unfeathered skin progressing to a thick dark scab; also on eyelids, feet and legs."
+        },
+        {
+          "symptom": "EYE_SWOLLEN_OR_CLOSED",
+          "ref": "merck_fowlpox",
+          "support": "Eyelid lesions may cause closure of one or both eyes."
+        },
+        {
+          "symptom": "NASAL_DISCHARGE",
+          "ref": "merck_fowlpox",
+          "support": "Lesions around the nostrils may cause nasal discharge."
+        }
+      ],
+      "nonvisual_signs": [
+        "Difficulty breathing from tracheal lesions",
+        "Decreased egg production",
+        "Mouth lesions interfering with feeding"
+      ],
+      "screening_limitations": [
+        "Small skin lesions are hard to distinguish from fighting abrasions.",
+        "Diagnosis uses lesions and PCR."
+      ],
+      "veterinary_recommendation": "Have a veterinarian examine the bird; separate affected birds and ask about vaccination for the flock.",
+      "urgent_note": null,
+      "differentials": [
+        "INFECTIOUS_CORYZA"
+      ],
+      "notifiable_note": null,
+      "references": [
+        "merck_fowlpox"
+      ]
+    },
+    {
+      "id": "INFECTIOUS_CORYZA",
+      "name": "Infectious coryza",
+      "status": "verified",
+      "visible_links": [
+        {
+          "symptom": "FACE_OR_HEAD_SWELLING",
+          "ref": "merck_coryza",
+          "support": "Facial swelling; extreme infraorbital sinus swelling."
+        },
+        {
+          "symptom": "EYE_SWOLLEN_OR_CLOSED",
+          "ref": "merck_coryza",
+          "support": "Swelling can prevent the eyes from fully opening; eyes swollen shut."
+        },
+        {
+          "symptom": "EYE_DISCHARGE",
+          "ref": "merck_coryza",
+          "support": "Ocular discharge."
+        },
+        {
+          "symptom": "NASAL_DISCHARGE",
+          "ref": "merck_coryza",
+          "support": "Nasal discharge."
+        },
+        {
+          "symptom": "CONJUNCTIVITIS",
+          "ref": "merck_coryza",
+          "support": "Conjunctivitis can occur."
+        },
+        {
+          "symptom": "COMB_WATTLE_SWELLING",
+          "ref": "merck_coryza",
+          "support": "In adults, edema can extend to the wattles."
+        }
+      ],
+      "nonvisual_signs": [
+        "Sneezing, rales",
+        "Reduced feed/water intake",
+        "Egg production drop",
+        "Rapidly spreading in the flock"
+      ],
+      "screening_limitations": [
+        "Presumptive diagnosis only; confirmed by PCR or culture.",
+        "Many respiratory diseases look similar."
+      ],
+      "veterinary_recommendation": "Have a veterinarian confirm by culture or PCR before treating.",
+      "urgent_note": null,
+      "differentials": [
+        "FOWL_CHOLERA",
+        "INFECTIOUS_BRONCHITIS",
+        "AVIAN_INFLUENZA",
+        "NEWCASTLE_DISEASE"
+      ],
+      "notifiable_note": null,
+      "references": [
+        "merck_coryza"
+      ]
+    },
+    {
+      "id": "COCCIDIOSIS",
+      "name": "Coccidiosis",
+      "status": "verified",
+      "visible_links": [
+        {
+          "symptom": "FEATHERS_RUFFLED",
+          "ref": "merck_coccidiosis",
+          "support": "Ruffled feathers are listed among common signs in turkeys (limited support for chickens)."
+        },
+        {
+          "symptom": "HUNCHED_LISTLESS_POSTURE",
+          "ref": "merck_coccidiosis",
+          "support": "Lethargy is listed among common signs in turkeys (limited support for chickens)."
+        }
+      ],
+      "nonvisual_signs": [
+        "Severe diarrhea",
+        "Reduced feed and water intake",
+        "Weight loss, slow growth",
+        "High mortality in severe outbreaks"
+      ],
+      "screening_limitations": [
+        "The source describes no specific external signs in chickens; a photograph cannot screen for coccidiosis.",
+        "Confirmed by fecal oocyst examination and lesions."
+      ],
+      "veterinary_recommendation": "If droppings are abnormal or birds are thin and listless, ask a veterinarian for a fecal examination.",
+      "urgent_note": null,
+      "differentials": [],
+      "notifiable_note": null,
+      "references": [
+        "merck_coccidiosis"
+      ]
+    },
+    {
+      "id": "INFECTIOUS_BRONCHITIS",
+      "name": "Infectious bronchitis",
+      "status": "verified",
+      "visible_links": [
+        {
+          "symptom": "CONJUNCTIVITIS",
+          "ref": "merck_ib",
+          "support": "Conjunctivitis and dyspnea can occur."
+        },
+        {
+          "symptom": "OPEN_MOUTH_BREATHING",
+          "ref": "merck_ib",
+          "support": "Gasping and dyspnea."
+        },
+        {
+          "symptom": "FACE_OR_HEAD_SWELLING",
+          "ref": "merck_ib",
+          "support": "Sometimes facial swelling, particularly with concurrent bacterial sinus infection."
+        },
+        {
+          "symptom": "HUNCHED_LISTLESS_POSTURE",
+          "ref": "merck_ib",
+          "support": "Infected chicks can appear listless and huddle together."
+        },
+        {
+          "symptom": "FEATHERS_RUFFLED",
+          "ref": "merck_ib",
+          "support": "Ruffled feathers with nephropathogenic strains."
+        }
+      ],
+      "nonvisual_signs": [
+        "Coughing, sneezing, tracheal rales",
+        "Egg production and shell quality drop",
+        "Reduced feed intake and gain"
+      ],
+      "screening_limitations": [
+        "Respiratory form requires laboratory confirmation.",
+        "Overlaps with Newcastle disease, laryngotracheitis and coryza."
+      ],
+      "veterinary_recommendation": "Ask a veterinarian to confirm by laboratory testing.",
+      "urgent_note": null,
+      "differentials": [
+        "NEWCASTLE_DISEASE",
+        "INFECTIOUS_CORYZA"
+      ],
+      "notifiable_note": null,
+      "references": [
+        "merck_ib"
+      ]
+    },
+    {
+      "id": "MAREKS_DISEASE",
+      "name": "Marek's disease",
+      "status": "verified",
+      "visible_links": [
+        {
+          "symptom": "LEG_PARALYSIS_OR_SPLAYED",
+          "ref": "merck_marek",
+          "support": "One leg stretched forward and one backward is a typical presentation of leg paresis."
+        },
+        {
+          "symptom": "LEG_FOOT_REDDISH_DISCOLORATION_OR_SWELLING",
+          "ref": "merck_marek",
+          "support": "Erythematous shank lesions (Alabama red leg) in broilers."
+        },
+        {
+          "symptom": "PROSTRATE_UNABLE_TO_STAND",
+          "ref": "merck_marek",
+          "support": "Paralysis leaves birds unable to reach food and water."
+        }
+      ],
+      "nonvisual_signs": [
+        "Listlessness before death",
+        "Reduced growth and egg production",
+        "Nerve and organ tumors found at necropsy"
+      ],
+      "screening_limitations": [
+        "Presumptive diagnosis by standard criteria; definitive diagnosis needs advanced testing.",
+        "Lymphoid leukosis is a differential."
+      ],
+      "veterinary_recommendation": "Have a veterinarian examine the bird; ask about the flock's vaccination history.",
+      "urgent_note": null,
+      "differentials": [],
+      "notifiable_note": null,
+      "references": [
+        "merck_marek"
+      ]
+    },
+    {
+      "id": "EXTERNAL_PARASITES",
+      "name": "External parasites (mites and lice)",
+      "status": "verified",
+      "visible_links": [
+        {
+          "symptom": "VISIBLE_PARASITES",
+          "ref": "merck_mites",
+          "support": "Mites and lice, or their eggs, can be seen on skin and feathers around the vent and under wings."
+        },
+        {
+          "symptom": "SKIN_CRUSTING_OR_SCABBING",
+          "ref": "merck_mites",
+          "support": "Northern fowl mite: thick, crusty skin and severe scabbing at the vent."
+        },
+        {
+          "symptom": "SOILED_VENT_FEATHERS",
+          "ref": "merck_mites",
+          "support": "Northern fowl mite: soiled feathers at the vent."
+        },
+        {
+          "symptom": "LEG_SCALES_RAISED_OR_THICKENED",
+          "ref": "merck_mites",
+          "support": "Scaly leg mite: legs thickened, encrusted, scales raised."
+        },
+        {
+          "symptom": "FEATHER_LOSS_OR_DAMAGE",
+          "ref": "merck_mites",
+          "support": "Depluming mite: feather pulling and loss."
+        }
+      ],
+      "nonvisual_signs": [
+        "Reduced egg production and weight gain",
+        "Anemia in heavy infestations",
+        "Secondary skin infection"
+      ],
+      "screening_limitations": [
+        "Mites that feed at night (red mite) are rarely seen on birds in daytime.",
+        "Species identification needs microscopy."
+      ],
+      "veterinary_recommendation": "Inspect around the vent and under the wings; ask a veterinarian about treatment suited to the species found.",
+      "urgent_note": null,
+      "differentials": [],
+      "notifiable_note": null,
+      "references": [
+        "merck_mites"
+      ]
+    },
+    {
+      "id": "NUTRITIONAL_DEFICIENCY",
+      "name": "Nutritional deficiencies",
+      "status": "verified",
+      "visible_links": [
+        {
+          "symptom": "EMACIATION",
+          "ref": "merck_vitamins",
+          "support": "Vitamin A deficiency: birds emaciated and weak."
+        },
+        {
+          "symptom": "FEATHERS_RUFFLED",
+          "ref": "merck_vitamins",
+          "support": "Vitamin A deficiency: ruffled feathers."
+        },
+        {
+          "symptom": "EYE_CLOUDY_OR_CRUSTED",
+          "ref": "merck_vitamins",
+          "support": "Vitamin A deficiency: cheesy material in the eyes (xerophthalmia)."
+        },
+        {
+          "symptom": "EYE_DISCHARGE",
+          "ref": "merck_vitamins",
+          "support": "Vitamin A deficiency: watery eye discharge."
+        },
+        {
+          "symptom": "COMB_WATTLE_PALE",
+          "ref": "merck_vitamins",
+          "support": "Vitamin A deficiency in chicks: pale comb and wattles."
+        },
+        {
+          "symptom": "CURLED_TOES",
+          "ref": "merck_vitamins",
+          "support": "Riboflavin deficiency: curled-toe paralysis."
+        },
+        {
+          "symptom": "FEATHER_LOSS_OR_DAMAGE",
+          "ref": "merck_vitamins",
+          "support": "Niacin deficiency: poor feathering."
+        },
+        {
+          "symptom": "LEG_BOWING_OR_DEFORMITY",
+          "ref": "merck_vitamins",
+          "support": "Niacin deficiency: bowing of the legs; rickets (minerals)."
+        },
+        {
+          "symptom": "WALKING_ON_HOCKS",
+          "ref": "merck_vitamins",
+          "support": "Vitamin D deficiency and riboflavin deficiency: walking or squatting on hocks."
+        },
+        {
+          "symptom": "SKIN_DERMATITIS_OR_SCALING",
+          "ref": "merck_vitamins",
+          "support": "Niacin, pantothenic acid, biotin: dermatitis of head and feet; zinc: scaling of foot skin."
+        },
+        {
+          "symptom": "STAR_GAZING_POSTURE",
+          "ref": "merck_vitamins",
+          "support": "Thiamine deficiency: star-gazing position."
+        },
+        {
+          "symptom": "PROSTRATE_UNABLE_TO_STAND",
+          "ref": "merck_minerals",
+          "support": "Cage layer fatigue: birds found on their sides."
+        }
+      ],
+      "nonvisual_signs": [
+        "Reduced egg production and hatchability",
+        "Slow growth",
+        "Soft bones and poor shell quality"
+      ],
+      "screening_limitations": [
+        "Many deficiencies share signs and need diet and laboratory review.",
+        "Signs are non-specific and overlap with infectious disease."
+      ],
+      "veterinary_recommendation": "Review the ration with a veterinarian or poultry nutritionist.",
+      "urgent_note": null,
+      "differentials": [],
+      "notifiable_note": null,
+      "references": [
+        "merck_minerals",
+        "merck_vitamins"
+      ]
+    },
+    {
+      "id": "FOWL_CHOLERA",
+      "name": "Fowl cholera",
+      "status": "verified",
+      "visible_links": [
+        {
+          "symptom": "COMB_WATTLE_SWELLING",
+          "ref": "merck_cholera",
+          "support": "Swollen wattles in chickens."
+        },
+        {
+          "symptom": "TORTICOLLIS",
+          "ref": "merck_cholera",
+          "support": "Chronic form: torticollis."
+        },
+        {
+          "symptom": "FOOTPAD_SWELLING_OR_LAMENESS",
+          "ref": "merck_cholera",
+          "support": "Chronic form: lameness; swelling of joints and footpads."
+        },
+        {
+          "symptom": "CONJUNCTIVITIS",
+          "ref": "merck_cholera",
+          "support": "Exudative conjunctivitis."
+        },
+        {
+          "symptom": "FEATHERS_RUFFLED",
+          "ref": "merck_cholera",
+          "support": "Ruffled feathers in acute/protracted disease."
+        },
+        {
+          "symptom": "MOUTH_DISCHARGE",
+          "ref": "merck_cholera",
+          "support": "Mucoid discharge from the mouth."
+        },
+        {
+          "symptom": "HUNCHED_LISTLESS_POSTURE",
+          "ref": "merck_cholera",
+          "support": "Listlessness."
+        }
+      ],
+      "nonvisual_signs": [
+        "Sudden death of many birds without prior signs",
+        "Diarrhea",
+        "Rapid rise in mortality"
+      ],
+      "screening_limitations": [
+        "Confirmed by isolation of Pasteurella multocida; lesions can be indistinguishable from other bacteria."
+      ],
+      "veterinary_recommendation": "A sudden rise in deaths needs prompt veterinary investigation.",
+      "urgent_note": null,
+      "differentials": [
+        "INFECTIOUS_CORYZA",
+        "AVIAN_INFLUENZA"
+      ],
+      "notifiable_note": null,
+      "references": [
+        "merck_cholera"
+      ]
+    },
+    {
+      "id": "PHYSICAL_INJURY",
+      "name": "Physical injuries (pecking, cannibalism, bumblefoot)",
+      "status": "verified",
+      "visible_links": [
+        {
+          "symptom": "SKIN_WOUNDS_OR_BLEEDING",
+          "ref": "merck_cannibalism",
+          "support": "Torn and damaged flesh and hemorrhage from pecking."
+        },
+        {
+          "symptom": "FEATHER_LOSS_OR_DAMAGE",
+          "ref": "merck_cannibalism",
+          "support": "Damaged feathers from feather pecking."
+        },
+        {
+          "symptom": "FOOTPAD_SWELLING_OR_LAMENESS",
+          "ref": "merck_staph",
+          "support": "Bumblefoot: swollen footpads and limping, often after injury."
+        }
+      ],
+      "nonvisual_signs": [
+        "Reduced egg production",
+        "Higher mortality when pecking spreads"
+      ],
+      "screening_limitations": [
+        "A photo cannot show the cause of an injury.",
+        "Bumblefoot is confirmed by culture of the lesion."
+      ],
+      "veterinary_recommendation": "Separate injured birds from flockmates; a veterinarian should treat open wounds and bumblefoot.",
+      "urgent_note": null,
+      "differentials": [],
+      "notifiable_note": null,
+      "references": [
+        "merck_cannibalism",
+        "merck_staph"
+      ]
+    },
+    {
+      "id": "HEAT_STRESS",
+      "name": "Heat stress",
+      "status": "pending_review",
+      "visible_links": [],
+      "nonvisual_signs": [],
+      "screening_limitations": [
+        "No verified source was located on the retrieval date; the engine does not associate any sign with this condition."
+      ],
+      "veterinary_recommendation": "Provide shade and ventilation and consult a veterinarian if birds are open-mouth breathing in hot weather.",
+      "urgent_note": null,
+      "differentials": [],
+      "notifiable_note": null,
+      "references": []
+    }
+  ]
+}

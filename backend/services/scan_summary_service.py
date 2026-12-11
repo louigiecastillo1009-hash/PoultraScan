@@ -115,7 +115,7 @@ class ScanSummaryService:
         ).count()
 
         average_weight = db.query(
-            func.avg(func.coalesce(DetectedChicken.measured_weight_kg, AIPrediction.estimated_weight))
+            func.avg(func.coalesce(DetectedChicken.measured_weight_kg, DetectedChicken.calibrated_weight_kg, AIPrediction.estimated_weight))
         ).select_from(AIPrediction).join(
             DetectedChicken, AIPrediction.detected_chicken_id == DetectedChicken.id
         ).filter(
@@ -176,6 +176,8 @@ class ScanSummaryService:
         for chicken, prediction in rows:
             weight = chicken.measured_weight_kg
             oil = chicken.measured_oil_ml
+            if weight is None:
+                weight = chicken.calibrated_weight_kg
             if weight is None:
                 weight = prediction.estimated_weight
             if oil is None:

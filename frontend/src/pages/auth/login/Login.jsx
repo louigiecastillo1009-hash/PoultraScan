@@ -86,9 +86,9 @@ export default function Login() {
     <>
     <AuthLayout>
       <AuthCard
-        eyebrow="Account access"
-        title="Welcome back"
-        subtitle="Sign in to review your flock's scans, health trends, and farm records."
+        eyebrow="Account"
+        title="Welcome Back"
+        subtitle="Sign in to view your scans and farm records."
       >
         {/* Server wake-up notices */}
         {serverStatus === "waking" && (
@@ -117,7 +117,7 @@ export default function Login() {
               className="mt-0.5 shrink-0 text-[15px]"
             />
             <span>
-              We can't reach the server right now. Please try again in a moment.
+              Can't reach the server. Try again shortly.
             </span>
           </div>
         )}
@@ -143,7 +143,7 @@ export default function Login() {
           <AuthField
             id="login-email"
             name="email"
-            label="Email address"
+            label="Email"
             icon={FiMail}
             type="email"
             autoComplete="email"
@@ -185,7 +185,7 @@ export default function Login() {
           </div>
 
           <AuthSubmitButton
-            label="Sign in"
+            label="Sign In"
             loadingLabel="Signing in..."
             loading={loading}
           />
@@ -237,7 +237,7 @@ export default function Login() {
             to="/register"
             className="font-semibold text-[#564F1E] underline-offset-4 transition-colors hover:text-[#101107] hover:underline"
           >
-            Create an account
+            Create Account
           </Link>
         </p>
 

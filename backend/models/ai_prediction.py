@@ -40,6 +40,15 @@ class AIPrediction(Base):
     # older rows simply have no weight confidence.
     weight_confidence = Column(DECIMAL(5,2))
 
+    # Rule-based health screening (see services/health_engine.py). The raw JSON
+    # keeps observations, matched references and missing information for history.
+    screening_status = Column(String(40))
+    health_screening = Column(Text)
+    knowledge_version = Column(String(40))
+    # Regression oil prediction (grams); legacy assumption keeps using estimated_oil_ml.
+    estimated_oil_g = Column(DECIMAL(8, 1))
+    oil_method = Column(String(24))
+
     model_name = Column(String(100))
 
     model_version = Column(String(50))

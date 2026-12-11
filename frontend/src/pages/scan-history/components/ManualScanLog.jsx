@@ -12,7 +12,7 @@ export default function ManualScanLog({ scan }) {
       .then((data) => {
         if (active) setEntries(data.filter((entry) => entry.scan_session_id === scan.scan_session_id));
       })
-      .catch(() => { if (active) setMessage('Could not load previous logs.'); });
+      .catch(() => { if (active) setMessage('Couldn’t load logs.'); });
     return () => { active = false; };
   }, [scan.farm_id, scan.scan_session_id]);
 
@@ -33,9 +33,9 @@ export default function ManualScanLog({ scan }) {
       });
       setEntries((previous) => [data.entry, ...previous]);
       setContent('');
-      setMessage('Journal log saved separately from AI estimates.');
+      setMessage('Log saved. Kept separate from AI estimates.');
     } catch (error) {
-      setMessage(error.message || 'Could not save log.');
+      setMessage(error.message || 'Couldn’t save log.');
     } finally {
       setBusy(false);
     }

@@ -6,11 +6,11 @@ export function useAiPrediction() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const runPrediction = useCallback(async ({ scanSessionId, imageType, file }) => {
+  const runPrediction = useCallback(async ({ scanSessionId, imageType, file, reportedSymptoms }) => {
     setLoading(true);
     setError(null);
     try {
-      const result = await predictDisease({ scanSessionId, imageType, file });
+      const result = await predictDisease({ scanSessionId, imageType, file, reportedSymptoms });
       setData(result);
       return result;
     } catch (err) {

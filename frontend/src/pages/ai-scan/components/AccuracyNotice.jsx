@@ -4,7 +4,7 @@ export default function AccuracyNotice() {
   return (
     <Notice
       tone="warning"
-      title="AI results are estimates, not measurements."
+      title="Estimates, Not Measurements"
       className="mb-5"
     >
       Counting, weight, oil yield, and visible condition can be inaccurate. The scanner does not

@@ -29,16 +29,11 @@ from utils.scan_estimation import VISUAL_ESTIMATION_INSTRUCTIONS, supported_mark
 MIN_REALISTIC_WEIGHT_KG = 0.1
 MAX_REALISTIC_WEIGHT_KG = 8.0
 
-# Oil yield is COMPUTED from estimated weight using a fixed rendering model, never
-# guessed by the AI. Formula (all constants named so the math is auditable):
-#   edible fat (g)   = weight_kg * 1000 * OIL_FAT_RATIO * OIL_RENDERING_EFFICIENCY
-#   oil (ml)         = edible fat (g) / OIL_DENSITY_G_PER_ML
-#   => ml per kg     = 1000 * 0.10 * 0.80 / 0.90 = 88.89 ml/kg
-OIL_FAT_RATIO = 0.10
-OIL_RENDERING_EFFICIENCY = 0.80
-OIL_DENSITY_G_PER_ML = 0.90
-MAX_REALISTIC_OIL_ML = 900.0
-OIL_YIELD_ML_PER_KG = (1000 * OIL_FAT_RATIO * OIL_RENDERING_EFFICIENCY) / OIL_DENSITY_G_PER_ML
+# Oil constants live in services.oil_estimator (single source, labelled as assumptions).
+from services.oil_estimator import (  # noqa: E402
+    OIL_FAT_RATIO, OIL_RENDERING_EFFICIENCY, OIL_DENSITY_G_PER_ML,
+    MAX_REALISTIC_OIL_ML, OIL_YIELD_ML_PER_KG,
+)
 
 
 def _compute_oil_ml(weight_kg: float) -> float:

@@ -1,10 +1,10 @@
 import { MdGridView, MdTableView, MdViewCarousel, MdViewList } from 'react-icons/md';
 
 const VIEWS = [
-  { key: 'table', icon: MdTableView, label: 'Table view' },
-  { key: 'card', icon: MdGridView, label: 'Card view' },
-  { key: 'list', icon: MdViewList, label: 'List view' },
-  { key: 'carousel', icon: MdViewCarousel, label: 'Carousel view' },
+  { key: 'table', icon: MdTableView, label: 'Table' },
+  { key: 'card', icon: MdGridView, label: 'Cards' },
+  { key: 'list', icon: MdViewList, label: 'List' },
+  { key: 'carousel', icon: MdViewCarousel, label: 'Carousel' },
 ];
 
 export default function ViewModeToggle({ value, onChange }) {

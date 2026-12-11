@@ -61,44 +61,43 @@ export default function FarmsList() {
   return (
     <div>
       <PageHeader
-        eyebrow="Farm management"
-        title="My farms"
-        description="Manage your farm profiles and choose which farm receives new scans."
+        eyebrow="Farms"
+        title="Farms"
+        description="Manage your farms and choose where new scans are saved."
         actions={
           <Button onClick={() => setAddOpen(true)}>
             <MdAdd className="text-lg" aria-hidden="true" />
-            Add new farm
+            Add Farm
           </Button>
         }
       />
 
       <section aria-label="Farm summary" className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <StatPill
-          label="Total farms"
+          label="Farms"
           value={farms?.length ?? 0}
           icon={MdGridView}
-          caption="Profiles under your account"
           loading={loading}
         />
         <StatPill
-          label="Total capacity"
+          label="Capacity"
           value={totalCapacity.toLocaleString()}
           icon={MdTrendingUp}
           tone="gold"
-          caption="Chickens across all farms"
+          caption="Total chickens"
           loading={loading}
         />
         <div className="col-span-2 lg:col-span-1">
           <StatPill
-            label="Active scanning farm"
-            value={activeFarm?.farm_name || 'None selected'}
+            label="Active Farm"
+            value={activeFarm?.farm_name || 'None'}
             icon={MdAgriculture}
             tone={activeFarm ? 'green' : 'muted'}
             valueClassName="text-[15px] sm:text-[17px]"
             caption={
               activeFarm
-                ? 'New scans are saved to this farm.'
-                : 'Choose a farm below to start saving scans.'
+                ? 'New scans are saved here.'
+                : 'Select a farm below.'
             }
             loading={loading}
           />
@@ -112,11 +111,11 @@ export default function FarmsList() {
               id="farm-records-heading"
               className="font-display text-[1.5rem] font-medium tracking-[-0.02em] text-ink"
             >
-              All farms
+              All Farms
             </h2>
             {hasFarms && (
               <Badge tone="neutral" size="sm">
-                {farms.length} total
+                {farms.length}
               </Badge>
             )}
           </div>
@@ -131,7 +130,7 @@ export default function FarmsList() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search farms or locations..."
+                placeholder="Search farms..."
                 aria-label="Search farms"
                 className="input-field h-11 pl-10 pr-10 text-[16px] sm:text-sm [&::-webkit-search-cancel-button]:hidden"
               />
@@ -139,7 +138,7 @@ export default function FarmsList() {
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  aria-label="Clear search"
+                  aria-label="Clear Search"
                   className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-cream-deep hover:text-ink"
                 >
                   <MdClose className="text-base" />
@@ -171,12 +170,12 @@ export default function FarmsList() {
         {error && !loading && (
           <Notice
             tone="error"
-            title="Could not load your farms"
+            title="Couldn't Load Farms"
             className="mt-4"
             action={
               <Button variant="danger-ghost" size="sm" onClick={refetch}>
                 <MdRefresh className="text-base" aria-hidden="true" />
-                Try again
+                Try Again
               </Button>
             }
           >
@@ -201,13 +200,13 @@ export default function FarmsList() {
         {!loading && !error && hasFarms && filteredFarms?.length === 0 && (
           <EmptyState
             icon={MdSearch}
-            title={`No farms match “${query}”`}
-            description="Try a different farm name or location."
+            title={`No results for “${query}”`}
+            description="Try another name or location."
             className="mt-4"
             action={
               <Button variant="secondary" size="sm" onClick={() => setQuery('')}>
                 <MdClose className="text-base" aria-hidden="true" />
-                Clear search
+                Clear Search
               </Button>
             }
           />
@@ -216,13 +215,13 @@ export default function FarmsList() {
         {!loading && !error && !hasFarms && (
           <EmptyState
             icon={MdAgriculture}
-            title="No farms yet"
-            description="Add your first farm to start saving scans and tracking flock records."
+            title="No Farms Yet"
+            description="Add a farm to start saving scans."
             className="mt-4"
             action={
               <Button onClick={() => setAddOpen(true)}>
                 <MdAdd className="text-lg" aria-hidden="true" />
-                Add your first farm
+                Add Farm
               </Button>
             }
           />

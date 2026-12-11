@@ -11,6 +11,16 @@ from utils.scan_capacity import scan_capacity
 from utils.scan_result_validation import ordered_image_results
 
 
+REGIONS = ["head", "eyes", "comb", "wattles", "beak", "nostrils", "feathers", "wings", "skin", "legs", "feet", "posture"]
+META = {"requests": 1, "prompt_tokens": 0, "output_tokens": 0, "providers": ["mock"], "failed": False}
+
+
+def healthy_observation():
+    return {"chicken_visible": True, "image_quality": {"usable": True},
+            "regions": {r: "VISIBLE" for r in REGIONS}, "observations": []}
+
+
+
 def photo(width=2400, height=1200):
     image = Image.new("RGB", (width, height), "red")
     image.paste("blue", (width // 2, 0, width, height))
@@ -92,12 +102,11 @@ def test_multi_angle_persistence_history_and_duplicate_submission(tmp_path, monk
     })
     calls = []
 
-    def classify(crops):
+    def observe(crops):
         calls.append(len(crops))
-        return [{"disease_name": "HEALTHY", "confidence_score": 65,
-                 "reasoning": "test", "model_used": "mock"} for _ in crops]
+        return [healthy_observation() for _ in crops], dict(META)
 
-    monkeypatch.setattr("services.ai_prediction_service.classify_diseases_batch_with_gemini", classify)
+    monkeypatch.setattr("services.ai_prediction_service.observe_chickens", observe)
     monkeypatch.setattr("services.ai_prediction_service.get_disease_insights_batch", lambda items: [
         {"estimated_weight": 0, "estimated_oil_ml": 0, "weight_confidence": 0,
          "market_ready": False, "tips": "Weight unknown"} for _ in items
@@ -161,14 +170,8 @@ def test_quota_retry_replaces_previous_rows(tmp_path, monkeypatch):
         "detections": [{"x": 1900, "y": 600, "width": 400, "height": 400, "confidence": 80}],
     })
 
-    def fail_gemini(_):
-        raise DiseaseClassificationError("quota")
-
-    def fail_router(_):
-        raise OpenRouterVisionError("quota")
-
-    monkeypatch.setattr("services.ai_prediction_service.classify_diseases_batch_with_gemini", fail_gemini)
-    monkeypatch.setattr("services.ai_prediction_service.classify_diseases_batch_openrouter", fail_router)
+    monkeypatch.setattr("services.ai_prediction_service.observe_chickens",
+                        lambda crops: ([None for _ in crops], {**META, "failed": True}))
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
     with Session(engine) as db:
@@ -184,11 +187,9 @@ def test_quota_retry_replaces_previous_rows(tmp_path, monkeypatch):
         assert db.get(ScanSession, 1).status == ScanStatus.FAILED
 
         # Free quota restored: retry must replace, not append.
-        monkeypatch.setattr(
-            "services.ai_prediction_service.classify_diseases_batch_with_gemini",
-            lambda crops: [{"disease_name": "HEALTHY", "confidence_score": 70,
-                            "reasoning": "clear", "model_used": "mock"} for _ in crops],
-        )
+        monkeypatch.setattr("services.ai_prediction_service.observe_chickens",
+                            lambda crops: ([healthy_observation() for _ in crops], dict(META)))
+        monkeypatch.setenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true")  # explicit opt-in to the old guess
         monkeypatch.setattr(
             "services.ai_prediction_service.get_disease_insights_batch",
             lambda items: [{"estimated_weight": 2.0, "estimated_oil_ml": 300.0,
@@ -196,7 +197,7 @@ def test_quota_retry_replaces_previous_rows(tmp_path, monkeypatch):
         )
 
         second = AIPredictionService.predict(db, 1, "FRONT")
-        assert second["chickens"][0]["disease"] == "Healthy"
+        assert second["chickens"][0]["disease"] == "No visible abnormalities in assessed regions"
         assert second["chickens"][0]["estimated_weight"] == 2.0
         assert second["chickens"][0]["weight_confidence"] == 60.0
         assert db.query(AIPrediction).count() == 1

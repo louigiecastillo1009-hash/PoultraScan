@@ -12,8 +12,8 @@ export default function DeleteFarmModal({
 }) {
   return (
     <FarmModalShell
-      title="Delete farm"
-      description="This action permanently removes the farm profile."
+      title="Delete Farm"
+      description="This permanently removes the farm."
       icon={MdDeleteOutline}
       onClose={onClose}
       size="sm"
@@ -40,7 +40,7 @@ export default function DeleteFarmModal({
                   Deleting...
                 </>
               ) : (
-                'Delete farm'
+                'Delete Farm'
               )}
             </Button>
           </div>
@@ -55,8 +55,7 @@ export default function DeleteFarmModal({
           <div className="min-w-0">
             <p className="text-sm font-semibold text-critical">Delete “{farmName}”?</p>
             <p className="mt-1 text-[12.5px] leading-relaxed text-[#8F1D17]">
-              This cannot be undone. All scan history tied to this farm will no longer be
-              accessible.
+              This can't be undone. Its scan history will no longer be accessible.
             </p>
           </div>
         </div>

@@ -80,7 +80,7 @@ export default function NotificationsMenu() {
               <div>
                 <p className="text-sm font-bold text-ink">Notifications</p>
                 <p className="text-[10px] text-muted">
-                  {unreadCount > 0 ? `${unreadCount} unread update${unreadCount === 1 ? '' : 's'}` : 'You are all caught up'}
+                  {unreadCount > 0 ? `${unreadCount} unread update${unreadCount === 1 ? '' : 's'}` : 'All caught up'}
                 </p>
               </div>
               <button
@@ -174,7 +174,7 @@ export default function NotificationsMenu() {
               className="flex flex-shrink-0 items-center justify-center gap-1.5 border-t border-line py-2.5 text-xs font-semibold text-olive transition-all hover:bg-cream-deep disabled:cursor-not-allowed disabled:opacity-40"
             >
               <MdDoneAll className="text-sm" />
-              Mark all as read
+              Mark All Read
             </button>
           </div>
         )}

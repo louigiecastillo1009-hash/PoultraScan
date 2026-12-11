@@ -1,0 +1,24 @@
+{
+  "status": "pending_review",
+  "note": "Normal-characteristic statements were not verified against a source on the retrieval date. They are NOT used by the matching or verification logic.",
+  "indicators": [
+    {
+      "id": "comb_color_varies",
+      "region": "comb",
+      "text": "Comb and wattle colour varies with breed, age and light; paleness alone is not evidence of disease.",
+      "status": "pending_review"
+    },
+    {
+      "id": "resting_posture",
+      "region": "posture",
+      "text": "Sitting, resting and fluffed feathers can be normal behaviour.",
+      "status": "pending_review"
+    },
+    {
+      "id": "featherless_face",
+      "region": "head",
+      "text": "Featherless facial skin looks different from feathered skin and is normal.",
+      "status": "pending_review"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import {
   MdClose,
   MdEdit,
   MdEmail,
+  MdLock,
   MdLogout,
   MdPerson,
   MdRefresh,
@@ -21,7 +22,7 @@ import {
 } from '../../../components/index';
 import { useProfile } from '../hooks/useProfile';
 import { ProfileAPI } from '../api/profileApi';
-import { Avatar, AvatarModal, InfoRow } from '../components/index';
+import { Avatar, AvatarModal, ChangePasswordForm, InfoRow } from '../components/index';
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -30,6 +31,9 @@ export default function Profile() {
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState({ fullname: '', email: '' });
   const [successMsg, setSuccessMsg] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
 
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
@@ -67,10 +71,25 @@ export default function Profile() {
     setSuccessMsg('');
     try {
       await updateProfile(form);
-      setSuccessMsg('Profile updated successfully.');
+      setSuccessMsg('Profile updated.');
       setIsEditing(false);
     } catch {
       // saveError already set by the hook
+    }
+  };
+
+  const handleChangePassword = async (payload) => {
+    if (!user?.id) return;
+    setPasswordSaving(true);
+    setPasswordError('');
+    try {
+      await ProfileAPI.changePassword(user.id, payload);
+      setSuccessMsg('Password updated.');
+      setIsChangingPassword(false);
+    } catch (err) {
+      setPasswordError(err.message || 'Couldn’t update password.');
+    } finally {
+      setPasswordSaving(false);
     }
   };
 
@@ -93,7 +112,7 @@ export default function Profile() {
       await refetch();
       closeAvatarModal();
     } catch (err) {
-      setAvatarError(err.message || 'Failed to upload image.');
+      setAvatarError(err.message || 'Couldn’t upload image.');
     } finally {
       setUploadingAvatar(false);
     }
@@ -108,7 +127,7 @@ export default function Profile() {
       await refetch();
       closeAvatarModal();
     } catch (err) {
-      setAvatarError(err.message || 'Failed to save icon.');
+      setAvatarError(err.message || 'Couldn’t save icon.');
     } finally {
       setUploadingAvatar(false);
     }
@@ -130,30 +149,30 @@ export default function Profile() {
       <PageHeader
         eyebrow="Account"
         title="Profile"
-        description="Manage your personal details and account photo."
+        description="Manage your details and photo."
         actions={
           <Button variant="danger-ghost" onClick={handleLogout} disabled={loggingOut}>
             <MdLogout className="text-lg" aria-hidden="true" />
-            {loggingOut ? 'Logging out...' : 'Log out'}
+            {loggingOut ? 'Logging out...' : 'Log Out'}
           </Button>
         }
       />
 
       {loading && (
         <Surface className="mt-8 flex min-h-[320px] items-center justify-center">
-          <PoultryScanLoader label="Loading profile..." size={48} />
+          <PoultryScanLoader label="Loading..." size={48} />
         </Surface>
       )}
 
       {error && !loading && (
         <Notice
           tone="error"
-          title="Could not load profile"
+          title="Couldn't Load Profile"
           className="mt-8"
           action={
             <Button variant="danger-ghost" size="sm" onClick={refetch}>
               <MdRefresh className="text-base" aria-hidden="true" />
-              Try again
+              Try Again
             </Button>
           }
         >
@@ -173,17 +192,17 @@ export default function Profile() {
             />
 
             <Button variant="ghost" size="sm" className="mt-2" onClick={openAvatarModal}>
-              Change photo
+              Change Photo
             </Button>
 
             <h2 className="mt-3 max-w-full truncate font-display text-[1.65rem] font-medium leading-tight tracking-[-0.025em] text-ink">
-              {user.fullname || 'Unnamed user'}
+              {user.fullname || 'Unnamed User'}
             </h2>
             <p className="mt-1 max-w-full truncate text-[12px] text-muted">{user.email}</p>
 
             <div className="mt-5 w-full border-t border-ink/10 pt-4">
               <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
-                Member since
+                Member Since
               </p>
               <p className="mt-1 text-[12.5px] font-semibold text-ink">
                 {formatDate(user.created_at)}
@@ -195,13 +214,13 @@ export default function Profile() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-5 py-4 sm:px-6">
               <div>
                 <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-olive">
-                  Personal information
+                  Personal Info
                 </p>
                 <h2 className="mt-1 font-display text-[1.35rem] font-medium tracking-[-0.02em] text-ink">
-                  Account details
+                  {isChangingPassword ? 'Change Password' : 'Account Details'}
                 </h2>
               </div>
-              {!isEditing && (
+              {!isEditing && !isChangingPassword && (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -228,20 +247,51 @@ export default function Profile() {
                 </Notice>
               )}
 
-              {!isEditing ? (
+              {isChangingPassword ? (
+                <ChangePasswordForm
+                  user={user}
+                  saving={passwordSaving}
+                  error={passwordError}
+                  onSubmit={handleChangePassword}
+                  onCancel={() => {
+                    setIsChangingPassword(false);
+                    setPasswordError('');
+                  }}
+                />
+              ) : !isEditing ? (
                 <div className="divide-y divide-ink/10">
-                  <InfoRow icon={MdPerson} label="Full name" value={user.fullname} />
-                  <InfoRow icon={MdEmail} label="Email address" value={user.email} />
+                  <InfoRow icon={MdPerson} label="Full Name" value={user.fullname} />
+                  <InfoRow icon={MdEmail} label="Email" value={user.email} />
                   <InfoRow
                     icon={MdCalendarToday}
-                    label="Member since"
+                    label="Member Since"
                     value={formatDate(user.created_at)}
                   />
+                  <div className="flex items-center gap-3.5 py-3.5">
+                    <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-sage-soft text-sage-dark">
+                      <MdLock className="text-lg" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-olive">Password</p>
+                      <p className="mt-0.5 text-[12.5px] font-semibold tracking-[0.2em] text-ink">••••••••</p>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setSuccessMsg('');
+                        setPasswordError('');
+                        setIsChangingPassword(true);
+                      }}
+                    >
+                      Change
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSave} className="flex flex-col gap-4">
                   <TextField
-                    label="Full name"
+                    label="Full Name"
                     id="fullname"
                     name="fullname"
                     type="text"
@@ -253,7 +303,7 @@ export default function Profile() {
                   />
 
                   <TextField
-                    label="Email address"
+                    label="Email"
                     id="email"
                     name="email"
                     type="email"
@@ -277,7 +327,7 @@ export default function Profile() {
                       ) : (
                         <>
                           <MdSave className="text-lg" aria-hidden="true" />
-                          Save changes
+                          Save Changes
                         </>
                       )}
                     </Button>

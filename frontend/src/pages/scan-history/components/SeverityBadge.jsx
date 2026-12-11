@@ -19,7 +19,7 @@ export default function SeverityBadge({ severity }) {
 
   return (
     <Badge tone={TONES[severity] || 'neutral'} size="sm">
-      {LABELS[severity] || 'No clear signs'}
+      {LABELS[severity] || 'No visible signs'}
     </Badge>
   );
 }

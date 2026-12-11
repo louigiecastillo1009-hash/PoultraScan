@@ -70,7 +70,7 @@ export default function QuickScanModal({ isOpen, onClose, farmId }) {
     SEVERITY_STYLES[summary?.topSeverity?.toUpperCase()] || SEVERITY_STYLES.UNKNOWN;
   const severityText =
     !summary?.topSeverity || ['UNKNOWN', 'NONE'].includes(summary.topSeverity.toUpperCase())
-      ? 'No clear signs'
+      ? 'No visible signs'
       : severity.label;
 
   // While the camera is open, render ONLY the camera modal — hide the
@@ -89,9 +89,9 @@ export default function QuickScanModal({ isOpen, onClose, farmId }) {
     <ModalShell
       open
       onClose={handleClose}
-      eyebrow="Instant check"
-      title="Quick scan"
-      description="Capture or upload a photo to get an instant read on your flock."
+      eyebrow="Quick Check"
+      title="Quick Scan"
+      description="Take or upload a photo for a quick flock check."
       icon={<MdCameraAlt className="text-lg" />}
       size="sm"
     >
@@ -105,12 +105,12 @@ export default function QuickScanModal({ isOpen, onClose, farmId }) {
 
       {!hasFarm && (
         <div className="flex flex-col gap-3">
-          <Notice tone="warning" title="Select a farm first">
-            Please create a farm before running a scan.
+          <Notice tone="warning" title="Select a Farm">
+            Add a farm before scanning.
           </Notice>
           <Button className="w-full" onClick={handleGoToFarms}>
             <MdOutlineAgriculture className="text-lg" aria-hidden="true" />
-            Create a farm
+            Add Farm
             <MdArrowForward className="text-lg" aria-hidden="true" />
           </Button>
         </div>
@@ -145,18 +145,18 @@ export default function QuickScanModal({ isOpen, onClose, farmId }) {
 
       {hasFarm && status === 'error' && (
         <div className="flex flex-col gap-3">
-          <Notice tone="error" title="Quick scan failed">
+          <Notice tone="error" title="Quick Scan Failed">
             {error}
           </Notice>
           <Button variant="secondary" className="w-full" onClick={reset}>
-            Try again
+            Try Again
           </Button>
         </div>
       )}
 
       {hasFarm && status === 'done' && summary && (
         <div className="flex flex-col gap-4">
-          {summary.unavailableMessage && <Notice tone="warning" title="Analysis temporarily unavailable">{summary.unavailableMessage}</Notice>}
+          {summary.unavailableMessage && <Notice tone="warning" title="Analysis Unavailable">{summary.unavailableMessage}</Notice>}
           <div className="flex items-center gap-2 rounded-xl border border-[#CFDDB8] bg-success-soft px-3 py-2.5">
             <MdCheckCircle className="flex-shrink-0 text-lg text-sage-dark" aria-hidden="true" />
             <span className="text-[12px] font-semibold text-sage-dark">
@@ -185,7 +185,7 @@ export default function QuickScanModal({ isOpen, onClose, farmId }) {
           )}
 
           <Button className="w-full" onClick={handleMoreInfo}>
-            More info
+            More Info
             <MdArrowForward className="text-lg" aria-hidden="true" />
           </Button>
         </div>

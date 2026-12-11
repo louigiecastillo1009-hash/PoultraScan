@@ -46,7 +46,7 @@ function CheckEmailModal({ email, onDone }) {
           id="check-email-title"
           className="auth-display mt-5 text-[26px] font-semibold leading-tight tracking-[-0.03em] text-[#101107]"
         >
-          Check your inbox
+          Check Your Inbox
         </h2>
         <p className="mt-2 text-[13.5px] leading-6 text-[#555743]">
           We sent a verification link to{" "}
@@ -55,7 +55,7 @@ function CheckEmailModal({ email, onDone }) {
         </p>
 
         <div className="mt-6">
-          <AuthSubmitButton type="button" label="Go to sign in" onClick={onDone} />
+          <AuthSubmitButton type="button" label="Go to Sign In" onClick={onDone} />
         </div>
 
         <p className="mt-4 text-[12px] text-[#6B6E58]">Didn't get it? Check spam, or</p>
@@ -85,12 +85,12 @@ export default function Register() {
     setFormError("");
 
     if (!passwordEvaluation.isValid) {
-      setFormError("Please choose a stronger password that meets all the requirements below.");
+      setFormError("Choose a stronger password that meets the requirements below.");
       return;
     }
 
     if (password !== confirmPassword) {
-      setFormError("Passwords do not match!");
+      setFormError("Passwords don't match.");
       return;
     }
 
@@ -105,7 +105,7 @@ export default function Register() {
       });
       setShowSuccess(true);
     } catch (err) {
-      setFormError(err.message || "Registration failed. Please try again.");
+      setFormError(err.message || "Registration failed. Try again.");
     }
   };
 
@@ -113,9 +113,9 @@ export default function Register() {
     <>
       <AuthLayout>
         <AuthCard
-          eyebrow="Create your account"
-          title="Start with a clearer view"
-          subtitle="Set up your account to organize scans, health notes, and farm records in one place."
+          eyebrow="Sign Up"
+          title="Create Account"
+          subtitle="Keep your scans and farm records in one place."
         >
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {(formError || error) && (
@@ -134,7 +134,7 @@ export default function Register() {
             <AuthField
               id="register-full-name"
               name="fullName"
-              label="Full name"
+              label="Full Name"
               icon={FiUser}
               type="text"
               autoComplete="name"
@@ -145,7 +145,7 @@ export default function Register() {
             <AuthField
               id="register-email"
               name="email"
-              label="Email address"
+              label="Email"
               icon={FiMail}
               type="email"
               autoComplete="email"
@@ -170,7 +170,7 @@ export default function Register() {
             <AuthField
               id="register-confirm-password"
               name="confirmPassword"
-              label="Confirm password"
+              label="Confirm Password"
               icon={FiShield}
               type="password"
               autoComplete="new-password"
@@ -213,7 +213,7 @@ export default function Register() {
             </div>
 
             <AuthSubmitButton
-              label="Create account"
+              label="Create Account"
               loadingLabel="Creating account..."
               loading={loading}
             />

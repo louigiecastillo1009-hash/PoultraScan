@@ -38,16 +38,16 @@ export default function ResetPassword() {
     setFormError(null);
 
     if (!passwordsMatch) {
-      setFormError("Passwords do not match.");
+      setFormError("Passwords don't match.");
       return;
     }
     if (!passwordEvaluation.isValid) {
-      setFormError("Please choose a stronger password that meets all the requirements below.");
+      setFormError("Choose a stronger password that meets the requirements below.");
       return;
     }
     if (!token) {
       setFormError(
-        "This reset link is invalid or missing a token. Please request a new code.",
+        "Invalid reset link. Request New Code.",
       );
       return;
     }
@@ -57,7 +57,7 @@ export default function ResetPassword() {
       await resetPassword({ token, newPassword: password });
       setIsSuccess(true);
     } catch (err) {
-      setFormError(err.message || "Could not reset your password. Try again.");
+      setFormError(err.message || "Couldn't reset password. Try again.");
     } finally {
       setLoading(false);
     }
@@ -66,12 +66,12 @@ export default function ResetPassword() {
   return (
     <AuthLayout>
       <AuthCard
-        eyebrow={isSuccess ? "All set" : "Account security"}
-        title={isSuccess ? "Password updated" : "Set a new password"}
+        eyebrow={isSuccess ? "All Set" : "Security"}
+        title={isSuccess ? "Password Updated" : "New Password"}
         subtitle={
           isSuccess
-            ? "Your credentials have been securely updated."
-            : "Choose a strong password you haven't used before."
+            ? "Your password has been changed."
+            : "Choose a strong, new password."
         }
       >
         {isSuccess ? (
@@ -79,13 +79,13 @@ export default function ResetPassword() {
             <AuthStatusIcon icon={FiCheck} />
 
             <p className="mt-5 max-w-[19rem] text-[13.5px] leading-6 text-[#555743]">
-              You can now sign in to your account with your new password.
+              You can now sign in with your new password.
             </p>
 
             <div className="mt-6 w-full">
               <AuthSubmitButton
                 type="button"
-                label="Go to sign in"
+                label="Go to Sign In"
                 onClick={() => navigate("/login")}
               />
             </div>
@@ -99,7 +99,7 @@ export default function ResetPassword() {
                   to="/forgot-password"
                   className="font-semibold underline underline-offset-2 hover:text-[#101107]"
                 >
-                  Request a new code
+                  Request New Code
                 </Link>
                 .
               </AuthAlert>
@@ -110,7 +110,7 @@ export default function ResetPassword() {
             <AuthField
               id="new-password"
               name="new-password"
-              label="New password"
+              label="New Password"
               icon={FiLock}
               type="password"
               autoComplete="new-password"
@@ -125,7 +125,7 @@ export default function ResetPassword() {
             <AuthField
               id="confirm-password"
               name="confirm-password"
-              label="Confirm new password"
+              label="Confirm Password"
               icon={FiShield}
               type="password"
               autoComplete="new-password"
@@ -139,14 +139,14 @@ export default function ResetPassword() {
 
             {!passwordsMatch && (
               <p className="-mt-1 px-1 text-[11.5px] font-medium text-[#B3261E]">
-                Passwords do not match.
+                Passwords don't match.
               </p>
             )}
 
             <PasswordChecklist password={password} evaluation={passwordEvaluation} />
 
             <AuthSubmitButton
-              label="Reset password"
+              label="Reset Password"
               loadingLabel="Resetting..."
               loading={loading}
               disabled={!token}
@@ -161,7 +161,7 @@ export default function ResetPassword() {
               to="/login"
               className="font-semibold text-[#564F1E] underline-offset-4 transition-colors hover:text-[#101107] hover:underline"
             >
-              Back to sign in
+              Back to Sign In
             </Link>
           </p>
         )}

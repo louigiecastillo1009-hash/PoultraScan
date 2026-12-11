@@ -32,17 +32,17 @@ export default function AnomalyChart({ diseaseBreakdown = [], totalAnomalies = 0
     <Surface className="flex flex-col lg:col-span-6">
       <div>
         <h2 className="font-display text-[1.25rem] font-medium tracking-[-0.02em] text-ink">
-          Anomaly classification
+          Unhealthy
         </h2>
-        <p className="mt-0.5 text-[10.5px] text-muted">Detected conditions across completed scans</p>
+        <p className="mt-0.5 text-[10.5px] text-muted">By condition</p>
       </div>
 
       {totalAnomalies === 0 ? (
         <div className="mt-4 flex flex-1 items-center justify-center">
           <EmptyState
             icon={MdCheckCircle}
-            title="No anomalies detected"
-            description="Completed scans will be classified here when something needs attention."
+            title="No Unhealthy Chickens"
+            description="Unhealthy chickens from completed scans appear here."
             className="w-full border-0 bg-transparent px-2 py-6"
           />
         </div>
@@ -53,7 +53,7 @@ export default function AnomalyChart({ diseaseBreakdown = [], totalAnomalies = 0
               className="relative h-44 w-44 rounded-full"
               style={{ background: `conic-gradient(${gradientStops.join(', ')})` }}
               role="img"
-              aria-label={`${totalAnomalies} total anomalies`}
+              aria-label={`${totalAnomalies} unhealthy chickens`}
             >
               <div className="absolute inset-0 m-[24px] flex flex-col items-center justify-center rounded-full bg-paper">
                 <span className="font-display text-[2.5rem] font-medium leading-none tracking-[-0.03em] text-ink">

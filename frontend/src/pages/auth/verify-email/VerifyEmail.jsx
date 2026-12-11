@@ -19,7 +19,7 @@ export default function VerifyEmail() {
 
   const [status, setStatus] = useState(token ? "verifying" : "invalid"); // verifying | success | invalid
   const [error, setError] = useState(
-    token ? "" : "This verification link is missing its token.",
+    token ? "" : "Invalid verification link.",
   );
   const [email, setEmail] = useState("");
   // React StrictMode runs effects twice in dev; the token is single-use, so
@@ -39,9 +39,9 @@ export default function VerifyEmail() {
   }, [token]);
 
   const titles = {
-    verifying: ["Email verification", "Verifying your email...", "Hang tight, this only takes a moment."],
-    success: ["All set", "Email verified", "Your email address has been confirmed."],
-    invalid: ["Email verification", "Link not valid", "Request a fresh verification link below."],
+    verifying: ["Verification", "Verifying...", "This only takes a moment."],
+    success: ["All Set", "Email Verified", "Your email is confirmed."],
+    invalid: ["Verification", "Invalid Link", "Request a new link below."],
   };
   const [eyebrow, title, subtitle] = titles[status];
 
@@ -61,7 +61,7 @@ export default function VerifyEmail() {
               You can now sign in to your Poultry Scan AI account.
             </p>
             <div className="mt-6 w-full">
-              <AuthSubmitButton type="button" label="Go to sign in" onClick={() => navigate("/login")} />
+              <AuthSubmitButton type="button" label="Go to Sign In" onClick={() => navigate("/login")} />
             </div>
           </div>
         )}
@@ -72,7 +72,7 @@ export default function VerifyEmail() {
             <AuthField
               id="verify-email-address"
               name="email"
-              label="Email address"
+              label="Email"
               icon={FiMail}
               type="email"
               autoComplete="email"
@@ -89,7 +89,7 @@ export default function VerifyEmail() {
               to="/login"
               className="font-semibold text-[#564F1E] underline-offset-4 transition-colors hover:text-[#101107] hover:underline"
             >
-              Back to sign in
+              Back to Sign In
             </Link>
           </p>
         )}

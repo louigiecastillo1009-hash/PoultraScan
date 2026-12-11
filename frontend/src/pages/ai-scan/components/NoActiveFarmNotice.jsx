@@ -9,9 +9,9 @@ export default function NoActiveFarmNotice() {
   return (
     <EmptyState
       icon={MdAgriculture}
-      title="No farm selected"
-      description="Choose which farm this scan belongs to before continuing."
-      action={<Button onClick={() => navigate('/farm')}>Go to my farms</Button>}
+      title="No Farm Selected"
+      description="Choose a farm for this scan."
+      action={<Button onClick={() => navigate('/farm')}>Go to Farms</Button>}
     />
   );
 }

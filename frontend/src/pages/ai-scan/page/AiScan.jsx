@@ -10,11 +10,14 @@ import { useScanCache, getCachedScan, fileToBase64 } from '../hooks/useScanCache
 import { useDetection } from '../hooks/useDetection';
 import { useAiPrediction } from '../hooks/useAiPrediction';
 import { createScanSession } from '../api/scanSession';
+import { validateScanImage } from '../api/scanValidation';
 import {
   CameraCaptureModal,
   FarmRequiredModal,
   NoActiveFarmNotice,
   ResultsView,
+  ReportedSymptomsPicker,
+  ScanModeSelector,
   ScanningView,
 } from '../components/index';
 
@@ -41,6 +44,9 @@ export default function AiScan() {
   const [showFarmModal, setShowFarmModal] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [multiAngle, setMultiAngle] = useState(false);
+  const [scanMode, setScanMode] = useState('multiple'); // 'single' | 'multiple'
+  const [validation, setValidation] = useState(null);
+  const [reportedSymptoms, setReportedSymptoms] = useState([]);
   const [angle, setAngle] = useState('FRONT');
   const [photos, setPhotos] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -56,11 +62,42 @@ export default function AiScan() {
 
   const isProcessing = busy || detectionLoading || predictionLoading;
 
+  // Switching modes discards staged photos, previews and previous detections.
+  const handleModeChange = (nextMode) => {
+    if (isProcessing || nextMode === scanMode) return;
+    setScanMode(nextMode);
+    setMultiAngle(false);
+    setPhotos([]);
+    setAngle('FRONT');
+    setStageNotice(null);
+    setErrorMsg(null);
+    setValidation(null);
+    setPreviewUrl(null);
+  };
+
+  // Same deterministic backend check the live camera uses; rejects before a
+  // session exists so a bad photo never creates an empty scan record.
+  const precheckFile = async (file) => {
+    try {
+      const verdict = await validateScanImage({ image: file, mode: scanMode });
+      setValidation(verdict);
+      if (!verdict.accepted && !verdict.legacy_fallback) {
+        setErrorMsg(verdict.guidance?.message || 'This photo didn’t pass the check.');
+        return false;
+      }
+      return true;
+    } catch (error) {
+      setValidation(null);
+      setErrorMsg(error.message || 'Couldn’t check the photo. Try again.');
+      return false;
+    }
+  };
+
   // Stages one or many files. In multi-angle mode each file takes the next
   // free angle, so a single multi-select can fill FRONT/BACK/LEFT/RIGHT.
   const stageFiles = (files, scanType) => {
     if (!multiAngle) {
-      if (files[0]) runFullScan(files[0], scanType);
+      if (files[0]) runFullScan(files[0], scanType, scanType === 'UPLOAD');
       return;
     }
 
@@ -105,14 +142,14 @@ export default function AiScan() {
       const failures = [];
       for (const photo of photos) {
         try {
-          const result = await runDetection({ scanSessionId: session.id, imageFile: photo.file, angle: photo.angle });
+          const result = await runDetection({ scanSessionId: session.id, imageFile: photo.file, angle: photo.angle, mode: scanMode });
           detected.push({ ...photo, result });
         } catch (error) {
           failures.push(`${photo.angle}: ${error.message}`);
         }
       }
       if (!detected.length) throw new Error(failures.join(' '));
-      const predictionData = await runPrediction({ scanSessionId: session.id, imageType: DEFAULT_IMAGE_TYPE });
+      const predictionData = await runPrediction({ scanSessionId: session.id, imageType: DEFAULT_IMAGE_TYPE, reportedSymptoms });
       // Results are independent observations, never a deduplicated flock count.
       // Boxes belong to the previewed photo only, so they stay aligned.
       const detectionData = {
@@ -128,7 +165,7 @@ export default function AiScan() {
         setProviderNotice([predictionData.quota_message, ...failures].filter(Boolean).join(' '));
       }
     } catch (error) {
-      setErrorMsg(error.message || 'Scan failed. Please try again.');
+      setErrorMsg(error.message || 'Scan failed. Try again.');
       setProviderNotice(error.message || 'Analysis is temporarily unavailable. Try again later.');
     } finally {
       submitting.current = false;
@@ -136,7 +173,7 @@ export default function AiScan() {
     }
   };
 
-  const runFullScan = async (file, scanType) => {
+  const runFullScan = async (file, scanType, needsPrecheck = false) => {
     if (submitting.current) return;
     if (!farmId) {
       setShowFarmModal(true);
@@ -150,16 +187,19 @@ export default function AiScan() {
     setPreviewUrl(blobPreview);
 
     try {
+      if (needsPrecheck && !(await precheckFile(file))) return;
       const sessionResult = await createScanSession({ farmId, scanType });
       const newScanSessionId = sessionResult.session.id;
 
       const detectionResult = await runDetection({
         scanSessionId: newScanSessionId,
         imageFile: file,
+        mode: scanMode,
       });
       const predictionResult = await runPrediction({
         scanSessionId: newScanSessionId,
         imageType: DEFAULT_IMAGE_TYPE,
+        reportedSymptoms,
       });
 
       setResultData({ detectionData: detectionResult, predictionData: predictionResult });
@@ -174,7 +214,7 @@ export default function AiScan() {
         predictionData: predictionResult,
       });
     } catch (err) {
-      const message = err.message || 'Scan failed. Please try again.';
+      const message = err.message || 'Scan failed. Try again.';
 
       if (isFarmMissingError(message)) {
         setPreviewUrl(null);
@@ -223,6 +263,8 @@ export default function AiScan() {
     setPreviewUrl(null);
     setErrorMsg(null);
     setScanState('scanning');
+    setReportedSymptoms([]);
+    setValidation(null);
     setPhotos([]);
     setAngle('FRONT');
     setStageNotice(null);
@@ -231,19 +273,29 @@ export default function AiScan() {
   return (
     <div>
       <PageHeader
-        eyebrow="Poultry scan"
-        title="Scan your flock"
-        description="Photograph the flock to count chickens and estimate weight, oil yield, and visible condition. Results are estimates, not a diagnosis."
+        eyebrow="Scan"
+        title="Scan Flock"
+        description="Photograph your flock to count chickens and estimate weight, oil yield, and visible condition. Results are estimates, not a diagnosis."
         actions={
           <Button variant="secondary" onClick={() => navigate('/scan/history')}>
             <MdHistory className="text-lg" aria-hidden="true" />
-            Scan history
+            Scan History
           </Button>
         }
       />
 
       <div className="mt-7">
         {scanState === 'scanning' && farmId && (
+          <ScanModeSelector mode={scanMode} onChange={handleModeChange} disabled={isProcessing} />
+        )}
+        {scanState === 'scanning' && farmId && (
+          <ReportedSymptomsPicker
+            selected={reportedSymptoms}
+            onChange={setReportedSymptoms}
+            disabled={isProcessing}
+          />
+        )}
+        {scanState === 'scanning' && farmId && scanMode === 'multiple' && (
           <div className="mx-auto mb-5 max-w-3xl rounded-2xl border border-ink/10 bg-paper p-4 shadow-card">
             <label className="flex items-center gap-2 text-sm font-medium text-ink">
               <input type="checkbox" checked={multiAngle} disabled={isProcessing}
@@ -253,12 +305,12 @@ export default function AiScan() {
                   setAngle('FRONT');
                   setStageNotice(null);
                 }} />
-              Capture multiple angles
+              Multiple Angles
             </label>
             {multiAngle && <>
               <p className="mt-2 text-sm text-muted">Add front, back, left or right photos. Select several files at once and they are assigned in order; each angle is analyzed independently, so the same bird may appear more than once. These are observations, not a unique flock count.</p>
               <label className="mt-3 flex items-center gap-2 text-sm text-soft">
-                Next photo angle
+                Next Angle
                 <select value={angle} disabled={isProcessing} onChange={(event) => setAngle(event.target.value)}
                   className="rounded-lg border border-ink/15 bg-paper px-2 py-1 text-sm">
                   {ANGLES.map((value) => <option key={value}>{value}</option>)}
@@ -296,11 +348,10 @@ export default function AiScan() {
         {farmId && (
           <Notice
             tone="info"
-            title="Results are saved to your active farm"
+            title="Saved to Active Farm"
             className="mx-auto mb-5 max-w-3xl"
           >
-            Make sure you&apos;ve created or selected a farm — every scan is stored in that
-            farm&apos;s history in your account.
+            Every scan is saved to the selected farm&apos;s history.
           </Notice>
         )}
 
@@ -316,6 +367,7 @@ export default function AiScan() {
             previewUrl={previewUrl}
             allowMultiple={multiAngle}
             errorMsg={errorMsg}
+            validation={validation}
           />
         ) : (
           <ResultsView
@@ -329,6 +381,7 @@ export default function AiScan() {
 
       {cameraOpen && (
         <CameraCaptureModal
+          mode={scanMode}
           onCapture={handleCameraCapture}
           onClose={() => setCameraOpen(false)}
         />
@@ -337,7 +390,7 @@ export default function AiScan() {
       {providerNotice && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/75 p-4">
           <section role="dialog" aria-modal="true" aria-labelledby="provider-notice-title" className="max-w-md rounded-2xl bg-paper p-6 shadow-pop">
-            <h2 id="provider-notice-title" className="text-xl font-semibold">Some analysis is unavailable</h2>
+            <h2 id="provider-notice-title" className="text-xl font-semibold">Analysis Unavailable</h2>
             <p className="my-4">{providerNotice}</p>
             <p className="mb-4 text-sm">Available results are kept. Free limits may reset later or tomorrow; an exact reset time is not available.</p>
             <Button autoFocus onClick={() => setProviderNotice(null)}>Close</Button>

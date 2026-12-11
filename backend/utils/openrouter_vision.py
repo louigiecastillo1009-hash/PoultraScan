@@ -300,3 +300,31 @@ and weight; do not return it.
             continue
 
     raise OpenRouterVisionError("All OpenRouter vision models failed to return a usable batch insights response.")
+
+
+def observe_batch_openrouter(crop_images: list[bytes], prompt: str, parse):
+    """Fallback for utils.health_observation: same prompt, free models only.
+
+    Returns (parsed_results, usage). ``parse(raw_text, count)`` is supplied by the
+    caller so validation stays in one place.
+    """
+    if not OPENROUTER_API_KEY:
+        raise OpenRouterVisionError("OPENROUTER_API_KEY is not set.")
+    content = [{"type": "text", "text": prompt}]
+    for index, img_bytes in enumerate(crop_images, start=1):
+        content.append({"type": "text", "text": f"image_{index}"})
+        content.append({"type": "image_url", "image_url": {"url": _image_to_data_url(img_bytes)}})
+    for model_name in OPENROUTER_VISION_MODELS:
+        try:
+            response = client.chat.completions.create(
+                model=model_name, messages=[{"role": "user", "content": content}],
+                temperature=0.2, max_tokens=MAX_OUTPUT_TOKENS,
+            )
+            results = parse(response.choices[0].message.content, len(crop_images))
+            usage = {"provider": "openrouter", "model": model_name, "requests": 1,
+                     "prompt_tokens": getattr(response.usage, "prompt_tokens", None),
+                     "output_tokens": getattr(response.usage, "completion_tokens", None)}
+            return results, usage
+        except Exception as e:  # noqa: BLE001
+            print(f"[OPENROUTER OBSERVE] Model '{model_name}' failed: {type(e).__name__}. Trying next model...")
+    raise OpenRouterVisionError("All OpenRouter vision models failed to return usable observations.")

@@ -21,7 +21,9 @@ export default function AppLayout() {
 
       <main className="w-full flex-1">
         <div className="mx-auto w-full max-w-[1240px] px-4 pb-10 pt-[calc(env(safe-area-inset-top)+5.5rem)] sm:px-6 md:pb-16 md:pt-28 lg:px-10">
-          <Outlet />
+          <div key={pathname} className="animate-fade-in-up">
+            <Outlet />
+          </div>
         </div>
       </main>
 

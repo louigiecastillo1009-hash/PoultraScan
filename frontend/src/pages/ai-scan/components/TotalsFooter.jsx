@@ -3,7 +3,14 @@ import { MdInfoOutline } from 'react-icons/md';
 
 import { Surface } from '../../../components/index';
 
-export default function TotalsFooter({ chickens, totalWeight, totalOilMl, marketReadyCount = 0 }) {
+export default function TotalsFooter({
+  chickens,
+  totalWeight,
+  totalOilMl,
+  marketReadyCount = 0,
+  totalDetected,
+}) {
+  const excluded = totalDetected != null ? Math.max(0, totalDetected - chickens.length) : 0;
   const hasWeight = chickens.some((chicken) => chicken.display_weight != null);
   const hasOil = chickens.some((chicken) => chicken.display_oil_ml != null);
   const someWeightMissing = hasWeight && chickens.some((chicken) => chicken.display_weight == null);
@@ -23,11 +30,12 @@ export default function TotalsFooter({ chickens, totalWeight, totalOilMl, market
           </span>
           <div>
             <h2 className="font-display text-[1.15rem] font-medium tracking-[-0.02em] text-ink">
-              Flock summary
+              Flock Summary
             </h2>
             <p className="mt-0.5 text-[11px] text-muted">
-              {chickens.length} {chickens.length === 1 ? 'chicken' : 'chickens'} scanned in this
-              run
+              {excluded > 0
+                ? `${chickens.length} of ${totalDetected} detected chickens included; ${excluded} excluded (need another scan)`
+                : `${chickens.length} ${chickens.length === 1 ? 'chicken' : 'chickens'} scanned in this run`}
             </p>
           </div>
         </div>
@@ -36,7 +44,7 @@ export default function TotalsFooter({ chickens, totalWeight, totalOilMl, market
       <div className="grid grid-cols-1 divide-y divide-ink/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div className="px-5 py-4 sm:py-5">
           <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
-            Total weight
+            Weight
           </p>
           <p className="mt-1.5 font-display text-[1.8rem] font-medium leading-none text-ink">
             {hasWeight ? `${weightIsAllUser ? '' : '~'}${totalWeight}` : 'Estimate unavailable'}
@@ -52,7 +60,7 @@ export default function TotalsFooter({ chickens, totalWeight, totalOilMl, market
         </div>
         <div className="px-5 py-4 sm:py-5">
           <p className="flex items-center gap-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
-            Total estimated oil yield
+            Oil (Est.)
             <MdInfoOutline
               className="cursor-help text-xs text-muted"
               title="Estimated from body weight using an assumed fat percentage and rendering efficiency. Actual oil yield may vary depending on breed, age, sex, body condition, and rendering method."
@@ -67,7 +75,7 @@ export default function TotalsFooter({ chickens, totalWeight, totalOilMl, market
         </div>
         <div className="px-5 py-4 sm:py-5">
           <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
-            Market ready
+            Market Ready
           </p>
           <p className="mt-1.5 font-display text-[1.8rem] font-medium leading-none text-ink">
             {marketReadyCount}

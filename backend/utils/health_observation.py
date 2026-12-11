@@ -1,0 +1,176 @@
+"""Visual observation agent: ONE batched Gemini request per scan chunk.
+
+The model is asked only to describe visibility and visible signs per body
+region, using the fixed symptom vocabulary. The response schema has no place
+for diseases, probabilities, weights or oil, and anything outside the schema
+is discarded by Pydantic. Interpretation happens in the local health engine.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+
+from pydantic import ValidationError
+
+from schemas.analysis_schema import ChickenObservation
+from services.knowledge_loader import load_knowledge
+from utils.scan_result_validation import ordered_image_results
+
+logger = logging.getLogger(__name__)
+
+FREE_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview"]
+MAX_PER_CALL = 4          # existing batch size: keeps request size and output bounded
+REQUEST_TIMEOUT_MS = 60_000
+MAX_OUTPUT_TOKENS = 1800  # bounded output; observations only, no prose
+
+REGIONS = ["head", "eyes", "comb", "wattles", "beak", "nostrils", "feathers", "wings",
+           "skin", "legs", "feet", "posture"]
+
+_client = None
+
+
+def _gemini():
+    global _client
+    if _client is None:
+        from google import genai
+        from google.genai import types
+        _client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"),
+                               http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS))
+    return _client
+
+
+class HealthObservationError(Exception):
+    """Every provider failed to return a usable observation response."""
+
+
+def build_prompt(count: int) -> str:
+    kb = load_knowledge()
+    vocab = "\n".join(
+        f"- {s.id} (regions: {', '.join(s.regions)}): {s.description}" for s in kb.symptoms.values()
+    )
+    return f"""You are a visual observer for a poultry farm app. For EACH of the {count} chicken images
+(labelled image_1..image_{count}; each is a crop around ONE target chicken near its center, ignore
+neighbouring birds) report ONLY what is visible. Do NOT name diseases, give probabilities, weights,
+oil yield, measurements or treatment. A separate rule engine interprets your observations.
+
+Body regions: {', '.join(REGIONS)}.
+Rate each region: VISIBLE (clearly seen), PARTLY_VISIBLE, or NOT_VISIBLE (hidden/cropped/out of focus).
+Never treat a hidden or poorly visible region as normal.
+
+List an observation ONLY for a sign you can point to (status OBSERVED) or are unsure about (UNCERTAIN).
+Do not list normal findings. Use symptom ids from this vocabulary exactly:
+{vocab}
+
+Resting, fluffed feathers, sitting and colour variation of comb/wattles are common in healthy birds:
+report them only if clearly abnormal. Do not infer anything not visible (temperature, sounds, appetite,
+droppings unless visible, internal disease).
+
+Respond ONLY with a JSON array of exactly {count} objects, no markdown:
+[{{"image_id":"image_1","chicken_visible":true,
+"image_quality":{{"usable":true,"blurry":false,"issues":[],"note":""}},
+"regions":{{"head":"VISIBLE","eyes":"VISIBLE","comb":"VISIBLE","wattles":"NOT_VISIBLE", ...all 12 regions...}},
+"observations":[{{"region":"eyes","symptom":"EYE_DISCHARGE","status":"OBSERVED","evidence":"<=20 words of what you see"}}]}}]
+"""
+
+
+def _parse(raw_text: str, count: int) -> list[ChickenObservation | None]:
+    text = (raw_text or "").replace("```json", "").replace("```", "").strip()
+    data = ordered_image_results(json.loads(text), count)  # explicit image ids, no positional guessing
+    out = []
+    for item in data:
+        try:
+            out.append(ChickenObservation.model_validate(item))
+        except ValidationError:
+            out.append(None)  # that chicken becomes RESCAN_REQUIRED, not "healthy"
+    return out
+
+
+def _usage(response) -> dict:
+    meta = getattr(response, "usage_metadata", None)
+    return {"prompt_tokens": getattr(meta, "prompt_token_count", None),
+            "output_tokens": getattr(meta, "candidates_token_count", None)}
+
+
+def _observe_gemini(crops: list[bytes]) -> tuple[list, dict]:
+    from google.genai import types
+    parts = []
+    for i, img in enumerate(crops, start=1):
+        parts.append(types.Part.from_text(text=f"image_{i}"))
+        mime = "image/png" if img.startswith(b"\x89PNG\r\n\x1a\n") else "image/jpeg"
+        parts.append(types.Part.from_bytes(data=img, mime_type=mime))
+    config = types.GenerateContentConfig(response_mime_type="application/json", temperature=0.2,
+                                         max_output_tokens=MAX_OUTPUT_TOKENS)
+    for model in FREE_MODELS:  # bounded: at most len(FREE_MODELS) attempts, no loops
+        try:
+            response = _gemini().models.generate_content(
+                model=model, contents=parts + [build_prompt(len(crops))], config=config)
+            results = _parse(response.text, len(crops))
+            usage = {"provider": "gemini", "model": model, "requests": 1, **_usage(response)}
+            logger.info("health observation via %s: %s", model, usage)
+            return results, usage
+        except Exception as exc:  # quota, timeout, invalid JSON: try the next free model
+            logger.warning("health observation model %s failed: %s", model, type(exc).__name__)
+    raise HealthObservationError("All Gemini models failed.")
+
+
+def _observe_fallback(chunk: list[bytes]) -> tuple[list, dict]:
+    """Task-aware fallback after Gemini: only providers configured with a VISION model are tried.
+
+    Order comes from the `visual_observation` route (default openrouter, groq, cloudflare). A text-only
+    model is never sent an image. OpenRouter keeps its existing tested client.
+    """
+    from ai.orchestrator import ScanBudget, get_orchestrator
+    orch = get_orchestrator()
+    last_error: Exception | None = None
+    for name in orch.settings.routes.get("visual_observation", []):
+        if name == "gemini":
+            continue
+        try:
+            if name == "openrouter":
+                from utils.openrouter_vision import observe_batch_openrouter
+                return observe_batch_openrouter(chunk, build_prompt(len(chunk)), _parse)
+            if not orch.can_run("visual_observation", vision=True, only=name):
+                continue   # not configured with a validated vision model: never sent an image
+            budget = ScanBudget(orch.settings)
+            res = orch.run_json(
+                "visual_observation", system=build_prompt(len(chunk)),
+                user=f"The {len(chunk)} images below are image_1..image_{len(chunk)} in order. Reply JSON only.",
+                images=chunk, budget=budget, only=name,
+                validate=lambda data, n=len(chunk): _parse(json.dumps(data), n))
+            if res.ok:
+                att = budget.attempts[-1]
+                return res.value, {"provider": res.provider, "model": res.model, "requests": budget.requests,
+                                   "prompt_tokens": att["prompt_tokens"], "output_tokens": att["output_tokens"]}
+        except Exception as exc:  # noqa: BLE001 - try the next capable provider
+            last_error = exc
+            logger.warning("observation fallback %s failed: %s", name, type(exc).__name__)
+    raise HealthObservationError(f"No vision fallback succeeded ({type(last_error).__name__ if last_error else 'none'}).")
+
+
+def observe_chickens(crops: list[bytes]) -> tuple[list[ChickenObservation | None], dict]:
+    """Returns (observations aligned to crops, usage meta). Failed items are None.
+
+    Raises HealthObservationError only if every provider fails for a chunk; the
+    caller maps that to an explicit 'unavailable' state, never to 'healthy'.
+    """
+    results: list = []
+    meta = {"requests": 0, "prompt_tokens": 0, "output_tokens": 0, "providers": [], "failed": False}
+    for start in range(0, len(crops), MAX_PER_CALL):
+        chunk = crops[start:start + MAX_PER_CALL]
+        try:
+            items, usage = _observe_gemini(chunk)
+        except HealthObservationError:
+            try:
+                items, usage = _observe_fallback(chunk)
+            except Exception as exc:  # noqa: BLE001 - includes OpenRouterVisionError / missing key
+                logger.warning("observation fallback failed: %s", type(exc).__name__)
+                items, usage = [None] * len(chunk), None
+                meta["failed"] = True
+        results.extend(items)
+        if usage:
+            meta["requests"] += usage.get("requests", 1)
+            meta["prompt_tokens"] += usage.get("prompt_tokens") or 0
+            meta["output_tokens"] += usage.get("output_tokens") or 0
+            meta["providers"].append(f"{usage['provider']}:{usage['model']}")
+    return results, meta

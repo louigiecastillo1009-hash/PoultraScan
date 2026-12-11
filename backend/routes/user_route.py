@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from database.database import get_db
 from controllers.user_controller import UserController
-from schemas.user_schema import UpdateUserSchema
+from schemas.user_schema import ChangePasswordSchema, UpdateUserSchema
 from middleware.auth_middleware import get_current_user_id
 
 router = APIRouter(
@@ -43,6 +43,18 @@ def update_user(
     if user_id != current_user_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to update this user")
     return UserController.update(user_id, data, db)
+
+
+@router.post("/{user_id}/password")
+def change_password(
+    user_id: int,
+    data: ChangePasswordSchema,
+    db: Session = Depends(get_db),
+    current_user_id: int = Depends(get_current_user_id)
+):
+    if user_id != current_user_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to update this user")
+    return UserController.change_password(user_id, data, db)
 
 
 @router.post("/{user_id}/avatar")

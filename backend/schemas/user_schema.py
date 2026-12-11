@@ -25,6 +25,11 @@ class UpdateUserSchema(BaseModel):
     avatar_url: str | None = None
 
 
+class ChangePasswordSchema(BaseModel):
+    current_password: str
+    new_password: str
+
+
 class UserResponseSchema(BaseModel):
     id: int
     fullname: str

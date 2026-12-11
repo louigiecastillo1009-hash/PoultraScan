@@ -2,7 +2,7 @@ import os
 import time
 import uuid
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from fastapi import HTTPException, status, UploadFile
 from PIL import UnidentifiedImageError
 
@@ -27,7 +27,13 @@ from utils.openrouter_vision import (
     get_disease_insights_batch_openrouter,
     OpenRouterVisionError,
 )
-from utils.market_readiness import assess_market_readiness
+from utils.market_readiness import SCREENING_STATUSES, assess_market_readiness, decide_market_readiness
+import json
+from ai.agents import ReviewItem, review_screenings
+from services.health_engine import screen_chicken, legacy_disease_label, summarize_screening
+from services.oil_estimator import estimate_oil, measured_yield_or_none, OilMeasurementError
+from services.weight_estimator import estimate_weight
+from utils.health_observation import observe_chickens
 
 from services.scan_summary_service import ScanSummaryService
 from services.notification_service import NotificationService
@@ -60,14 +66,122 @@ class AIPredictionService:
         estimated_weight = prediction.estimated_weight if prediction is not None else None
         estimated_oil = prediction.estimated_oil_ml if prediction is not None else None
 
-        weight = measured_weight if measured_weight is not None else estimated_weight
+        # Precedence: scale-measured (user) > calibrated regression > legacy
+        # visual AI guess. A generative AI value never overrides a measurement.
+        calibrated = getattr(chicken, "calibrated_weight_kg", None)
+        if measured_weight is not None:
+            weight, source, method = measured_weight, "user", "user_measured"
+        elif calibrated is not None:
+            weight, source, method = calibrated, "calibrated", "calibrated_regression"
+        elif estimated_weight is not None:
+            weight, source, method = estimated_weight, "ai", "legacy_visual"
+        else:
+            weight, source, method = None, None, None
         oil = measured_oil if measured_oil is not None else estimated_oil
+        oil_g = getattr(prediction, "estimated_oil_g", None) if prediction is not None else None
+        oil_method = getattr(prediction, "oil_method", None) if prediction is not None else None
         return {
+            "estimated_oil_g": float(oil_g) if oil_g is not None else None,
+            "oil_method": "user_measured" if measured_oil is not None else oil_method,
             "effective_weight": float(weight) if weight is not None else None,
             "effective_oil_ml": float(oil) if oil is not None else None,
-            "weight_source": "user" if measured_weight is not None else ("ai" if estimated_weight is not None else None),
+            "weight_source": source,
+            "weight_method": method,
+            # Only a scale reading is verified; calibrated/legacy are estimates.
+            "weight_verified": method == "user_measured",
+            "weight_experimental": method in ("calibrated_regression", "legacy_visual"),
             "oil_source": "user" if measured_oil is not None else ("ai" if estimated_oil is not None else None),
         }
+
+    @staticmethod
+    def _clean_reported(reported_symptoms) -> list[str]:
+        """Keep only vocabulary ids; free text from the client never reaches the engine."""
+        from services.knowledge_loader import load_knowledge
+        known = load_knowledge().reportable
+        return [r for r in dict.fromkeys(reported_symptoms or []) if r in known]
+
+    @staticmethod
+    def _screening_fields(prediction):
+        data = None
+        if prediction.health_screening:
+            try:
+                data = json.loads(prediction.health_screening)
+            except (TypeError, ValueError):
+                data = None
+        return {
+            "screening_status": prediction.screening_status,
+            "screening_label": data.get("status_label") if data else None,
+            "health_screening": data,
+            "knowledge_version": prediction.knowledge_version,
+        }
+
+    @staticmethod
+    def _readiness(weight, healthy, screening_status):
+        """Screened chickens use the deterministic screening-aware rule; legacy records keep the old one."""
+        if screening_status in SCREENING_STATUSES:
+            return decide_market_readiness(weight, screening_status)
+        return assess_market_readiness(weight, healthy)
+
+    # Validation statuses that still allow visual health screening.
+    HEALTH_ELIGIBLE = ("READY", "TOO_CLOSE", "TOO_FAR", "INSUFFICIENT_FRAMING")
+
+    @staticmethod
+    def _validation_fields(chicken):
+        return {
+            "validation_status": chicken.validation_status,
+            "validation_message": chicken.validation_message,
+            "weight_eligibility": chicken.weight_eligibility,
+            "scan_mode": chicken.scan_mode,
+            "scale_px_per_cm": chicken.scale_px_per_cm,
+            "body_length_cm": chicken.body_length_cm,
+            "body_width_cm": chicken.body_width_cm,
+            "weight_model_version": chicken.weight_model_version,
+        }
+
+    @staticmethod
+    def _aggregate(chickens_result, skipped):
+        """Totals cover ONLY the analyzed (eligible) chickens; say so explicitly."""
+        weights = [c["effective_weight"] for c in chickens_result if c["effective_weight"]]
+        total = round(sum(weights), 2)
+        return {
+            "total_detected": len(chickens_result) + len(skipped),
+            "analyzed_count": len(chickens_result),
+            "needs_rescan_count": len(skipped),
+            "weighed_count": len(weights),
+            "total_weight": total,
+            "average_weight": round(total / len(weights), 2) if weights else None,
+            "aggregate_scope": "eligible_only" if skipped else "all",
+            "screening_counts": {
+                status: sum(1 for c in chickens_result if c.get("screening_status") == status)
+                for status in sorted({c.get("screening_status") for c in chickens_result if c.get("screening_status")})
+            },
+        }
+
+    @staticmethod
+    def _skipped_chickens(db, scan_session_id):
+        rows = (
+            db.query(DetectedChicken)
+            .filter(
+                DetectedChicken.scan_session_id == scan_session_id,
+                DetectedChicken.validation_status.isnot(None),
+                DetectedChicken.validation_status.notin_(AIPredictionService.HEALTH_ELIGIBLE),
+            )
+            .order_by(DetectedChicken.tracking_id)
+            .all()
+        )
+        return [{
+            "detected_chicken_id": c.id, "tracking_id": c.tracking_id,
+            "validation_status": c.validation_status,
+            "reason": c.validation_message or "Needs another scan.",
+            "estimated_weight": None, "requires_rescan": True,
+        } for c in rows]
+
+    @staticmethod
+    def _oil_yield(chicken):
+        try:
+            return measured_yield_or_none(chicken.measured_oil_weight_g, chicken.measured_fat_weight_g)
+        except OilMeasurementError:
+            return None
 
     @staticmethod
     def _measurement_response(db, chicken):
@@ -83,12 +197,16 @@ class AIPredictionService:
             AIPredictionService._is_healthy(prediction.disease, prediction.disease_confidence)
             if prediction is not None else None
         )
-        readiness = assess_market_readiness(effective["effective_weight"], healthy)
+        readiness = AIPredictionService._readiness(
+            effective["effective_weight"], healthy, getattr(prediction, "screening_status", None))
         return {
             "detected_chicken_id": chicken.id,
             "measured_weight_kg": float(chicken.measured_weight_kg) if chicken.measured_weight_kg is not None else None,
             "measured_height_cm": float(chicken.measured_height_cm) if chicken.measured_height_cm is not None else None,
             "measured_oil_ml": float(chicken.measured_oil_ml) if chicken.measured_oil_ml is not None else None,
+            "measured_fat_weight_g": float(chicken.measured_fat_weight_g) if chicken.measured_fat_weight_g is not None else None,
+            "measured_oil_weight_g": float(chicken.measured_oil_weight_g) if chicken.measured_oil_weight_g is not None else None,
+            "oil_yield_percent": AIPredictionService._oil_yield(chicken),
             **effective,
             **readiness,
         }
@@ -101,6 +219,11 @@ class AIPredictionService:
         AIPredictionService.require_owned_session(db, chicken.scan_session_id, user_id)
         for field, value in measurements.model_dump(exclude_unset=True).items():
             setattr(chicken, field, value)
+        try:  # fat and oil may arrive in separate requests; re-check the pair together
+            measured_yield_or_none(chicken.measured_oil_weight_g, chicken.measured_fat_weight_g)
+        except OilMeasurementError as error:
+            db.rollback()
+            raise HTTPException(422, str(error))
         db.commit()
         db.refresh(chicken)
 
@@ -158,7 +281,11 @@ class AIPredictionService:
         """
         if disease_name == "HEALTHY":
             return True
-        if disease_name in ("UNKNOWN", AIPredictionService.CANNOT_ASSESS):
+        # Rule-based screening labels carry no confidence: they are decided by the
+        # verification layer, so they do not go through the confidence threshold.
+        if disease_name in ("FURTHER_EXAMINATION", "URGENT_VET_ASSESSMENT"):
+            return False
+        if disease_name in ("POSSIBLE_ABNORMALITY", "INSUFFICIENT_EVIDENCE", "UNKNOWN", AIPredictionService.CANNOT_ASSESS):
             return None
         if confidence_score is None:
             return None
@@ -178,6 +305,15 @@ class AIPredictionService:
             return AIPredictionService.CANNOT_ASSESS
         if disease_name == "UNKNOWN":
             return "No clear signs detected"
+        screening_labels = {
+            "HEALTHY": "No visible abnormalities in assessed regions",
+            "POSSIBLE_ABNORMALITY": "Possible visible abnormalities",
+            "FURTHER_EXAMINATION": "Further examination recommended",
+            "URGENT_VET_ASSESSMENT": "Urgent veterinary assessment recommended",
+            "INSUFFICIENT_EVIDENCE": "Insufficient visual evidence",
+        }
+        if disease_name in screening_labels:
+            return screening_labels[disease_name]
         status = AIPredictionService._is_healthy(disease_name, confidence_score)
         if status is None:
             return "No clear signs detected"
@@ -297,6 +433,7 @@ class AIPredictionService:
     ) -> dict:
         disease_name = classification["disease_name"]
         confidence_score = classification["confidence_score"]
+        screening = classification.get("screening")
         reasoning = classification.get("reasoning", "")
         model_used = classification.get("model_used", "unknown")
         unavailable = model_used == "n/a"
@@ -322,29 +459,41 @@ class AIPredictionService:
                 "estimated_oil_ml": 0.0,
             }
         else:
-            insights_final = insights or {
+            insights_final = dict(insights or {
                 "tips": "No condition observation was generated for this photo.",
                 "estimated_weight": 0.0,
                 "weight_confidence": 0.0,
                 "estimated_oil_ml": 0.0,
-            }
+            })
+            if screening is not None:
+                # Deterministic report text; no extra provider request.
+                insights_final["tips"] = summarize_screening(screening)
 
         healthy = AIPredictionService._is_healthy(disease_name, confidence_score)
         severity = "UNKNOWN" if cannot_assess else ("MEDIUM" if healthy is False else "NONE")
 
         estimated_weight = insights_final.get("estimated_weight") or None
-        estimated_oil = insights_final.get("estimated_oil_ml") or None
+        estimated_oil = None  # oil is computed by services.oil_estimator, never taken from a model
         measured_weight = detected_chicken.measured_weight_kg
         measured_oil = detected_chicken.measured_oil_ml
-        effective_weight = (
-            float(measured_weight) if measured_weight is not None
-            else (float(estimated_weight) if estimated_weight is not None else None)
+        weight_info = AIPredictionService._effective_values(
+            detected_chicken, type("P", (), {"estimated_weight": estimated_weight, "estimated_oil_ml": estimated_oil})()
         )
+        effective_weight = weight_info["effective_weight"]
+        weight_error = None
+        if weight_info["weight_method"] == "calibrated_regression":
+            from scan_cv.weight_model import load_model as _load_weight_model
+            weight_error = (((_load_weight_model() or {}).get("metrics") or {}).get("grouped_cv") or {}).get("mae_kg")
+        elif weight_info["weight_method"] == "user_measured":
+            weight_error = 0.0
+        oil_est = estimate_oil(effective_weight, weight_error)
+        estimated_oil = oil_est["estimated_oil_ml"]
         effective_oil = (
             float(measured_oil) if measured_oil is not None
             else (float(estimated_oil) if estimated_oil is not None else None)
         )
-        readiness = assess_market_readiness(effective_weight, healthy)
+        readiness = AIPredictionService._readiness(
+            effective_weight, healthy, screening["status"] if screening else None)
 
         processing_time_ms = int((time.time() - start_time) * 1000)
 
@@ -357,6 +506,11 @@ class AIPredictionService:
             disease_confidence=confidence_score,
             estimated_weight=estimated_weight,
             estimated_oil_ml=estimated_oil,
+            estimated_oil_g=oil_est["estimated_oil_g"],
+            oil_method=oil_est["method"] if oil_est["method"] != "unavailable" else None,
+            screening_status=screening["status"] if screening else None,
+            health_screening=json.dumps(screening) if screening else None,
+            knowledge_version=screening["knowledge_version"] if screening else None,
             weight_confidence=insights_final.get("weight_confidence") if estimated_weight else None,
             market_ready=readiness["market_ready"],
             care_tips=insights_final.get("tips"),
@@ -364,7 +518,7 @@ class AIPredictionService:
             recommendation=None,
             prevention_tips=None,
             severity=severity,
-            model_name="gemini_disease_classifier",
+            model_name="phke_health_screening" if screening else "gemini_disease_classifier",
             model_version=model_used,
             processing_time_ms=processing_time_ms
         )
@@ -395,12 +549,23 @@ class AIPredictionService:
             "estimated_oil_ml": float(estimated_oil) if estimated_oil is not None else None,
             "effective_weight": effective_weight,
             "effective_oil_ml": effective_oil,
-            "weight_source": "user" if measured_weight is not None else ("ai" if estimated_weight is not None else None),
+            "screening_status": screening["status"] if screening else None,
+            "screening_label": screening["status_label"] if screening else None,
+            "health_screening": screening,
+            "oil": oil_est,
+            "estimated_oil_g": oil_est["estimated_oil_g"],
+            "oil_method": oil_est["method"],
+            "weight_source": weight_info["weight_source"],
+            "weight_method": weight_info["weight_method"],
+            "weight_verified": weight_info["weight_verified"],
+            "weight_experimental": weight_info["weight_experimental"],
+            **AIPredictionService._validation_fields(detected_chicken),
             "oil_source": "user" if measured_oil is not None else ("ai" if estimated_oil is not None else None),
             "market_target_kg": readiness["market_target_kg"],
             "market_ready": readiness["market_ready"],
             "market_ready_label": readiness["market_ready_label"],
             "market_ready_note": readiness["market_ready_note"],
+                "market_status": readiness.get("market_status"),
             "care_tips": ai_prediction.care_tips,
             "breed": ai_prediction.breed,
             "recommendation": ai_prediction.recommendation,
@@ -413,7 +578,8 @@ class AIPredictionService:
         }
 
     @staticmethod
-    def predict(db: Session, scan_session_id: int, image_type: str, file: UploadFile = None):
+    def predict(db: Session, scan_session_id: int, image_type: str, file: UploadFile = None,
+                reported_symptoms: list[str] | None = None):
         start_time = time.time()
 
         photos = (
@@ -430,10 +596,16 @@ class AIPredictionService:
                 DetectedChicken.bounding_box_y.isnot(None),
                 DetectedChicken.bounding_box_width.isnot(None),
                 DetectedChicken.bounding_box_height.isnot(None),
+                # NULL = legacy/unvalidated record; otherwise only READY birds.
+                # Health screening only needs the chicken to be visible and framed;
+                # weight eligibility is decided separately (READY + calibration).
+                or_(DetectedChicken.validation_status.is_(None),
+                    DetectedChicken.validation_status.in_(AIPredictionService.HEALTH_ELIGIBLE)),
             )
             .order_by(DetectedChicken.tracking_id)
             .all()
         )
+        skipped = AIPredictionService._skipped_chickens(db, scan_session_id)
 
         if not detected_chickens:
             raise HTTPException(
@@ -448,7 +620,8 @@ class AIPredictionService:
             chicken["assessable"] for chicken in existing
         ):
             return {"chickens": existing, "total_chickens": len(existing),
-                    "total_weight": round(sum(c["effective_weight"] or 0 for c in existing), 2),
+                    "skipped_chickens": skipped,
+                    **AIPredictionService._aggregate(existing, skipped),
                     "total_oil_ml": round(sum(c["effective_oil_ml"] or 0 for c in existing), 2),
                     "market_ready_count": sum(bool(c["market_ready"]) for c in existing)}
 
@@ -522,38 +695,62 @@ class AIPredictionService:
             ]
             angles = [image_type] * len(detected_chickens)
 
-        # ONE call classifies ALL chickens' disease status — Gemini first,
-        # OpenRouter fallback if every free Gemini model is exhausted.
-        classifications, classification_exhausted = AIPredictionService._classify_diseases_with_fallback(
-            crops, len(detected_chickens)
-        )
+        # ONE vision request (per chunk of 4 crops) extracts structured per-region
+        # observations. Matching, verification, weight and oil are deterministic local
+        # code; the model supplies no diagnosis, probability, weight or oil value.
+        observations, obs_meta = observe_chickens(crops)
+        reported = AIPredictionService._clean_reported(reported_symptoms)
+        screenings = [screen_chicken(observation, reported) for observation in observations]
 
-        # ONE call estimates weight/oil/observation for every usable crop.
-        # Only a retake (CANNOT_ASSESS) or an unavailable provider is
-        # skipped. UNKNOWN means "no specific condition found", so the
-        # bird is still usable for a weight estimate.
-        assessable_indices = [
-            i for i, classification in enumerate(classifications)
-            if classification.get("disease_name") != AIPredictionService.CANNOT_ASSESS
-            and classification.get("model_used") != "n/a"
+        # Conditional review: only flagged/uncertain chickens reach Groq, and only disputed or
+        # market-relevant ones reach the verifier. Straightforward scans make zero extra requests.
+        # Provider failure never changes a screening: it stays as the local rules computed it.
+        review_items = [
+            ReviewItem(
+                index=i, raw=(obs.model_dump(mode="json") if hasattr(obs, "model_dump") else obs),
+                screening=screening, crop=crop,
+                weight_kg=AIPredictionService._effective_values(
+                    chicken, type("P", (), {"estimated_weight": None, "estimated_oil_ml": None})()
+                )["effective_weight"],
+                reported=reported,
+            )
+            for i, (obs, screening, crop, chicken) in enumerate(zip(observations, screenings, crops, detected_chickens))
         ]
-        insight_items = [
-            {
-                "disease": classifications[i]["disease_name"],
-                "confidence": classifications[i]["confidence_score"],
-                "image_bytes": crops[i],
-            }
-            for i in assessable_indices
-        ]
-        insights_assessable, insights_exhausted = (
-            AIPredictionService._get_insights_with_fallback(insight_items)
-            if insight_items else ([], False)
-        )
+        try:
+            screenings, review_usage = review_screenings(review_items, scan_id=scan_session_id)
+        except Exception as exc:  # noqa: BLE001 - the review layer must never break a scan
+            print(f"[AI REVIEW WARNING] review skipped: {type(exc).__name__}")
+            review_usage = {"requests": 0, "by_task": {}, "error": type(exc).__name__}
+        obs_meta = {**obs_meta, "review": review_usage}
+
+        classifications = []
+        for screening in screenings:
+            classifications.append({
+                "disease_name": legacy_disease_label(screening["status"]),
+                "confidence_score": None,  # never fabricated
+                "reasoning": " ".join(screening["reasons"]),
+                "framing": "OK",
+                "model_used": "n/a" if screening["provider_unavailable"] else "phke+gemini-observer",
+                "screening": screening,
+            })
+
+        # Legacy visual weight (a model guess) is OFF unless explicitly enabled.
         insights_list = [None] * len(classifications)
-        for idx, insights in zip(assessable_indices, insights_assessable):
-            insights_list[idx] = insights
+        insights_exhausted = False
+        if os.getenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "").lower() in ("1", "true", "yes"):
+            idx = [
+                i for i, (c, ch) in enumerate(zip(classifications, detected_chickens))
+                if c["disease_name"] != AIPredictionService.CANNOT_ASSESS and c["model_used"] != "n/a"
+                and ch.validation_status in (None, "READY")
+            ]
+            items = [{"disease": classifications[i]["disease_name"], "confidence": 0,
+                      "image_bytes": crops[i]} for i in idx]
+            if items:
+                got, insights_exhausted = AIPredictionService._get_insights_with_fallback(items)
+                for i, ins in zip(idx, got):
+                    insights_list[i] = ins
 
-        quota_exhausted = classification_exhausted or insights_exhausted
+        quota_exhausted = obs_meta["failed"] or insights_exhausted
 
         session = db.query(ScanSession).filter(ScanSession.id == scan_session_id).first()
 
@@ -570,6 +767,7 @@ class AIPredictionService:
             )
 
         total_weight = round(sum(c["effective_weight"] or 0 for c in chickens_result), 2)
+        aggregate = AIPredictionService._aggregate(chickens_result, skipped)
         total_oil_ml = round(sum(c["effective_oil_ml"] or 0 for c in chickens_result), 2)
         market_ready_count = sum(1 for c in chickens_result if c["market_ready"])
 
@@ -614,7 +812,10 @@ class AIPredictionService:
             "chickens": chickens_result,
             "quota_exhausted": quota_exhausted,
             "quota_message": AIPredictionService.QUOTA_EXHAUSTED_MESSAGE if quota_exhausted else None,
+            "token_usage": obs_meta,
             "total_chickens": len(chickens_result),
+            "skipped_chickens": skipped,
+            **aggregate,
             "total_weight": total_weight,
             "total_oil_ml": total_oil_ml,
             "market_ready_count": market_ready_count,
@@ -642,7 +843,8 @@ class AIPredictionService:
             confidence = float(prediction.disease_confidence) if prediction.disease_confidence is not None else None
             effective = AIPredictionService._effective_values(chicken, prediction)
             healthy = AIPredictionService._is_healthy(prediction.disease, confidence)
-            readiness = assess_market_readiness(effective["effective_weight"], healthy)
+            readiness = AIPredictionService._readiness(
+                effective["effective_weight"], healthy, prediction.screening_status)
             results.append({
                 "detected_chicken_id": chicken.id,
                 "measured_weight_kg": float(chicken.measured_weight_kg) if chicken.measured_weight_kg is not None else None,
@@ -664,10 +866,13 @@ class AIPredictionService:
                 "estimated_weight": float(prediction.estimated_weight) if prediction.estimated_weight is not None else None,
                 "estimated_oil_ml": float(prediction.estimated_oil_ml) if prediction.estimated_oil_ml is not None else None,
                 **effective,
+                **AIPredictionService._screening_fields(prediction),
+                **AIPredictionService._validation_fields(chicken),
                 "market_target_kg": readiness["market_target_kg"],
                 "market_ready": readiness["market_ready"],
                 "market_ready_label": readiness["market_ready_label"],
                 "market_ready_note": readiness["market_ready_note"],
+                "market_status": readiness.get("market_status"),
                 "care_tips": prediction.care_tips,
                 "breed": prediction.breed,
                 "recommendation": prediction.recommendation,

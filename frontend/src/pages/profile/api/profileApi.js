@@ -1,4 +1,4 @@
-import { apiRequest } from '../../../api/apiClient';
+import { apiRequest, setAuthToken } from '../../../api/apiClient';
 
 export const ProfileAPI = {
   getCurrentUser: () => apiRequest('/api/auth/me'),
@@ -19,8 +19,19 @@ export const ProfileAPI = {
     });
   },
 
-  logout: () =>
-    apiRequest('/api/auth/logout', {
+  changePassword: (userId, payload) =>
+    apiRequest(`/api/users/${userId}/password`, {
       method: 'POST',
+      body: JSON.stringify(payload),
     }),
+
+  logout: async () => {
+    try {
+      return await apiRequest('/api/auth/logout', {
+        method: 'POST',
+      });
+    } finally {
+      setAuthToken(null);
+    }
+  },
 };

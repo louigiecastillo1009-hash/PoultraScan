@@ -2,7 +2,7 @@ import { useState } from "react";
 import { resendVerification } from "../api/auth";
 import AuthAlert from "./AuthAlert";
 
-// Small inline "Resend verification email" action used on Login, Register
+// Small inline "Resend Verification Email" action used on Login, Register
 // success and the Verify Email page.
 export default function ResendVerification({ email, className = "" }) {
   const [state, setState] = useState("idle"); // idle | sending | sent | error
@@ -16,7 +16,7 @@ export default function ResendVerification({ email, className = "" }) {
       setMessage(res?.message || "If your account isn't verified yet, we've sent a new link.");
       setState("sent");
     } catch (err) {
-      setMessage(err.message || "Couldn't resend right now. Please try again shortly.");
+      setMessage(err.message || "Couldn't resend. Try again shortly.");
       setState("error");
     }
   };
@@ -32,7 +32,7 @@ export default function ResendVerification({ email, className = "" }) {
           disabled={!email || state === "sending"}
           className="text-[12.5px] font-semibold text-[#564F1E] underline underline-offset-4 transition-colors hover:text-[#101107] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {state === "sending" ? "Sending..." : "Resend verification email"}
+          {state === "sending" ? "Sending..." : "Resend Verification Email"}
         </button>
       )}
     </div>

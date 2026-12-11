@@ -1,0 +1,47 @@
+{
+  "rules_status": "pending_review",
+  "note": "Thresholds below are screening design decisions grounded in the cited notifiable/high-mortality statements. They require review by a qualified poultry veterinarian before clinical reliance.",
+  "key_regions": [
+    "head",
+    "eyes",
+    "comb",
+    "wattles",
+    "beak",
+    "nostrils",
+    "feathers",
+    "wings",
+    "skin",
+    "legs",
+    "feet",
+    "posture"
+  ],
+  "min_regions_assessed_for_no_abnormality": 4,
+  "fuzzy_match_threshold": 90,
+  "urgent_visible_any": [
+    "COMB_WATTLE_DISCOLORATION_BLUE_PURPLE",
+    "COMB_WATTLE_NECROSIS_OR_DARK_SCABS",
+    "TORTICOLLIS"
+  ],
+  "urgent_visible_combinations": [
+    [
+      "FACE_OR_HEAD_SWELLING",
+      "COMB_WATTLE_SWELLING"
+    ],
+    [
+      "LEG_FOOT_REDDISH_DISCOLORATION_OR_SWELLING",
+      "FACE_OR_HEAD_SWELLING"
+    ]
+  ],
+  "urgent_reported_any": [
+    "SUDDEN_DEATHS",
+    "HIGH_MORTALITY"
+  ],
+  "urgent_rule_references": [
+    "merck_ai",
+    "woah_ai",
+    "merck_nd",
+    "woah_nd"
+  ],
+  "association_min_specific_or_count": 2,
+  "disclaimer": "This is a visual screening aid, not a diagnosis. It cannot replace a veterinary examination or laboratory testing."
+}

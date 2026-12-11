@@ -1,7 +1,7 @@
 from fastapi import HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from schemas.user_schema import RegisterUserSchema, UpdateUserSchema
+from schemas.user_schema import ChangePasswordSchema, RegisterUserSchema, UpdateUserSchema
 from services.user_service import UserService
 
 
@@ -25,6 +25,11 @@ class UserController:
     @staticmethod
     def update(user_id: int, data: UpdateUserSchema, db: Session):
         return UserService.update(db, user_id, data)
+
+    @staticmethod
+    def change_password(user_id: int, data: ChangePasswordSchema, db: Session):
+        UserService.change_password(db, user_id, data.current_password, data.new_password)
+        return {"message": "Password updated"}
 
     @staticmethod
     def upload_avatar(user_id: int, file: UploadFile, db: Session):

@@ -25,12 +25,37 @@ function formatErrorDetail(detail, fallback) {
   }
 }
 
+// iOS (Safari and every iOS browser) blocks cross-site cookies, so the login
+// token is also kept here and sent as a Bearer header. Desktop still uses the cookie.
+const TOKEN_KEY = "ps_access_token";
+let memoryToken = null;
+
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || memoryToken;
+  } catch {
+    return memoryToken;
+  }
+}
+
+export function setAuthToken(token) {
+  memoryToken = token || null;
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // storage unavailable (private mode) — token stays in memory for this session
+  }
+}
+
 export async function apiRequest(path, options = {}) {
   const isFormData = options.body instanceof FormData;
 
+  const token = getAuthToken();
   const res = await fetch(`${BASE_URL}${path}`, {
     credentials: "include", // Send httpOnly cookies
     headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       // Only force JSON content-type when the body isn't FormData.
       // For FormData, the browser must set its own Content-Type
       // (including the multipart boundary) or the server can't parse it.

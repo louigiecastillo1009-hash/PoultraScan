@@ -1,0 +1,65 @@
+"""Backend-authoritative scan validation. The client's own checks are advisory;
+this service is the one that gates analysis and persistence."""
+from __future__ import annotations
+
+import io
+import logging
+
+from fastapi import HTTPException, status
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from scan_cv.detector import DetectorUnavailable
+from scan_cv.pipeline import SINGLE, MULTIPLE, analyze
+
+logger = logging.getLogger(__name__)
+
+VALID_MODES = (SINGLE, MULTIPLE)
+MAX_BYTES = 10 * 1024 * 1024
+MAX_SIDE = 1920  # enough for detection + marker; bounds CPU cost
+
+
+def normalise_mode(mode: str | None) -> str:
+    mode = (mode or MULTIPLE).lower()
+    if mode not in VALID_MODES:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown scan mode.")
+    return mode
+
+
+def prepare_image(contents: bytes) -> bytes:
+    """Validate, apply EXIF rotation and bound the size. Returns JPEG bytes."""
+    if not contents:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Uploaded image file is empty.")
+    if len(contents) > MAX_BYTES:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Image is too large (10 MB max).")
+    try:
+        image = ImageOps.exif_transpose(Image.open(io.BytesIO(contents))).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unsupported or corrupted image file.")
+    if max(image.size) > MAX_SIDE:
+        image.thumbnail((MAX_SIDE, MAX_SIDE))
+    out = io.BytesIO()
+    image.save(out, format="JPEG", quality=92)
+    return out.getvalue()
+
+
+def validate_image(contents: bytes, mode: str | None) -> dict:
+    mode = normalise_mode(mode)
+    jpeg = prepare_image(contents)
+    try:
+        return analyze(jpeg, mode)
+    except DetectorUnavailable:
+        logger.exception("Chicken detector unavailable")
+        # Never silently bypass validation when a dependency fails.
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Chicken validation is temporarily unavailable. Please try again shortly.",
+        )
+    except ValueError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unsupported or corrupted image file.")
+
+
+def rejection_message(result: dict) -> str | None:
+    """None when accepted; otherwise a user-facing reason."""
+    if result["accepted"]:
+        return None
+    return result["guidance"]["message"]

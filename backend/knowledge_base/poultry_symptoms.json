@@ -1,0 +1,401 @@
+{
+  "symptoms": [
+    {
+      "id": "EYE_DISCHARGE",
+      "label": "Discharge from the eye",
+      "regions": [
+        "eyes"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "wet/watery or crusted discharge at the eye"
+    },
+    {
+      "id": "EYE_SWOLLEN_OR_CLOSED",
+      "label": "Swollen or closed eye",
+      "regions": [
+        "eyes"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "eyelids swollen or eye swollen shut"
+    },
+    {
+      "id": "EYE_CLOUDY_OR_CRUSTED",
+      "label": "Cloudy eye or cheesy material in eye",
+      "regions": [
+        "eyes"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "opaque cornea or cheesy/crusty material in the eye"
+    },
+    {
+      "id": "CONJUNCTIVITIS",
+      "label": "Red inflamed eye lining",
+      "regions": [
+        "eyes"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "visibly red or inflamed tissue around the eye"
+    },
+    {
+      "id": "FACE_OR_HEAD_SWELLING",
+      "label": "Swelling of the face or head",
+      "regions": [
+        "head"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "swollen face, sinus area or head"
+    },
+    {
+      "id": "NASAL_DISCHARGE",
+      "label": "Nasal discharge",
+      "regions": [
+        "nostrils"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "fluid or crust at the nostrils"
+    },
+    {
+      "id": "MOUTH_DISCHARGE",
+      "label": "Discharge from the mouth/beak",
+      "regions": [
+        "beak"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "mucus or fluid at the mouth"
+    },
+    {
+      "id": "OPEN_MOUTH_BREATHING",
+      "label": "Open-mouth breathing or gasping",
+      "regions": [
+        "beak"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "beak held open while breathing or visibly gasping"
+    },
+    {
+      "id": "COMB_WATTLE_DISCOLORATION_BLUE_PURPLE",
+      "label": "Blue or purple comb/wattles",
+      "regions": [
+        "comb",
+        "wattles"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "comb or wattles blue, purple or dusky"
+    },
+    {
+      "id": "COMB_WATTLE_NECROSIS_OR_DARK_SCABS",
+      "label": "Dark dead-looking areas on comb/wattles",
+      "regions": [
+        "comb",
+        "wattles"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "black/dark dead tissue or hemorrhagic areas on comb or wattles"
+    },
+    {
+      "id": "COMB_WATTLE_SWELLING",
+      "label": "Swollen comb or wattles",
+      "regions": [
+        "comb",
+        "wattles"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "comb or wattles visibly swollen"
+    },
+    {
+      "id": "COMB_WATTLE_PALE",
+      "label": "Pale comb or wattles",
+      "regions": [
+        "comb",
+        "wattles"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "unusually pale comb or wattles (colour varies with breed, age and light)"
+    },
+    {
+      "id": "NODULAR_OR_SCABBY_LESIONS",
+      "label": "Nodules or scabs on bare skin",
+      "regions": [
+        "skin",
+        "comb",
+        "wattles",
+        "eyes",
+        "feet",
+        "legs"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "raised wart-like nodules or thick dark scabs on unfeathered skin, eyelids, comb, wattles, legs or feet"
+    },
+    {
+      "id": "SKIN_CRUSTING_OR_SCABBING",
+      "label": "Crusty or scabbed skin",
+      "regions": [
+        "skin"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "thick crusty or scabbed skin, e.g. around the vent"
+    },
+    {
+      "id": "VISIBLE_PARASITES",
+      "label": "Visible mites or lice",
+      "regions": [
+        "skin",
+        "feathers"
+      ],
+      "specificity": "specific",
+      "visual": true,
+      "description": "mites, lice or lice eggs directly visible on skin or feathers"
+    },
+    {
+      "id": "SKIN_WOUNDS_OR_BLEEDING",
+      "label": "Wounds, torn skin or bleeding",
+      "regions": [
+        "skin",
+        "comb",
+        "wattles",
+        "feet"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "open wounds, torn flesh or blood on skin"
+    },
+    {
+      "id": "SKIN_DERMATITIS_OR_SCALING",
+      "label": "Dermatitis or scaling skin",
+      "regions": [
+        "skin",
+        "feet"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "inflamed, scaly or flaking skin on head or feet"
+    },
+    {
+      "id": "FEATHERS_RUFFLED",
+      "label": "Ruffled feathers",
+      "regions": [
+        "feathers"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "feathers fluffed or ruffled (also normal when resting or cold)"
+    },
+    {
+      "id": "FEATHER_LOSS_OR_DAMAGE",
+      "label": "Feather loss or damage",
+      "regions": [
+        "feathers"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "bald patches, broken or missing feathers, poor feathering"
+    },
+    {
+      "id": "SOILED_VENT_FEATHERS",
+      "label": "Soiled feathers around the vent",
+      "regions": [
+        "feathers"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "dirty or soiled feathers at the vent"
+    },
+    {
+      "id": "WING_DROOP_OR_PARALYSIS",
+      "label": "Drooping or paralysed wing",
+      "regions": [
+        "wings"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "one or both wings hanging down or held abnormally"
+    },
+    {
+      "id": "LEG_PARALYSIS_OR_SPLAYED",
+      "label": "Leg paralysis or splayed legs",
+      "regions": [
+        "legs"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "one leg stretched forward and one back, or legs unable to support the bird"
+    },
+    {
+      "id": "LEG_SCALES_RAISED_OR_THICKENED",
+      "label": "Raised, thickened or crusted leg scales",
+      "regions": [
+        "legs",
+        "feet"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "leg scales raised, thickened or encrusted"
+    },
+    {
+      "id": "LEG_FOOT_REDDISH_DISCOLORATION_OR_SWELLING",
+      "label": "Red discolouration or swelling of legs/feet",
+      "regions": [
+        "legs",
+        "feet"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "shanks or feet red, dusky or swollen"
+    },
+    {
+      "id": "FOOTPAD_SWELLING_OR_LAMENESS",
+      "label": "Swollen footpad or limping",
+      "regions": [
+        "feet",
+        "legs"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "swollen footpad or visible limping"
+    },
+    {
+      "id": "CURLED_TOES",
+      "label": "Curled toes",
+      "regions": [
+        "feet"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "toes curled inward"
+    },
+    {
+      "id": "LEG_BOWING_OR_DEFORMITY",
+      "label": "Bowed or deformed legs",
+      "regions": [
+        "legs"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "legs bowed or visibly deformed"
+    },
+    {
+      "id": "WALKING_ON_HOCKS",
+      "label": "Squatting or walking on hocks",
+      "regions": [
+        "legs",
+        "posture"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "sitting back on the hocks or walking on them"
+    },
+    {
+      "id": "TORTICOLLIS",
+      "label": "Twisted neck / head tilt",
+      "regions": [
+        "head",
+        "posture"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "neck twisted or head tilted abnormally"
+    },
+    {
+      "id": "STAR_GAZING_POSTURE",
+      "label": "Star-gazing posture",
+      "regions": [
+        "posture",
+        "head"
+      ],
+      "specificity": "suggestive",
+      "visual": true,
+      "description": "head thrown back, looking upward"
+    },
+    {
+      "id": "HUNCHED_LISTLESS_POSTURE",
+      "label": "Hunched or listless posture",
+      "regions": [
+        "posture"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "hunched, drooping or huddled and inactive (also normal when resting)"
+    },
+    {
+      "id": "PROSTRATE_UNABLE_TO_STAND",
+      "label": "Lying down and unable to stand",
+      "regions": [
+        "posture"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "found on its side or unable to stand"
+    },
+    {
+      "id": "EMACIATION",
+      "label": "Emaciated body",
+      "regions": [
+        "posture"
+      ],
+      "specificity": "nonspecific",
+      "visual": true,
+      "description": "very thin, prominent keel bone"
+    }
+  ],
+  "farmer_reportable": [
+    {
+      "id": "SUDDEN_DEATHS",
+      "label": "Sudden deaths in the flock",
+      "visual": false
+    },
+    {
+      "id": "HIGH_MORTALITY",
+      "label": "Several birds dying within days",
+      "visual": false
+    },
+    {
+      "id": "RESPIRATORY_SOUNDS",
+      "label": "Rales, whistling, coughing or sneezing heard",
+      "visual": false
+    },
+    {
+      "id": "REDUCED_EGG_PRODUCTION",
+      "label": "Egg production dropped",
+      "visual": false
+    },
+    {
+      "id": "ABNORMAL_EGGS",
+      "label": "Misshapen, soft-shelled or discoloured eggs",
+      "visual": false
+    },
+    {
+      "id": "DIARRHEA",
+      "label": "Diarrhea or abnormal droppings",
+      "visual": false
+    },
+    {
+      "id": "REDUCED_FEED_WATER_INTAKE",
+      "label": "Eating or drinking less",
+      "visual": false
+    },
+    {
+      "id": "POOR_GROWTH",
+      "label": "Slow growth",
+      "visual": false
+    },
+    {
+      "id": "RAPID_SPREAD",
+      "label": "Signs spreading quickly through the flock",
+      "visual": false
+    }
+  ]
+}

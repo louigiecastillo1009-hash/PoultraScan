@@ -8,8 +8,9 @@ from schemas.ai_prediction_schema import BatchPredictionResponseSchema, ChickenP
 class AIPredictionController:
 
     @staticmethod
-    def predict(scan_session_id: int, image_type: str, file: UploadFile, db: Session):
-        result = AIPredictionService.predict(db, scan_session_id, image_type, file)
+    def predict(scan_session_id: int, image_type: str, file: UploadFile, db: Session,
+                reported_symptoms=None):
+        result = AIPredictionService.predict(db, scan_session_id, image_type, file, reported_symptoms)
         return BatchPredictionResponseSchema.model_validate(result)
 
     @staticmethod

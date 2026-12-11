@@ -74,7 +74,7 @@ export function useQuickScan(farmId) {
       setStatus('done');
       return quickSummary;
     } catch (err) {
-      setError(err.message || 'Scan failed. Please try again.');
+      setError(err.message || 'Scan failed. Try again.');
       setStatus('error');
     } finally {
       submitting.current = false;

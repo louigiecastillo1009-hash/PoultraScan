@@ -32,17 +32,17 @@ export default function ForgotPassword() {
       await forgotPassword(email);
       setIsSuccess(true);
       if (resend) {
-        setResendMessage("A fresh code is on its way.");
+        setResendMessage("New code sent.");
       }
     } catch (err) {
       if (err.status === 404) {
         if (isSuccess) {
-          setError("That account is no longer available. Please try again.");
+          setError("Account unavailable. Try again.");
         } else {
           setNotFoundEmail(email);
         }
       } else {
-        setError(err.message || "Something went wrong. Please try again.");
+        setError(err.message || "Something went wrong. Try again.");
       }
     } finally {
       setLoading(false);
@@ -57,8 +57,8 @@ export default function ForgotPassword() {
   return (
     <AuthLayout>
       <AuthCard
-        eyebrow={isSuccess ? "Check your inbox" : "Password recovery"}
-        title={isSuccess ? "Reset code sent" : "Reset your password"}
+        eyebrow={isSuccess ? "Check Your Inbox" : "Recovery"}
+        title={isSuccess ? "Code Sent" : "Reset Password"}
         subtitle={
           isSuccess ? (
             <>
@@ -69,7 +69,7 @@ export default function ForgotPassword() {
               .
             </>
           ) : (
-            "Enter the email linked to your account and we'll send you a 6-character reset code."
+            "Enter your email to get a 6-character reset code."
           )
         }
       >
@@ -78,14 +78,13 @@ export default function ForgotPassword() {
             <AuthStatusIcon icon={FiMail} />
 
             <p className="mt-5 max-w-[19rem] text-[13.5px] leading-6 text-[#555743]">
-              Enter the code on the next screen to choose a new password. The
-              code expires shortly, so use it soon.
+              Enter the code on the next screen. It expires soon.
             </p>
 
             <div className="mt-6 w-full">
               <AuthSubmitButton
                 type="button"
-                label="Enter reset code"
+                label="Enter Code"
                 onClick={() =>
                   navigate("/verify-reset-code", { state: { email } })
                 }
@@ -100,7 +99,7 @@ export default function ForgotPassword() {
                 disabled={loading}
                 className="font-semibold text-[#564F1E] underline-offset-4 transition-colors hover:text-[#101107] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {loading ? "Sending..." : "Resend code"}
+                {loading ? "Sending..." : "Resend Code"}
               </button>
             </div>
 
@@ -137,7 +136,7 @@ export default function ForgotPassword() {
             <AuthField
               id="forgot-email"
               name="email"
-              label="Email address"
+              label="Email"
               icon={FiMail}
               type="email"
               autoComplete="email"
@@ -146,7 +145,7 @@ export default function ForgotPassword() {
             />
 
             <AuthSubmitButton
-              label="Send reset code"
+              label="Send Code"
               loadingLabel="Sending..."
               loading={loading}
             />
@@ -159,7 +158,7 @@ export default function ForgotPassword() {
             to="/login"
             className="font-semibold text-[#564F1E] underline-offset-4 transition-colors hover:text-[#101107] hover:underline"
           >
-            Back to sign in
+            Back to Sign In
           </Link>
         </p>
       </AuthCard>

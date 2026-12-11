@@ -57,7 +57,7 @@ export default function FarmCard({ farm, isActive, onSelectActive, onOpenDetails
             <div className="mt-1.5 flex items-start gap-1.5 text-[11.5px] leading-snug text-muted sm:text-[12.5px]">
               <MdLocationOn className="mt-px shrink-0 text-[14px]" aria-hidden="true" />
               <span className="line-clamp-2 min-w-0">
-                {farm.location || 'No location specified'}
+                {farm.location || 'No location'}
               </span>
             </div>
           </div>

@@ -30,9 +30,8 @@ export default function AlertFeed({ recentEvents = [] }) {
     <Surface padding="none" className="flex flex-col overflow-hidden lg:col-span-4">
       <div className="border-b border-ink/10 px-5 py-4 sm:px-6">
         <h2 className="font-display text-[1.25rem] font-medium tracking-[-0.02em] text-ink">
-          Alert feed
+          Alerts
         </h2>
-        <p className="mt-0.5 text-[10.5px] text-muted">Anomalies and completed checks</p>
       </div>
 
       {recentEvents.length === 0 ? (
@@ -40,7 +39,7 @@ export default function AlertFeed({ recentEvents = [] }) {
           <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-cream-deep text-muted">
             <MdOutlineNotificationsNone className="text-xl" aria-hidden="true" />
           </span>
-          <p className="text-[12px] text-muted">No recent activity.</p>
+          <p className="text-[12px] text-muted">No Alerts</p>
         </div>
       ) : (
         <ul className="max-h-[320px] divide-y divide-ink/8 overflow-y-auto">

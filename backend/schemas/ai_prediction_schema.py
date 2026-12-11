@@ -1,6 +1,6 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from datetime import datetime
-from typing import Optional, List
+from typing import Any, Optional, List
 from enum import Enum
 
 
@@ -24,7 +24,8 @@ class ChickenPredictionSchema(BaseModel):
     image_url: str
     ai_prediction_id: int
     disease: str
-    confidence: float
+    # Detector/vision confidences are no longer fabricated; None for screening results.
+    confidence: Optional[float] = None
     healthy: Optional[bool]
     # False when the photo framing (camera too close/too far) makes an
     # honest size/health assessment impossible — the card then shows the
@@ -46,6 +47,28 @@ class ChickenPredictionSchema(BaseModel):
     effective_oil_ml: Optional[float] = None
     weight_source: Optional[str] = None
     oil_source: Optional[str] = None
+    # Provenance of the weight value (user_measured > calibrated_regression > legacy_visual).
+    weight_method: Optional[str] = None
+    weight_verified: bool = False
+    weight_experimental: bool = False
+    # Per-detection validation (CV pipeline); None for legacy scans.
+    validation_status: Optional[str] = None
+    validation_message: Optional[str] = None
+    weight_eligibility: Optional[str] = None
+    scan_mode: Optional[str] = None
+    scale_px_per_cm: Optional[float] = None
+    body_length_cm: Optional[float] = None
+    body_width_cm: Optional[float] = None
+    weight_model_version: Optional[str] = None
+    # Rule-based health screening + oil provenance.
+    screening_status: Optional[str] = None
+    screening_label: Optional[str] = None
+    health_screening: Optional[dict[str, Any]] = None
+    knowledge_version: Optional[str] = None
+    oil: Optional[dict[str, Any]] = None
+    estimated_oil_g: Optional[float] = None
+    oil_method: Optional[str] = None
+    market_status: Optional[str] = None
     market_target_kg: Optional[float] = None
     market_ready_label: Optional[str] = None
     market_ready_note: Optional[str] = None
@@ -74,6 +97,16 @@ class BatchPredictionResponseSchema(BaseModel):
     # analyzed and the frontend should show the "try again later" modal.
     quota_exhausted: bool = False
     quota_message: Optional[str] = None
+    # Detected vs analyzed: aggregates cover analyzed chickens only.
+    total_detected: Optional[int] = None
+    analyzed_count: Optional[int] = None
+    needs_rescan_count: Optional[int] = None
+    weighed_count: Optional[int] = None
+    average_weight: Optional[float] = None
+    aggregate_scope: Optional[str] = None
+    skipped_chickens: List[dict[str, Any]] = []
+    screening_counts: dict[str, int] = {}
+    token_usage: Optional[dict[str, Any]] = None
 
 
 class MeasurementSchema(BaseModel):
@@ -81,9 +114,20 @@ class MeasurementSchema(BaseModel):
     measured_weight_kg: Optional[float] = Field(default=None, ge=0.001, le=99999, allow_inf_nan=False)
     measured_height_cm: Optional[float] = Field(default=None, ge=0.01, le=99999, allow_inf_nan=False)
     measured_oil_ml: Optional[float] = Field(default=None, ge=0.001, le=999999, allow_inf_nan=False)
+    # Experimental oil measurements (grams). Yield % is computed, never submitted.
+    measured_fat_weight_g: Optional[float] = Field(default=None, gt=0, le=99999, allow_inf_nan=False)
+    measured_oil_weight_g: Optional[float] = Field(default=None, ge=0, le=99999, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _oil_not_above_fat(self):
+        fat, oil = self.measured_fat_weight_g, self.measured_oil_weight_g
+        if fat is not None and oil is not None and oil > fat:
+            raise ValueError("Extracted oil weight cannot exceed the initial fat weight")
+        return self
 
 
 class MeasurementResponseSchema(MeasurementSchema):
+    oil_yield_percent: Optional[float] = None
     detected_chicken_id: int
     effective_weight: Optional[float] = None
     effective_oil_ml: Optional[float] = None

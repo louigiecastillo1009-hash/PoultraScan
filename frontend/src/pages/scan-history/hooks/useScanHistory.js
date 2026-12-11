@@ -21,7 +21,7 @@ export function useScanHistory() {
       setScans(data);
       setHasMore(data.length === PAGE_SIZE);
     } catch (err) {
-      setError(err.message || 'Failed to load scan history.');
+      setError(err.message || 'Couldn’t load history.');
     } finally {
       setLoading(false);
     }
@@ -51,7 +51,7 @@ export function useScanHistory() {
       await deleteScanSummary(summaryId);
     } catch (err) {
       setScans(prevScans);
-      setError(err.message || 'Failed to delete scan.');
+      setError(err.message || 'Couldn’t delete scan.');
     }
   };
 
