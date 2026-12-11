@@ -43,7 +43,9 @@ def test_movement_signs_from_a_sitting_bird_are_never_treated_as_illness(symptom
     for posture, extra in (("sitting", {}), ("resting", {}), ("unknown", {"on_scale": True})):
         out = screen_chicken(scene_obs([(region, symptom, "OBSERVED")], posture=posture, **extra))
         assert out["status"] != "URGENT_VET_ASSESSMENT"
-        assert out["status"] == "INSUFFICIENT_VISUAL_EVIDENCE"            # uncertain, not abnormal
+        # Not judged (a photo cannot show movement) and not illness; the other visible regions still count.
+        assert out["status"] == "NO_VISIBLE_ABNORMALITIES"
+        assert out["uncertain_observations"][0]["blocking"] is False
         assert out["possible_conditions"] == []
         assert any("video" in m for m in out["missing_information"])
 
@@ -102,6 +104,7 @@ def test_garbage_scene_values_are_normalised_not_trusted():
 # ---- scale reading -----------------------------------------------------------------------
 
 def read(**kw):
+    kw.setdefault("display_type", "digital")
     return interpret_scale_reading(ScaleReading(**kw))
 
 
@@ -170,7 +173,7 @@ def test_scale_value_is_not_used_for_weight_or_readiness_until_the_user_confirms
     from schemas.ai_prediction_schema import MeasurementSchema
     db, _ = env
     raw = scene_obs(posture="sitting", on_scale=True, scale_visible=True, hidden=LEG_HIDDEN)
-    raw["scale_reading"] = {"visible": True, "legible": True, "value": 2.6, "unit": "kg"}
+    raw["scale_reading"] = {"visible": True, "display_type": "digital", "legible": True, "value": 2.6, "unit": "kg"}
     from schemas.analysis_schema import ChickenObservation
     monkeypatch.setattr("services.ai_prediction_service.observe_chickens",
                         lambda crops: ([ChickenObservation.model_validate(raw) for _ in crops],
@@ -191,3 +194,16 @@ def test_scale_value_is_not_used_for_weight_or_readiness_until_the_user_confirms
     saved = AIPredictionService.save_measurements(
         db, chicken["detected_chicken_id"], 1, MeasurementSchema(measured_weight_kg=2.6))
     assert saved["weight_source"] == "user" and saved["effective_weight"] == 2.6 and saved["weight_verified"]
+
+
+# ---- analog / unknown dials are never read -------------------------------------------------
+
+def test_an_analog_dial_is_never_turned_into_a_number_even_if_the_model_returns_one():
+    out = read(visible=True, display_type="analog", legible=True, value=1.0, unit="kg")
+    assert out["status"] == "ANALOG_DETECTED" and "suggested_weight_kg" not in out
+    assert out["note"] == "An analog weighing scale was detected. Please enter its reading."
+
+
+def test_a_reading_without_a_declared_digital_display_is_not_suggested():
+    out = read(visible=True, display_type="unknown", legible=True, value=1.0, unit="kg")
+    assert out["status"] == "NOT_LEGIBLE" and "suggested_weight_kg" not in out

@@ -68,4 +68,5 @@ def runtime(_: int = Depends(get_current_user_id)):
     """Process memory vs the container limit and whether the detector is loaded (no secrets)."""
     from scan_cv import detector
     from utils.runtime_info import snapshot
-    return {**snapshot(), "detector_loaded": detector._session is not None}
+    from services.measurement_status import model_diagnostics
+    return {**snapshot(), "detector_loaded": detector._session is not None, "models": model_diagnostics()}

@@ -23,7 +23,11 @@ def interpret_scale_reading(reading: ScaleReading | None) -> dict:
     base = {"requires_confirmation": True, "source": "ai_scale_reading", "applied": False}
     if reading is None or not reading.visible:
         return {**base, "status": "NOT_PRESENT", "requires_confirmation": False}
-    if not reading.legible or reading.value is None or reading.unit is None:
+    if reading.display_type == "analog":
+        # A vision model cannot reliably read a needle position; a guess must never look like a measurement.
+        return {**base, "status": "ANALOG_DETECTED",
+                "note": "An analog weighing scale was detected. Please enter its reading."}
+    if reading.display_type != "digital" or not reading.legible or reading.value is None or reading.unit is None:
         return {**base, "status": "NOT_LEGIBLE",
                 "note": "A scale is visible but its display could not be read reliably. Enter the weight yourself."}
     kg = round(reading.value * _TO_KG[reading.unit], 3)

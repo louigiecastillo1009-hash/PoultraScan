@@ -28,6 +28,19 @@ from routes.journal_entry_route import router as journal_entry_router
 from routes.feedback_route import router as feedback_router
 from fastapi.middleware.cors import CORSMiddleware
 
+def _log_model_status():
+    """Make a missing weight/oil model visible in the deploy log immediately."""
+    try:
+        from services.measurement_status import model_diagnostics
+        info = model_diagnostics()
+        weight = "ready" if info["weight_model"]["configured"] else "NOT CONFIGURED (WEIGHT_MODEL_NOT_CONFIGURED)"
+        oil = "ready" if info["oil_model"]["configured"] else "not configured (assumption-based estimate only)"
+        detector = "present" if info["detector_file_present"] else "MISSING"
+        print(f"[MODELS] weight_model={weight} oil_model={oil} detector_file={detector}")
+    except Exception as exc:  # noqa: BLE001 - diagnostics must never stop the API
+        print(f"[MODELS] status unavailable: {type(exc).__name__}")
+
+
 def _maybe_warm_detector():
     """Opt-in (SCAN_PRELOAD_MODEL=true): load YOLO in a background thread after startup.
 
@@ -54,6 +67,7 @@ async def lifespan(app: FastAPI):
     # so newly added models always have their tables in the database.
     ensure_migrated()
     _maybe_warm_detector()
+    _log_model_status()
     yield
 
 

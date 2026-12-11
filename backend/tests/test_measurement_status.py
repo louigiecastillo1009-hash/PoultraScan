@@ -93,7 +93,7 @@ def test_sitting_bird_on_a_scale_without_a_marker_gets_reasons_and_a_confirmable
     monkeypatch.setattr(ms, "load_model", lambda: None)
     raw = raw_obs(hidden=("legs", "feet"))
     raw["scene"] = {"posture": "sitting", "on_scale": True, "scale_visible": True}
-    raw["scale_reading"] = {"visible": True, "legible": True, "value": 2.45, "unit": "kg"}
+    raw["scale_reading"] = {"visible": True, "display_type": "digital", "legible": True, "value": 2.45, "unit": "kg"}
     monkeypatch.setattr("services.ai_prediction_service.observe_chickens",
                         lambda crops: ([ChickenObservation.model_validate(raw) for _ in crops],
                                        {"requests": 1, "prompt_tokens": 0, "output_tokens": 0,
@@ -115,3 +115,21 @@ def test_sitting_bird_on_a_scale_without_a_marker_gets_reasons_and_a_confirmable
                                                   MeasurementSchema(measured_weight_kg=2.45))
     assert saved["weight_source"] == "user" and saved["weight_status"]["available"] is True
     assert saved["oil_status"]["available"] is True and saved["effective_oil_ml"] is not None
+
+
+def test_every_key_region_gets_a_meaningful_line_and_hidden_legs_are_not_assessed():
+    raw = raw_obs([("eyes", "EYE_DISCHARGE", "OBSERVED")], hidden=("legs", "feet"))
+    out = screen_chicken(raw)
+    by = {r["region"]: r for r in out["region_findings"]}
+    assert len(by) == 12 and all(r["text"] for r in by.values())
+    assert by["eyes"]["status"] == "POSSIBLE_ABNORMALITY" and "discharge" in by["eyes"]["text"].lower()
+    assert by["legs"]["status"] == "NOT_VISIBLE" and by["feet"]["status"] == "NOT_VISIBLE"
+    assert out["assessment_scope"] == "PARTIAL"
+
+
+def test_model_diagnostics_report_the_missing_weight_model_without_secrets(monkeypatch):
+    monkeypatch.setattr(ms, "load_model", lambda: None)
+    info = ms.model_diagnostics()
+    assert info["weight_model"]["failure_code"] == "WEIGHT_MODEL_NOT_CONFIGURED"
+    assert info["detector_file_present"] is True
+    assert "key" not in str(info).lower().replace("keyword", "")

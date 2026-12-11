@@ -149,7 +149,7 @@ export default function HealthScreeningPanel({ screening }) {
             <ul className="space-y-1">
               {stages.map((s, i) => (
                 <li key={i} className="flex gap-1.5">
-                  <span aria-hidden="true">{s.outcome === 'completed' ? '✓' : '–'}</span>
+                  <span aria-hidden="true">{s.outcome === 'completed' ? '✓' : '○'}</span>
                   <span className={s.outcome === 'completed' ? '' : 'text-muted'}>
                     {STAGE_LABEL[s.stage]}
                     {s.outcome === 'completed' ? '' : ' (not completed)'}
@@ -168,7 +168,18 @@ export default function HealthScreeningPanel({ screening }) {
           </Block>
         )}
 
-        {screening.assessed_regions?.length > 0 && (
+        {screening.region_findings?.length > 0 ? (
+          <Block title={screening.assessment_scope === 'PARTIAL' ? 'Body regions (partial assessment)' : 'Body regions'}>
+            <ul className="space-y-0.5">
+              {screening.region_findings.map((r) => (
+                <li key={r.region} className="flex gap-1.5">
+                  <strong className="w-16 shrink-0 text-ink">{REGION_LABEL(r.region)}</strong>
+                  <span className={r.status === 'POSSIBLE_ABNORMALITY' ? 'text-warn' : 'text-muted'}>{r.text}</span>
+                </li>
+              ))}
+            </ul>
+          </Block>
+        ) : screening.assessed_regions?.length > 0 && (
           <Block title="Regions assessed">
             <p>{screening.assessed_regions.map(REGION_LABEL).join(', ')}</p>
           </Block>

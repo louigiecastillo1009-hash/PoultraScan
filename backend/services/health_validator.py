@@ -42,7 +42,8 @@ def determine_status(*, kb: KnowledgeBase, usable: bool, chicken_visible: bool,
                        "condition is identified.")
         return ScreeningStatus.POSSIBLE_VISIBLE_ABNORMALITIES, reasons
 
-    if uncertain:
+    blocking = [u for u in uncertain if u.get("blocking", True)]
+    if blocking:
         reasons.append("Some observations were uncertain and are not treated as confirmed signs.")
         return ScreeningStatus.INSUFFICIENT_VISUAL_EVIDENCE, reasons
 
@@ -53,5 +54,6 @@ def determine_status(*, kb: KnowledgeBase, usable: bool, chicken_visible: bool,
         )
         return ScreeningStatus.INSUFFICIENT_VISUAL_EVIDENCE, reasons
 
-    reasons.append("No abnormality was seen in the regions that were clearly visible.")
+    reasons.append("No abnormality was seen in the regions that were clearly visible: "
+                   + ", ".join(sorted(assessed_regions)) + ".")
     return ScreeningStatus.NO_VISIBLE_ABNORMALITIES, reasons

@@ -67,12 +67,12 @@ export default function ChickenTable({ chickens }) {
                     </td>
                     <td className={`${td} text-[#4C4E3E] whitespace-nowrap`}>
                       {chicken.display_weight == null
-                        ? 'Estimate unavailable'
+                        ? 'Enter weight'
                         : `${chicken.weight_source === 'user' ? '' : '~'}${chicken.display_weight} kg`}
                     </td>
                     <td className={`${td} text-[#4C4E3E] whitespace-nowrap`}>
                       {chicken.display_oil_ml == null
-                        ? 'Not estimated'
+                        ? 'After weight'
                         : `${chicken.oil_source === 'user' ? '' : '~'}${Math.round(chicken.display_oil_ml)} mL`}
                     </td>
                     <td className={td}>

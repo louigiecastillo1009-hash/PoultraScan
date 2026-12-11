@@ -95,6 +95,13 @@ class ScaleReading(BaseModel):
     legible: bool = False
     value: Optional[float] = None
     unit: Optional[str] = None
+    display_type: str = "unknown"   # digital | analog | unknown
+
+    @field_validator("display_type", mode="before")
+    @classmethod
+    def _display_type(cls, value):
+        value = str(value).strip().lower() if value is not None else "unknown"
+        return value if value in ("digital", "analog") else "unknown"
 
     @field_validator("unit", mode="before")
     @classmethod

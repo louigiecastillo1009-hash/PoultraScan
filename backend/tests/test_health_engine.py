@@ -98,7 +98,8 @@ def test_contradictions_are_downgraded_not_trusted():
 
 def test_unknown_terms_and_fuzzy_matches_are_not_used_as_evidence():
     r = screen_chicken(obs([("eyes", "glowing green aura", "OBSERVED")]))
-    assert r["status"] == "INSUFFICIENT_VISUAL_EVIDENCE" and r["uncertain_observations"]
+    # An unrecognised term is listed but not used, and it does not erase the regions that were assessed.
+    assert r["status"] == "NO_VISIBLE_ABNORMALITIES" and r["uncertain_observations"] and r["possible_conditions"] == []
     r = screen_chicken(obs([("head", "swolen wattels", "OBSERVED")]))
     assert r["possible_conditions"] == [] and r["status"] != "URGENT_VET_ASSESSMENT"
 

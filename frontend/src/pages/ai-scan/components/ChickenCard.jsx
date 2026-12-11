@@ -29,12 +29,12 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
   const oilIsUser = chicken.oil_source === 'user';
   const weightValue =
     chicken.display_weight == null
-      ? 'Unavailable'
+      ? 'Enter weight'
       : `${weightIsUser ? '' : '~'}${chicken.display_weight}`;
   const oilInGrams = chicken.display_oil_ml == null && chicken.estimated_oil_g != null;
   const oilValue =
     chicken.display_oil_ml == null && !oilInGrams
-      ? 'Unavailable'
+      ? 'After weight'
       : oilInGrams
         ? `~${Math.round(chicken.estimated_oil_g)}`
         : `${oilIsUser ? '' : '~'}${Math.round(chicken.display_oil_ml)}`;
@@ -159,7 +159,7 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
             </p>
             <p className="mt-0.5 text-[9.5px] text-muted">
               {chicken.display_oil_ml == null && !oilInGrams
-                ? 'Needs a weight first'
+                ? 'Calculated as soon as a weight is entered'
                 : oilIsUser
                   ? 'You entered this value'
                   : chicken.oil_method === 'regression'

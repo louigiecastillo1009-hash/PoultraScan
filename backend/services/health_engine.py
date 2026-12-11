@@ -106,6 +106,7 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
         if sid is None:
             entry["status"] = ObservationStatus.UNCERTAIN.value
             entry["note"] = "Term is not in the poultry symptom vocabulary; it was not used."
+            entry["blocking"] = False     # nothing recognisable was seen: cannot hide a real sign
             uncertain.append(entry)
             continue
         if norm["method"] == "fuzzy":
@@ -126,6 +127,7 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
             entry["status"] = ObservationStatus.UNCERTAIN.value
             entry["note"] = (f"'{entry['label']}' cannot be judged from a photo of a sitting or resting "
                              "bird; it was not used. A short video of the bird standing and walking is needed.")
+            entry["blocking"] = False     # a photo cannot show movement: it says nothing about other regions
             uncertain.append(entry)
             movement_deferred = True
             continue
@@ -167,6 +169,7 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
         associations=associations, reported=set(reported_ids),
     )
 
+    region_findings = _region_findings(obs, observations, uncertain, kb)
     missing = []
     if not_assessed and status != ScreeningStatus.RESCAN_REQUIRED:
         missing.append("Regions not clearly visible: " + ", ".join(not_assessed) + ".")
@@ -174,12 +177,40 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
 
     report = _report(kb, status, reasons, visible_regions, not_assessed, observations, uncertain,
                      contradictions, associations, reported, missing, quality)
+    report["region_findings"] = region_findings
+    report["assessment_scope"] = "PARTIAL" if not_assessed else "FULL"
     report["scene"] = scene_report(obs.scene, hidden_regions)
     report["scale_reading"] = interpret_scale_reading(obs.scale_reading)
     if movement_deferred:
         report["missing_information"].append(
             "Movement could not be judged from a sitting or resting bird. Record a short video of it standing and walking.")
     return report
+
+
+def _region_findings(obs, observations, uncertain, kb) -> list[dict]:
+    """One meaningful line per key region, so the UI never shows an unexplained blank."""
+    flagged = {}
+    for o in observations:
+        if o.get("status") == ObservationStatus.OBSERVED.value:
+            flagged.setdefault(o["region"], []).append(o["label"])
+    unsure = {o.get("region") for o in uncertain if o.get("blocking", True) and o.get("region")}
+    out = []
+    for region in kb.rules.key_regions:
+        vis = obs.regions.get(region)
+        if vis is None:
+            status, text = "NOT_ASSESSED", "Not assessed: the photo did not show this region."
+        elif vis == Visibility.NOT_VISIBLE:
+            status, text = "NOT_VISIBLE", "Not visible in this photo (hidden or out of frame)."
+        elif region in flagged:
+            status, text = "POSSIBLE_ABNORMALITY", "Possible abnormality: " + ", ".join(flagged[region]).lower() + "."
+        elif region in unsure:
+            status, text = "UNCERTAIN", "Something may be present here but it was not clear enough to count."
+        elif vis == Visibility.PARTLY_VISIBLE:
+            status, text = "PARTLY_VISIBLE", "Only partly visible; no abnormality seen in the part shown."
+        else:
+            status, text = "NO_VISIBLE_ABNORMALITY", "No visible abnormality."
+        out.append({"region": region, "status": status, "text": text})
+    return out
 
 
 def legacy_disease_label(status: str) -> str:

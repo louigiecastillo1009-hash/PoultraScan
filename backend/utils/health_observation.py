@@ -70,8 +70,10 @@ or feathers are NOT_VISIBLE, never abnormal. People, hands, cages, scales and bu
 chicken: describe only the target bird and never report a sign for something that is not the bird. Do not infer anything not visible (temperature, sounds, appetite,
 droppings unless visible, internal disease).
 
-If a weighing scale display is in the image, set scale_reading.visible and, ONLY if every digit is clearly
-legible, legible=true with value and unit (kg, g, lb or oz). Never guess digits; otherwise legible=false.
+If a weighing scale is in the image, set scale_reading.visible and display_type ("digital" for a numeric
+screen, "analog" for a dial with a needle). Transcribe a value ONLY for a digital display whose every digit is
+clearly legible (legible=true, value, unit kg/g/lb/oz). Never read a needle position or printed dial numbers:
+for an analog dial always use legible=false and value=null. Never guess digits.
 
 Respond ONLY with a JSON array of exactly {count} objects, no markdown:
 [{{"image_id":"image_1","chicken_visible":true,
@@ -79,7 +81,7 @@ Respond ONLY with a JSON array of exactly {count} objects, no markdown:
 "regions":{{"head":"VISIBLE","eyes":"VISIBLE","comb":"VISIBLE","wattles":"NOT_VISIBLE", ...all 12 regions...}},
 "scene":{{"posture":"standing|sitting|resting|crouching|unknown","on_scale":false,"scale_visible":false,
 "people_visible":false,"complex_background":false,"partly_obstructed":false}},
-"scale_reading":{{"visible":false,"legible":false,"value":null,"unit":null}},
+"scale_reading":{{"visible":false,"display_type":"unknown","legible":false,"value":null,"unit":null}},
 "observations":[{{"region":"eyes","symptom":"EYE_DISCHARGE","status":"OBSERVED","evidence":"<=20 words of what you see"}}]}}]
 """
 

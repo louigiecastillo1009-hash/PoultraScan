@@ -17,6 +17,7 @@ export default function MeasurementEditor({ chicken, onSaved }) {
   // A weight AI read off a scale display in the photo. It is only a suggestion: it becomes the
   // chicken's weight only when the user reviews it and presses Save.
   const scale = chicken.health_screening?.scale_reading;
+  const scaleNote = ['ANALOG_DETECTED', 'NOT_LEGIBLE'].includes(scale?.status) ? scale.note : null;
   const suggestedKg = scale?.status === 'SUGGESTED' && chicken.weight_source !== 'user'
     ? scale.suggested_weight_kg
     : null;
@@ -87,6 +88,7 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             A scale in the photo appears to show {suggestedKg} kg. Check and use this weight
           </button>
         )}
+        {scaleNote && <p className="text-[10.5px] text-muted">{scaleNote}</p>}
         {message && <p role="status" className="text-[10.5px] text-muted">{message}</p>}
       </div>
     );
@@ -114,7 +116,7 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             step="0.001"
             value={weight}
             disabled={busy}
-            placeholder={chicken.estimated_weight != null ? `AI ~${chicken.estimated_weight}` : '—'}
+            placeholder={chicken.estimated_weight != null ? `AI ~${chicken.estimated_weight}` : 'e.g. 2.4'}
             onChange={(event) => setWeight(event.target.value)}
             className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]"
           />
@@ -128,7 +130,7 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             step="1"
             value={oil}
             disabled={busy}
-            placeholder={chicken.estimated_oil_ml != null ? `AI ~${Math.round(chicken.estimated_oil_ml)}` : '—'}
+            placeholder={chicken.estimated_oil_ml != null ? `AI ~${Math.round(chicken.estimated_oil_ml)}` : 'optional'}
             onChange={(event) => setOil(event.target.value)}
             className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]"
           />

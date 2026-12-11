@@ -50,3 +50,20 @@ def oil_status(effective_weight, oil_estimate: dict) -> dict:
     if oil_estimate.get("estimated_oil_g") is not None or oil_estimate.get("estimated_oil_ml") is not None:
         return {"available": True, "reasons": []}
     return {"available": False, "reasons": [_reason("WEIGHT_UNAVAILABLE")]}
+
+
+def model_diagnostics() -> dict:
+    """What is configured on THIS server (no secrets, no values)."""
+    import os
+    from scan_cv import detector
+    from scan_cv.weight_model import MODEL_FILE
+    oil_file = os.path.join(os.path.dirname(MODEL_FILE), "oil_model.json")
+    weight = load_model()
+    return {
+        "weight_model": {"configured": weight is not None, "version": (weight or {}).get("version"),
+                         "failure_code": None if weight else "WEIGHT_MODEL_NOT_CONFIGURED",
+                         "needs": None if weight else "models/weight_model.json fitted from real scale-weighed "
+                                  "birds with calibration markers (scripts/fit_weight_model.py)."},
+        "oil_model": {"configured": os.path.exists(oil_file)},
+        "detector_file_present": os.path.exists(detector.MODEL_PATH),
+    }
