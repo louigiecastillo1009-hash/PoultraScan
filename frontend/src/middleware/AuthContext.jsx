@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { registerUser, loginUser, logoutUser, getCurrentUser, googleLogin } from '../pages/auth/api/auth';
+import { registerUser, loginUser, logoutUser, getCurrentUser, googleLogin, verifyEmail } from '../pages/auth/api/auth';
 
 const AuthContext = createContext(null);
 
@@ -84,6 +84,22 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Verify the email link, and when the server signed us in, load the profile so every guarded
+  // page sees the user. A session is never assumed: it must be confirmed by /auth/me.
+  const completeEmailVerification = useCallback(async (token) => {
+    const result = await verifyEmail(token);
+    if (result?.session) {
+      try {
+        const me = await getCurrentUser();
+        setUser(me);
+      } catch {
+        // Verified, but the session did not stick (blocked cookies, for example): sign in normally.
+        return { ...result, session: false, reason: 'SESSION_FAILED' };
+      }
+    }
+    return result;
+  }, []);
+
   // Run once on app mount: check if a valid session cookie already exists.
   // This is what flips `initializing` to false so HomeRedirect / ProtectedRoute
   // stop showing "Loading..." forever.
@@ -96,7 +112,7 @@ export function AuthProvider({ children }) {
 
   const value = {
     user, loading, error, initializing,
-    register, login, logout, fetchCurrentUser, loginWithGoogle,
+    register, login, logout, fetchCurrentUser, loginWithGoogle, completeEmailVerification,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

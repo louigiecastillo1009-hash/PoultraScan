@@ -52,14 +52,17 @@ def get_reportable_symptoms(_: int = Depends(get_current_user_id)):
 def validate_scan_image(
     image: UploadFile = File(...),
     mode: str = Form("multiple"),
+    final: bool = Form(False),
     _: int = Depends(get_current_user_id),
 ):
     contents = image.file.read(MAX_BYTES + 1)   # bounded: never buffer an unbounded body
     started = time.perf_counter()
     with _validation_capacity():
-        result = validate_image(contents, mode)
-    logger.info("validate mode=%s bytes=%d ms=%d accepted=%s", mode, len(contents),
-                (time.perf_counter() - started) * 1000, result.get("accepted"))
+        result = validate_image(contents, mode, final=final)
+    rec = result.get("recognition") or {}
+    logger.info("validate mode=%s final=%s bytes=%d ms=%d accepted=%s verdict=%s source=%s ai_asked=%s evidence=%s",
+                mode, final, len(contents), (time.perf_counter() - started) * 1000, result.get("accepted"),
+                rec.get("verdict"), rec.get("source"), rec.get("ai_asked"), rec.get("evidence"))
     return result
 
 

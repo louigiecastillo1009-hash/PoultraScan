@@ -20,7 +20,7 @@ from models.detected_chicken import DetectedChicken
 from models.chicken_image import ChickenImage
 from models.ai_prediction import AIPrediction
 from models.scan_photo import ScanPhoto
-from services.scan_validation_service import prepare_image, normalise_mode, rejection_message
+from services.scan_validation_service import prepare_image, normalise_mode, rejection_message, _vision_check
 from scan_cv.detector import DetectorUnavailable
 from scan_cv.pipeline import analyze
 from utils.gemini_image_counter import ImageQualityError
@@ -39,7 +39,7 @@ class DetectionService:
         mode = normalise_mode(mode)
         prepared = prepare_image(image_bytes)
         try:
-            result = analyze(prepared, mode)
+            result = analyze(prepared, mode, verifier=_vision_check)
         except DetectorUnavailable:
             raise HTTPException(
                 http_status.HTTP_503_SERVICE_UNAVAILABLE,

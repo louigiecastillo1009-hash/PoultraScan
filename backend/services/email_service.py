@@ -1,4 +1,5 @@
 import html
+import logging
 import os
 from urllib.parse import urlencode
 
@@ -19,7 +20,11 @@ BRAND_BORDER = "#E5E7EB"
 
 def app_url() -> str:
     """Public frontend URL used in email links (no trailing slash)."""
-    return (os.getenv("FRONTEND_URL") or DEFAULT_APP_URL).rstrip("/")
+    url = os.getenv("FRONTEND_URL")
+    if not url and os.getenv("APP_ENV", "DEVELOPMENT").strip().upper() == "PRODUCTION":
+        # Links would point at the default site instead of this deployment.
+        logging.getLogger(__name__).error("FRONTEND_URL is not set; email links use %s", DEFAULT_APP_URL)
+    return (url or DEFAULT_APP_URL).rstrip("/")
 
 
 class EmailService:
@@ -173,7 +178,7 @@ class EmailService:
         body_html = f"""      <h1 style="margin:0 0 12px 0;color:{BRAND_INK};font-size:22px;line-height:28px;">Verify your email, {greeting}</h1>
       <p style="margin:0 0 24px 0;color:{BRAND_TEXT_MUTED};font-size:15px;line-height:24px;">
         Thanks for signing up for Poultry Scan AI. Please confirm this is your email address
-        by clicking the button below. You'll be able to sign in once it's verified.
+        by clicking the button below. You'll be signed in automatically once it's verified.
       </p>
 
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px 0;">

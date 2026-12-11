@@ -53,11 +53,11 @@ export default function MeasurementEditor({ chicken, onSaved }) {
       setMessage(
         updated.oil_yield_percent != null
           ? `Saved. Calculated oil yield: ${updated.oil_yield_percent}% (extracted oil / initial fat x 100).`
-          : 'Saved. Your values now replace the estimate in this card and in totals.'
+          : 'Saved. Your weight now replaces the estimate.'
       );
       setOpen(false);
     } catch (error) {
-      setMessage(error.message || 'Could not save measurements. Try again.');
+      setMessage(error.message || 'We couldn2019t save that. Please try again.');
     } finally {
       setBusy(false);
     }

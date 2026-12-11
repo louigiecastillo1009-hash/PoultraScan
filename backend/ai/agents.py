@@ -36,7 +36,7 @@ MOBILITY_SYMPTOMS = {"LEG_PARALYSIS_OR_SPLAYED", "FOOTPAD_SWELLING_OR_LAMENESS",
                      "WALKING_ON_HOCKS", "PROSTRATE_UNABLE_TO_STAND"}
 EVIDENCE_MESSAGES = {
     "closer_image": "Take a closer, sharper photo of the affected area.",
-    "other_angle": "Photograph the bird again from the side and from the front.",
+    "other_angle": "Take another photo of the chicken from a different position.",
     "mobility_video": "Record a short video of the bird standing and walking; a single photo cannot show movement problems.",
     "better_lighting": "Retake the photo in even daylight without strong shadows.",
 }

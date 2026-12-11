@@ -102,19 +102,19 @@ export function deriveGuidance(mode, latest, stable, pending) {
   const quality = latest?.guidance;
   if (quality && ['HOLD_STEADY', 'IMPROVE_LIGHTING'].includes(quality.code)) return quality;
   if (stable.length === 0) {
-    if (pending > 0) return { code: 'CHECKING', message: 'Checking the view… hold steady.', can_capture: false };
-    return { code: 'NO_CHICKEN', message: 'No chicken detected.', can_capture: false };
+    if (pending > 0) return { code: 'CHECKING', message: 'Hold the camera steady.', can_capture: false };
+    return { code: 'NO_CHICKEN', message: 'Position the chicken inside the frame.', can_capture: false };
   }
   if (mode === 'single' && stable.length > 1) {
     return {
       code: 'MULTIPLE_DETECTED',
-      message: `${stable.length} chickens detected. Use Multiple Chicken Scan, or frame one chicken.`,
+      message: 'Keep only one chicken in the frame.',
       can_capture: false,
     };
   }
   if (!stable.some((d) => d.valid)) {
     const first = stable[0];
-    return { code: first.validation_status, message: first.message, can_capture: false };
+    return { code: first.validation_status, message: first.message, framing: first.framing ?? null, can_capture: false };
   }
   return { code: 'READY', message: 'Ready to scan.', can_capture: true };
 }

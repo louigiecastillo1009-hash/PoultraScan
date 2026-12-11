@@ -81,7 +81,7 @@ def test_health_screening_and_weight_eligibility_are_separate(env, monkeypatch):
     db, classified = env
     monkeypatch.setenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true")  # AI guess (9.9 kg) must still lose
     dets = [_det(1, weight=1.5), _det(2, "TOO_FAR"), _det(3, weight=2.5), _det(4, "OBSTRUCTED")]
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result(dets))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result(dets))
 
     out = DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="multiple")
     assert out["total_chickens"] == 4
@@ -106,7 +106,7 @@ def test_legacy_visual_weight_can_be_switched_off(env, monkeypatch):
     from services.ai_prediction_service import AIPredictionService
     db, _ = env
     monkeypatch.setenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "false")
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1)]))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result([_det(1)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     c = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
     assert c["effective_weight"] is None and c["estimated_weight"] is None
@@ -126,7 +126,7 @@ def test_uncalibrated_valid_chicken_keeps_labeled_legacy_estimate_when_enabled(e
                                          "observations": [], "visual_weight_kg": 2.1} for _ in crops],
                                         {"requests": 1, "prompt_tokens": 0, "output_tokens": 0,
                                          "providers": ["mock"], "failed": False}))
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1)]))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result([_det(1)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     c = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
     assert c["effective_weight"] == 2.1
@@ -140,7 +140,7 @@ def test_user_scale_weight_beats_calibrated(env, monkeypatch):
     from services.ai_prediction_service import AIPredictionService
     from models.detected_chicken import DetectedChicken
     db, _ = env
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1, weight=1.5)]))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result([_det(1, weight=1.5)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     db.query(DetectedChicken).update({"measured_weight_kg": 1.8})
     db.commit()
@@ -153,7 +153,7 @@ def test_single_mode_rejection_persists_nothing(env, monkeypatch):
     from models.detected_chicken import DetectedChicken
     db, _ = env
     monkeypatch.setattr("services.detection_service.analyze",
-                        lambda *_: _result([_det(1), _det(2)], mode="single", accepted=False))
+                        lambda *_, **__: _result([_det(1), _det(2)], mode="single", accepted=False))
     monkeypatch.setattr("services.detection_service.rejection_message", lambda r: "2 chickens detected.")
     with pytest.raises(ImageQualityError):
         DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
@@ -164,7 +164,7 @@ def test_detector_failure_is_503_and_never_bypassed(env, monkeypatch):
     from services.detection_service import DetectionService
     from scan_cv.detector import DetectorUnavailable
 
-    def boom(*_):
+    def boom(*_, **__):
         raise DetectorUnavailable("secret internal path /srv/model.pt")
 
     monkeypatch.setattr("services.detection_service.analyze", boom)
@@ -188,7 +188,7 @@ def test_http_response_contract_keeps_every_new_field(env, monkeypatch):
     from services.detection_service import DetectionService
     db, _ = env
     monkeypatch.setattr("services.detection_service.analyze",
-                        lambda *_: _result([_det(1, weight=1.5), _det(2, "OBSTRUCTED")]))
+                        lambda *_, **__: _result([_det(1, weight=1.5), _det(2, "OBSTRUCTED")]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="multiple")
     out = AIPredictionController.predict(1, "FRONT", None, db).model_dump()
     assert out["total_detected"] == 2 and out["analyzed_count"] == 1 and out["needs_rescan_count"] == 1
@@ -214,7 +214,7 @@ def test_oil_yield_measurements_round_trip_and_validate(env, monkeypatch):
     from models.detected_chicken import DetectedChicken
     db, _ = env
     monkeypatch.setattr(AIPredictionService, "require_owned_session", staticmethod(lambda *a: None))
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1)]))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result([_det(1)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     cid = db.query(DetectedChicken).first().id
     # oil heavier than fat is physically impossible: rejected at the schema
@@ -252,7 +252,7 @@ def test_flagged_chicken_is_reviewed_persisted_and_market_decision_stays_determi
     groq = Fake("groq", ["g"], verdicts(lambda c, s: "POSSIBLY_NORMAL"))
     orch = make_orch([groq])
     monkeypatch.setattr(agents, "get_orchestrator", lambda: orch)
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1, weight=2.0)]))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result([_det(1, weight=2.0)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
 
     result = AIPredictionService.predict(db, 1, "FRONT")
@@ -275,7 +275,7 @@ def test_a_crash_in_the_review_layer_never_breaks_the_scan(env, monkeypatch):
     db, _ = env
     monkeypatch.setattr("services.ai_prediction_service.review_screenings",
                         lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1, weight=2.0)]))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result([_det(1, weight=2.0)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     chicken = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
     assert chicken["screening_status"] == "NO_VISIBLE_ABNORMALITIES" and chicken["market_ready"] is True
@@ -317,7 +317,7 @@ def test_historical_mistral_scan_records_stay_readable(env, monkeypatch):
                         lambda crops: ([_ruffled_observation() for _ in crops], dict(meta)))
     orch = make_orch([Fake("groq", ["g"], verdicts(lambda c, s: "SUPPORTED"))])
     monkeypatch.setattr(agents, "get_orchestrator", lambda: orch)
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1, weight=2.0)]))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result([_det(1, weight=2.0)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     AIPredictionService.predict(db, 1, "FRONT")
 
@@ -342,7 +342,7 @@ def test_a_failure_while_saving_one_chicken_leaves_no_partial_rows(env, monkeypa
     from services.detection_service import DetectionService
     db, _ = env
     monkeypatch.setattr("services.detection_service.analyze",
-                        lambda *_: _result([_det(1, weight=1.5), _det(2, weight=2.0), _det(3, weight=2.5)]))
+                        lambda *_, **__: _result([_det(1, weight=1.5), _det(2, weight=2.0), _det(3, weight=2.5)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="multiple")
     real, calls = AIPredictionService._save_image_to_disk, []
 
@@ -366,7 +366,7 @@ def test_scan_reports_real_stage_timings_and_decodes_each_photo_once(env, monkey
     from services.detection_service import DetectionService
     db, _ = env
     monkeypatch.setattr("services.detection_service.analyze",
-                        lambda *_: _result([_det(i, weight=2.0) for i in range(1, 5)]))
+                        lambda *_, **__: _result([_det(i, weight=2.0) for i in range(1, 5)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="multiple")
     decodes = []
     real = svc.decode_photo
@@ -394,7 +394,7 @@ def test_validated_boxes_are_stored_and_returned_as_centre_boxes_and_the_crop_hi
     det["box_norm"] = {"x": 0.5, "y": 400 / 1200, "width": 0.125, "height": 0.25}
     result = _result([det], mode="single")
     result["image_width"], result["image_height"] = 2400, 1200
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: result)
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: result)
 
     response = DetectionService.detect_and_count(db, 1, out.getvalue(), "FRONT", mode="single")
     box = response["detections"][0]["bounding_box"]

@@ -73,7 +73,7 @@ def test_a_nonspecific_sign_is_named_not_described_generically():
     out = screen_chicken(raw_obs([("feathers", "FEATHERS_RUFFLED", "OBSERVED")]))
     assert out["status"] == "POSSIBLE_VISIBLE_ABNORMALITIES"
     text = " ".join(out["reasons"]).lower()
-    assert "ruffled" in text and "no particular condition" in text and out["possible_conditions"] == []
+    assert "ruffled" in text and "does not point to a specific problem" in text and out["possible_conditions"] == []
 
 
 def test_no_observation_means_no_abnormality_warning_at_all():
@@ -99,7 +99,7 @@ def test_sitting_bird_on_a_scale_without_a_marker_gets_reasons_and_a_confirmable
                         lambda crops: ([ChickenObservation.model_validate(raw) for _ in crops],
                                        {"requests": 1, "prompt_tokens": 0, "output_tokens": 0,
                                         "providers": ["mock"], "failed": False}))
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1)]))     # no weight
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result([_det(1)]))     # no weight
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     chicken = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
 

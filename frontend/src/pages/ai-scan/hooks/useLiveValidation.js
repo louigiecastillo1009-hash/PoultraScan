@@ -135,5 +135,5 @@ export function useLiveValidation({ videoRef, mode, enabled }) {
 
   const fresh = result != null && now - receivedAt < FRESH_MS;
   const guidance = result ? deriveGuidance(mode, result, stableInfo.stable, stableInfo.pending) : null;
-  return { result, state, moving, fresh, retry, stable: stableInfo.stable, guidance };
+  return { result, state, moving, fresh, receivedAt, retry, stable: stableInfo.stable, guidance };
 }

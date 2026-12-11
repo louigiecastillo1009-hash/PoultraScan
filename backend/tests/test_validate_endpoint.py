@@ -30,7 +30,7 @@ def client(monkeypatch):
     app.dependency_overrides[get_current_user_id] = lambda: 1
     # Any AI provider call during validation is a bug.
     monkeypatch.setattr(httpx, "post", lambda *a, **k: (_ for _ in ()).throw(AssertionError("provider called")))
-    monkeypatch.setattr("services.scan_validation_service.analyze", lambda *_: dict(ACCEPTED))
+    monkeypatch.setattr("services.scan_validation_service.analyze", lambda *_, **__: dict(ACCEPTED))
     return TestClient(app, raise_server_exceptions=False)
 
 
@@ -61,14 +61,14 @@ def test_absurd_dimensions_are_refused_before_decoding(client, monkeypatch):
 
 def test_detector_failure_is_503_never_a_silent_pass(client, monkeypatch):
     monkeypatch.setattr("services.scan_validation_service.analyze",
-                        lambda *_: (_ for _ in ()).throw(DetectorUnavailable("x")))
+                        lambda *_, **__: (_ for _ in ()).throw(DetectorUnavailable("x")))
     r = post(client, jpeg())
     assert r.status_code == 503 and "temporarily unavailable" in r.json()["detail"]
 
 
 @pytest.mark.parametrize("exc", [RuntimeError("boom internal path /srv/x"), MemoryError()])
 def test_unexpected_errors_become_a_generic_503_without_internals(client, monkeypatch, exc):
-    monkeypatch.setattr("services.scan_validation_service.analyze", lambda *_: (_ for _ in ()).throw(exc))
+    monkeypatch.setattr("services.scan_validation_service.analyze", lambda *_, **__: (_ for _ in ()).throw(exc))
     r = post(client, jpeg())
     assert r.status_code == 503 and "/srv" not in r.text and "boom" not in r.text
 
@@ -77,7 +77,7 @@ def test_concurrent_validation_is_bounded_and_extra_requests_get_a_fast_429(clie
     monkeypatch.setattr(route, "_gate", threading.BoundedSemaphore(1))
     started, release = threading.Event(), threading.Event()
 
-    def slow(*_):
+    def slow(*_, **__):
         started.set()
         release.wait(5)
         return dict(ACCEPTED)
@@ -96,7 +96,7 @@ def test_concurrent_validation_is_bounded_and_extra_requests_get_a_fast_429(clie
 
 def test_gate_is_released_after_a_failure(client, monkeypatch):
     monkeypatch.setattr(route, "_gate", threading.BoundedSemaphore(1))
-    monkeypatch.setattr("services.scan_validation_service.analyze", lambda *_: (_ for _ in ()).throw(RuntimeError()))
+    monkeypatch.setattr("services.scan_validation_service.analyze", lambda *_, **__: (_ for _ in ()).throw(RuntimeError()))
     for _ in range(3):
         assert post(client, jpeg()).status_code == 503     # never 429: the slot is always returned
 

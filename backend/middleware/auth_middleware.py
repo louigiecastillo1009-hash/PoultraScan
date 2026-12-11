@@ -26,3 +26,11 @@ def get_current_user_id(request: Request) -> int:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token payload")
 
     return int(user_id)
+
+
+def optional_user_id(request: Request) -> int | None:
+    """Who the browser is already signed in as, or None. Never raises."""
+    try:
+        return get_current_user_id(request)
+    except HTTPException:
+        return None

@@ -7,11 +7,14 @@ import {
   MdFitScreen,
   MdFullscreen,
   MdFullscreenExit,
+  MdUpload,
 } from 'react-icons/md';
 
 import { validateScanImage } from '../api/scanValidation';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { useLiveValidation } from '../hooks/useLiveValidation';
+import { useVerificationView } from '../hooks/useVerificationView';
+import { PHASE, present, TONE } from '../utils/verificationMachine';
 import { defaultFill } from '../utils/cropInfo';
 import { SCAN_MODES } from '../utils/scanStatus';
 import CameraDetectionOverlay from './CameraDetectionOverlay';
@@ -29,7 +32,14 @@ function cameraErrorMessage(err) {
   return 'Could not start the camera. Close other apps using it, or upload a photo instead.';
 }
 
-export default function CameraCaptureModal({ onCapture, onClose, mode = 'multiple' }) {
+const TONE_STYLE = {
+  [TONE.NEUTRAL]: { corner: 'border-cream/80', pill: 'bg-ink/70 text-cream', glyph: '' },
+  [TONE.WARN]: { corner: 'border-[#E8B93C]', pill: 'bg-[#E8B93C] text-ink', glyph: '! ' },
+  [TONE.OK]: { corner: 'border-[#3FBF6B]', pill: 'bg-success text-white', glyph: '✓ ' },
+  [TONE.BAD]: { corner: 'border-[#E5574B]', pill: 'bg-[#C8372D] text-white', glyph: '✕ ' },
+};
+
+export default function CameraCaptureModal({ onCapture, onClose, onUpload = null, mode = 'multiple' }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const capturing = useRef(false);
@@ -131,24 +141,26 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
   const live = useLiveValidation({ videoRef, mode, enabled: ready && !error && !capturing_ });
   const guidance = live.guidance; // from stabilised detections, not a single frame
 
-  // Capture is only enabled from a FRESH backend verdict; if validation is
-  // unavailable we never fall back to "allow".
-  let instruction;
-  let canCapture = false;
-  if (error) {
-    instruction = null;
-  } else if (live.state === 'unavailable') {
-    instruction = 'Scan checking is unavailable right now. Tap Try again, or upload a photo instead.';
-  } else if (!live.result) {
-    instruction = 'Checking the view…';
-  } else if (live.moving) {
-    instruction = 'Hold your camera steady.';
-  } else if (!live.fresh) {
-    instruction = 'Updating…';
-  } else {
-    instruction = guidance.message;
-    canCapture = guidance.can_capture;
-  }
+  // A rejected capture message clears as soon as a new live check arrives (it must not stay stuck).
+  useEffect(() => {
+    setCaptureError(null);
+  }, [live.receivedAt]);
+
+  // The state machine smooths one live check at a time (no flicker, no blinking capture button).
+  // Capture needs a FRESH, stable "ready"; if live checking itself is down the person can still
+  // capture, because the final photo is re-checked on its own before it is used.
+  const view = useVerificationView({
+    guidance, moving: live.moving, receivedAt: live.receivedAt, enabled: ready && !error && !capturing_,
+  });
+  const shown = present(view, {
+    capturing: capturing_,
+    captureError,
+    liveDown: live.state === 'unavailable',
+    cameraError: Boolean(error),
+  });
+  const instruction = shown.text;
+  const tone = TONE_STYLE[shown.tone] ?? TONE_STYLE[TONE.NEUTRAL];
+  const canCapture = shown.canCapture && (live.state === 'unavailable' || live.fresh);
   const disabled = !ready || Boolean(error) || !canCapture || capturing_;
 
   const handleSnap = async () => {
@@ -171,7 +183,7 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
       let verdict;
       for (let attemptNo = 0; ; attemptNo += 1) {
         try {
-          verdict = await validateScanImage({ image: file, mode, timeoutMs: 30000 });
+          verdict = await validateScanImage({ image: file, mode, timeoutMs: 30000, final: true });
           break;
         } catch (validationError) {
           // The validator handles one frame at a time; a short wait clears a "busy" answer.
@@ -180,7 +192,7 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
         }
       }
       if (!verdict.accepted) {
-        setCaptureError(verdict.guidance?.message || 'This photo did not pass validation. Try again.');
+        setCaptureError(verdict.guidance?.message || 'Please take a clearer photo.');
         return;
       }
       streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -262,12 +274,13 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
           />
         )}
 
-        {fill && (
-          <div className="pointer-events-none absolute inset-4">
-            <span className="absolute left-0 top-0 h-5 w-5 rounded-tl border-l-2 border-t-2 border-gold/85" />
-            <span className="absolute right-0 top-0 h-5 w-5 rounded-tr border-r-2 border-t-2 border-gold/85" />
-            <span className="absolute bottom-0 left-0 h-5 w-5 rounded-bl border-b-2 border-l-2 border-gold/85" />
-            <span className="absolute bottom-0 right-0 h-5 w-5 rounded-br border-b-2 border-r-2 border-gold/85" />
+        {!error && (
+          <div className="pointer-events-none absolute inset-4" aria-hidden="true">
+            {['left-0 top-0 rounded-tl border-l-[3px] border-t-[3px]', 'right-0 top-0 rounded-tr border-r-[3px] border-t-[3px]',
+              'bottom-0 left-0 rounded-bl border-b-[3px] border-l-[3px]', 'bottom-0 right-0 rounded-br border-b-[3px] border-r-[3px]']
+              .map((position) => (
+                <span key={position} className={`absolute h-7 w-7 transition-colors duration-300 ${position} ${tone.corner}`} />
+              ))}
           </div>
         )}
       </div>
@@ -296,7 +309,7 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
               className={`${chip} ${markerOk ? '' : 'text-cream/75'}`}
               title={markerOk ? 'Calibration marker found' : 'Without the marker, weight is an unverified legacy estimate'}
             >
-              {markerOk ? '✓ Marker' : 'No marker · weight unverified'}
+              {markerOk ? '✓ Marker' : 'Marker not found'}
             </span>
           )}
           {!error && portraitViewport && mode === 'multiple' && ready && detected === 0 && (
@@ -356,23 +369,13 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
         }}
         aria-live="polite"
       >
-        {captureError ? (
+        {instruction && (
           <p
-            role="alert"
-            className="max-w-[min(92vw,30rem)] rounded-2xl bg-ink/80 px-3 py-1.5 text-center text-[12px] font-medium text-[#F3B4AE]"
+            role={shown.phase === PHASE.FAILED && shown.tone === TONE.BAD ? 'alert' : undefined}
+            className={`max-w-[min(92vw,30rem)] rounded-full px-3.5 py-1.5 text-center text-[12.5px] font-semibold backdrop-blur-sm transition-colors duration-300 ${tone.pill}`}
           >
-            {captureError}
+            {shown.phase === PHASE.PROCESSING ? '' : tone.glyph}{instruction}
           </p>
-        ) : (
-          instruction && (
-            <p
-              className={`max-w-[min(92vw,30rem)] rounded-full px-3.5 py-1.5 text-center text-[12.5px] font-semibold backdrop-blur-sm ${
-                canCapture ? 'bg-success text-white' : 'bg-ink/70 text-cream'
-              }`}
-            >
-              {capturing_ ? 'Checking photo…' : `${canCapture ? '✓ ' : ''}${instruction}`}
-            </p>
-          )
         )}
         {live.state === 'unavailable' && !error && (
           <button
@@ -383,6 +386,17 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
             Try again
           </button>
         )}
+        <div className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3">
+          {onUpload ? (
+            <button
+              type="button"
+              onClick={onUpload}
+              className="flex h-11 min-w-[7.5rem] items-center justify-center gap-1.5 rounded-full border border-cream/30 bg-ink/60 px-4 text-[12.5px] font-semibold text-cream backdrop-blur-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
+            >
+              <MdUpload className="text-lg" aria-hidden="true" />
+              Upload photo
+            </button>
+          ) : <span className="min-w-[7.5rem]" />}
         <button
           type="button"
           onClick={handleSnap}
@@ -394,6 +408,8 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
         >
           <MdCameraAlt className="text-3xl" aria-hidden="true" />
         </button>
+          <span className="min-w-[7.5rem]" aria-hidden="true" />
+        </div>
       </div>
     </div>
   );

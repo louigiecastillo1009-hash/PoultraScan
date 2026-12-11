@@ -65,7 +65,7 @@ def test_oil_regression_runs_after_weight_and_actual_weight_keeps_the_original_p
     from services.detection_service import DetectionService
     db, _ = env
     monkeypatch.setattr(oil_estimator, "load_model", lambda *a, **k: OIL_MODEL)
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1, weight=2.0)]))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result([_det(1, weight=2.0)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     chicken = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
 

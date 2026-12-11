@@ -44,7 +44,9 @@ export default function ScanningView({
         accept="image/*"
         multiple={allowMultiple}
         onChange={onFileSelected}
-        className="hidden"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Choose a photo to upload"
       />
 
       <AccuracyNotice />
@@ -76,7 +78,7 @@ export default function ScanningView({
 
           {previewUrl && validation && (
             <CameraDetectionOverlay
-              detections={validation.detections}
+              detections={validation.detections.filter((d) => d.box_source !== 'photo')}
               imageSize={{ width: validation.image_width, height: validation.image_height }}
               fit="cover"
             />
@@ -131,7 +133,6 @@ export default function ScanningView({
           variant="secondary"
           className="h-12 w-full"
           onClick={onUpload}
-          disabled={isProcessing}
         >
           <MdUpload className="text-lg text-sage-dark" aria-hidden="true" />
           {allowMultiple ? 'Upload Images' : 'Upload Image'}

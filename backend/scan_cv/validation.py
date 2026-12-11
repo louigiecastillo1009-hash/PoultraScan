@@ -6,6 +6,8 @@ TOO_CLOSE / TOO_FAR are emitted only from a calibrated scale window.
 """
 from __future__ import annotations
 
+from utils.user_messages import SCAN_MESSAGES
+
 from .config import ScanParams
 
 READY = "READY"
@@ -17,16 +19,7 @@ TOO_CLOSE = "TOO_CLOSE"
 TOO_FAR = "TOO_FAR"
 COUNT_ONLY = "COUNT_ONLY"
 
-MESSAGES = {
-    READY: "Ready for analysis.",
-    LOW_CONFIDENCE: "Low detection confidence. Improve lighting or framing, then rescan.",
-    PARTIALLY_VISIBLE: "Chicken is partly outside the frame. Position the whole chicken inside the scanning area.",
-    OBSTRUCTED: "Chicken is overlapped or obstructed by another. Separate them and rescan.",
-    INSUFFICIENT_FRAMING: "Chicken is framed poorly. Adjust how much of the frame it fills.",
-    TOO_CLOSE: "Camera is too close for the calibrated scale. Move your camera farther away.",
-    TOO_FAR: "Camera is too far for the calibrated scale. Move your camera closer.",
-    COUNT_ONLY: "Counting only: too small for weight or health checks. Move closer for those.",
-}
+MESSAGES = SCAN_MESSAGES   # wording lives in utils/user_messages.py
 
 
 def _area(b):
@@ -62,11 +55,12 @@ def display_box(box: dict, others: list[dict], width: int, height: int, pad: flo
 
 
 def _framing_status(area_frac, params):
+    """Image-space only (never a physical distance). Returns (status, 'small'|'large'|None)."""
     if area_frac < params.min_box_area_fraction:
-        return INSUFFICIENT_FRAMING
+        return INSUFFICIENT_FRAMING, "small"
     if area_frac > params.max_box_area_fraction:
-        return INSUFFICIENT_FRAMING
-    return READY
+        return INSUFFICIENT_FRAMING, "large"
+    return READY, None
 
 
 def validate_detections(boxes: list[dict], width: int, height: int,
@@ -92,10 +86,12 @@ def validate_detections(boxes: list[dict], width: int, height: int,
                     covered = max(covered, _inter(box, other) / full)
 
         short_side = min(clipped["x2"] - clipped["x1"], clipped["y2"] - clipped["y1"])
+        framing = None
         if box["confidence"] < params.low_confidence_below:
             status = LOW_CONFIDENCE
         elif short_side < params.min_analysis_side_px:
             status = COUNT_ONLY
+            framing = "small"
         elif visible < params.min_body_visibility or touches_edge:
             status = PARTIALLY_VISIBLE
         elif covered > params.max_overlap_fraction:
@@ -105,7 +101,7 @@ def validate_detections(boxes: list[dict], width: int, height: int,
         elif px_per_cm is not None and params.min_px_per_cm is not None and px_per_cm < params.min_px_per_cm:
             status = TOO_FAR
         else:
-            status = _framing_status(area_frac, params)
+            status, framing = _framing_status(area_frac, params)
 
         bw = clipped["x2"] - clipped["x1"]
         bh = clipped["y2"] - clipped["y1"]
@@ -128,6 +124,10 @@ def validate_detections(boxes: list[dict], width: int, height: int,
             "overlap_fraction": round(covered, 3),
             "validation_status": status,
             "valid": status == READY,
-            "message": MESSAGES[status],
+            # "small" = the chicken fills little of the picture, "large" = too much of it (image-space hint).
+            "framing": framing,
+            "message": (MESSAGES["TOO_FAR"] if status == INSUFFICIENT_FRAMING and framing == "small"
+                        else MESSAGES["TOO_CLOSE"] if status == INSUFFICIENT_FRAMING and framing == "large"
+                        else MESSAGES[status]),
         })
     return out

@@ -34,6 +34,20 @@ def _as_utc(dt: datetime | None) -> datetime | None:
     return dt
 
 
+class EmailVerificationError(HTTPException):
+    """A verification link that cannot be used. `code` tells the page which message to show."""
+
+    MESSAGES = {
+        "invalid": "This verification link isn't valid. Please request a new one.",
+        "expired": "This verification link has expired. Please request a new one.",
+        "used": "This link has already been used.",
+    }
+
+    def __init__(self, code: str):
+        super().__init__(status_code=status.HTTP_400_BAD_REQUEST, detail=self.MESSAGES[code])
+        self.code = code
+
+
 class EmailNotVerifiedError(HTTPException):
     """Raised on login for accounts that haven't clicked their verification link."""
 
@@ -249,29 +263,42 @@ class UserService:
 
     @staticmethod
     def verify_email_token(db: Session, token: str) -> User:
-        invalid = HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This verification link is invalid or has expired. Please request a new one.",
-        )
-        if not token or len(token) > 128:
-            raise invalid
+        """Consume a verification token exactly once.
 
-        user = (
-            db.query(User)
-            .filter(User.email_verification_token_hash == _hash_token(token))
-            .first()
-        )
+        Raises EmailVerificationError with code "invalid", "expired" or "used". The hash stays in the
+        row after use (expiry is cleared), so a second click is reported as "already used" instead of
+        looking like garbage, and can never verify or sign anyone in again. The flip from unverified
+        to verified is one conditional UPDATE, so two simultaneous requests cannot both win.
+        """
+        if not token or len(token) > 128:
+            raise EmailVerificationError("invalid")
+        token_hash = _hash_token(token)
+
+        user = db.query(User).filter(User.email_verification_token_hash == token_hash).first()
         if not user:
-            raise invalid
+            raise EmailVerificationError("invalid")
+        if user.email_verified_at is not None:
+            raise EmailVerificationError("used")
 
         expiry = _as_utc(user.email_verification_expiry)
         if expiry is None or expiry < datetime.now(timezone.utc):
-            raise invalid
+            raise EmailVerificationError("expired")
 
-        user.email_verified_at = datetime.now(timezone.utc)
-        user.email_verification_token_hash = None
-        user.email_verification_expiry = None
+        won = (
+            db.query(User)
+            .filter(
+                User.id == user.id,
+                User.email_verified_at.is_(None),
+                User.email_verification_token_hash == token_hash,
+            )
+            .update(
+                {User.email_verified_at: datetime.now(timezone.utc), User.email_verification_expiry: None},
+                synchronize_session=False,
+            )
+        )
         db.commit()
+        if won != 1:
+            raise EmailVerificationError("used")   # another request got there first
         db.refresh(user)
         return user
 

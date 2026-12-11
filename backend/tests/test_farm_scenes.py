@@ -179,7 +179,7 @@ def test_scale_value_is_not_used_for_weight_or_readiness_until_the_user_confirms
                         lambda crops: ([ChickenObservation.model_validate(raw) for _ in crops],
                                        {"requests": 1, "prompt_tokens": 0, "output_tokens": 0,
                                         "providers": ["mock"], "failed": False}))
-    monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1, weight=1.9)]))
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result([_det(1, weight=1.9)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     chicken = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
 

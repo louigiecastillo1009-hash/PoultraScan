@@ -166,11 +166,7 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
         <SectionHeading
           eyebrow="Detections"
           title="Chicken Results"
-          description={
-            multiAngle
-              ? 'Each photo angle is analyzed independently. The same bird may appear more than once; these are observations, not a unique flock count.'
-              : 'Details for each detected chicken.'
-          }
+          description={multiAngle ? 'The same chicken may appear in more than one photo.' : undefined}
           action={
             <div className="flex items-center gap-3">
               <span className="hidden text-[11px] font-medium text-muted sm:inline">

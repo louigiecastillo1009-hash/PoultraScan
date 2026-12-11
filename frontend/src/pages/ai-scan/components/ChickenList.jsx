@@ -49,7 +49,6 @@ export default function ChickenList({ chickens }) {
                 <span className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-semibold text-[#101107]">
                     Chicken {chicken.tracking_id ?? '—'}
-                    {chicken.angle ? ` · ${chicken.angle}` : ''}
                   </span>
                   <span className={`inline-flex items-center gap-1 text-xs font-medium ${healthColor}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />

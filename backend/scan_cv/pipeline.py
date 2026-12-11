@@ -1,12 +1,18 @@
 """Shared scan pipeline for both modes. Mode only changes the eligibility rules."""
 from __future__ import annotations
 
+import dataclasses
+from typing import Callable
+
+from . import gate
 from .calibration import calibrate
 from .config import ScanParams, load_params
 from .detector import detect, enhance
 from .features import extract_features
 from .quality import decode_image, measure_quality
+from .recognition import Evidence, local_verdict, settle
 from .validation import validate_detections
+from utils.user_messages import SCAN_MESSAGES
 from .weight_model import predict_weight
 
 SINGLE, MULTIPLE = "single", "multiple"
@@ -16,25 +22,66 @@ def guidance(mode: str, quality: dict, detections: list[dict], calibration: dict
     """One actionable instruction plus whether capture is allowed."""
     n = len(detections)
     if "BLURRY" in quality["issues"]:
-        return {"code": "HOLD_STEADY", "message": "Hold your camera steady (image is blurry).", "can_capture": False}
-    if "TOO_DARK" in quality["issues"] or "TOO_BRIGHT" in quality["issues"]:
-        return {"code": "IMPROVE_LIGHTING", "message": "Improve lighting.", "can_capture": False}
+        return {"code": "HOLD_STEADY", "message": SCAN_MESSAGES["BLURRY"], "can_capture": False}
+    if "TOO_DARK" in quality["issues"]:
+        return {"code": "IMPROVE_LIGHTING", "message": SCAN_MESSAGES["LIGHTING"], "can_capture": False}
+    if "TOO_BRIGHT" in quality["issues"]:
+        return {"code": "IMPROVE_LIGHTING", "message": SCAN_MESSAGES["TOO_BRIGHT"], "can_capture": False}
     if n == 0:
-        return {"code": "NO_CHICKEN", "message": "No chicken detected.", "can_capture": False}
+        return {"code": "NO_CHICKEN", "message": SCAN_MESSAGES["NO_CHICKEN"], "can_capture": False}
     if mode == SINGLE and n > 1:
-        return {"code": "MULTIPLE_DETECTED",
-                "message": f"{n} chickens detected. Use Multiple Chicken Scan, or frame one chicken.",
-                "can_capture": False}
+        return {"code": "MULTIPLE_DETECTED", "message": SCAN_MESSAGES["MULTIPLE_SINGLE"], "can_capture": False}
     if all(d.get("count_only") for d in detections):
         return {"code": "COUNT_ONLY", "can_capture": False, "count": n,
-                "message": f"Counted {n} chicken{'s' if n != 1 else ''}. Too small for weight or health checks; move closer for those."}
+                "message": f"Counted {n} chicken{'s' if n != 1 else ''}. Move closer for weight and health checks."}
     if not any(d["valid"] for d in detections):
         first = detections[0]
         return {"code": first["validation_status"], "message": first["message"], "can_capture": False}
-    result = {"code": "READY", "message": "Ready to scan.", "can_capture": True}
+    result = {"code": "READY", "message": SCAN_MESSAGES["READY"], "can_capture": True}
     if not calibration.get("available"):
-        result["note"] = "Calibration required for a measured weight: legacy estimates stay unverified."
+        result["note"] = "Place the measurement marker beside the chicken for a measured weight."
     return result
+
+
+def whole_photo_detection(width: int, height: int) -> dict:
+    """A region covering the whole photo, used ONLY when the vision check confirmed a single chicken
+    that the box detector could not locate. It is labelled as such (box_source), carries no confidence
+    and no measurements, and is not drawn: nothing here pretends to be a detected chicken box."""
+    full = {"x": 0.0, "y": 0.0, "width": float(width), "height": float(height)}
+    norm = {"x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0}
+    return {
+        "detection_id": 1, "confidence": None, "bounding_box": full, "box_norm": norm, "display_box_norm": norm,
+        "count_only": False, "area_fraction": 1.0, "body_visibility": 1.0, "overlap_fraction": 0.0,
+        "validation_status": "AI_CONFIRMED", "valid": True, "framing": None, "box_source": "photo",
+        "message": SCAN_MESSAGES["READY"],
+    }
+
+
+def recognise(image, image_bytes: bytes, boxes: list[dict], weak: list[dict], quality: dict,
+              params: ScanParams, verifier) -> tuple[list[dict], dict]:
+    """Decide whether the photo shows a chicken. Returns (boxes to keep, recognition summary)."""
+    evidence = Evidence(
+        strong_boxes=len(boxes), weak_boxes=len(weak),
+        detector_top=max((b["confidence"] for b in boxes + weak), default=0.0),
+        gate_whole=gate.chicken_score(image), gate_crop=gate.best_crop_score(image, boxes),
+    )
+    local = local_verdict(evidence, params.gate_accept)
+    answer = None
+    ask = (params.ai_verification and quality["ok"] and local.state == "UNCERTAIN"
+           and (local.reason != "no_evidence" or params.ai_verify_no_evidence))
+    if ask:
+        answer = verifier(image_bytes)
+    settled = settle(local, answer, asked=bool(ask))
+    summary = {**settled, "local": local.state, "evidence": evidence.to_public(), "ai_asked": bool(ask)}
+
+    if settled["verdict"] == "NO_CHICKEN":
+        return [], summary
+    if settled["verdict"] == "CONFIRMED" and settled["source"] == "ai" and not boxes:
+        if (answer.get("count") or 1) > 1:
+            # Several chickens but nothing to box them with: a count alone is not a scan.
+            summary["verdict"] = "UNCONFIRMED"
+            summary["reason"] = "ai_count_without_boxes"
+    return boxes, summary
 
 
 def drop_weak_when_confident(boxes: list[dict], params: ScanParams) -> tuple[list[dict], int]:
@@ -52,20 +99,41 @@ def drop_weak_when_confident(boxes: list[dict], params: ScanParams) -> tuple[lis
 
 
 def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
-            enhanced: bool | None = None) -> dict:
+            enhanced: bool | None = None, verifier: Callable[[bytes], dict | None] | None = None) -> dict:
     params = params or load_params()
     image = decode_image(image_bytes)
     h, w = image.shape[:2]
     quality = measure_quality(image, params)
     calibration = calibrate(image, params)
-    boxes, ignored = detect(image, params), 0
+    # Final-photo checks ask "is it really a chicken?" (`verifier` given): detect from a lower floor once,
+    # keep the confident boxes as before and use the rest only as weak evidence. Live frames skip this.
+    weak: list[dict] = []
+    if verifier is not None:
+        raw = detect(image, dataclasses.replace(params, min_confidence=min(params.weak_floor, params.min_confidence)))
+        boxes = [b for b in raw if b["confidence"] >= params.min_confidence]
+        weak = [b for b in raw if b["confidence"] < params.min_confidence]
+        ignored = 0
+    else:
+        boxes, ignored = detect(image, params), 0
     # One chicken is the point of a single scan: tiling is for flocks and large photos only.
     boxes, detection_info = enhance(image, boxes, params, enhanced if mode == MULTIPLE else False)
+    recognition = None
     if mode == SINGLE:
         boxes, ignored = drop_weak_when_confident(boxes, params)
+    if verifier is not None:
+        boxes, recognition = recognise(image, image_bytes, boxes, weak, quality, params, verifier)
     detections = validate_detections(boxes, w, h, calibration, params)
+    if recognition and recognition["verdict"] == "CONFIRMED" and not detections:
+        detections = [whole_photo_detection(w, h)]   # the vision check saw a chicken the detector could not box
 
     for d in detections:
+        if d.get("box_source") == "photo":
+            # Whole-photo region from the vision check: recognised, but nothing here can be measured.
+            d["features"] = {"box_long_px": None, "box_short_px": None, "box_area_px": None, "aspect_ratio": None,
+                             "body_length_cm": None, "body_width_cm": None, "body_area_cm2": None, "scale_method": None}
+            d["weight"] = {"weight_kg": None, "method": "unavailable", "model_version": None, "reason": "NOT_MEASURABLE"}
+            d["weight_eligibility"] = "INELIGIBLE"
+            continue
         feats = extract_features(d, calibration)
         d["features"] = feats
         if d["valid"]:
@@ -86,6 +154,12 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         accepted = quality["ok"] and len(detections) == 1 and detections[0]["valid"]
     else:
         accepted = quality["ok"] and any(d["valid"] for d in detections)
+    verdict = recognition["verdict"] if recognition else None
+    if verdict in ("UNCONFIRMED", "NO_CHICKEN"):
+        accepted = False
+    guide = guidance(mode, quality, detections, calibration)
+    if verdict == "UNCONFIRMED" and quality["ok"]:
+        guide = {"code": "UNCONFIRMED", "message": SCAN_MESSAGES["UNCONFIRMED"], "can_capture": False}
     return {
         "mode": mode, "image_width": w, "image_height": h,
         "total_detected": len(detections),
@@ -93,9 +167,11 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         "weight_eligible_count": sum(d["weight_eligibility"] == "ELIGIBLE" for d in detections),
         "needs_rescan_count": sum(not d["valid"] for d in detections),
         "detections": detections, "quality": quality, "calibration": calibration,
-        "guidance": guidance(mode, quality, detections, calibration), "accepted": accepted,
+        "guidance": guide, "accepted": accepted,
+        "recognition": recognition,
+        # Superseded by the recognition check on final photos; still honoured for plain live frames.
         "legacy_fallback": bool(
-            mode == MULTIPLE and not detections and quality["ok"]
+            verifier is None and mode == MULTIPLE and not detections and quality["ok"]
             and params.allow_legacy_detector_fallback
         ),
         "detection_mode": detection_info,

@@ -13,6 +13,11 @@ from PIL import UnidentifiedImageError
 from services.detection_service import DetectionService
 from utils.gemini_image_counter import GeminiCountingError, ImageQualityError
 from utils.image_converter import convert_to_jpeg
+from utils.user_messages import ERRORS
+
+import logging
+
+logger = logging.getLogger("poultry.detection")
 
 MAX_FILE_SIZE_MB = 10
 
@@ -48,7 +53,7 @@ class DetectionController:
         if size_mb > MAX_FILE_SIZE_MB:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"File too large ({size_mb:.2f} MB). Max allowed is {MAX_FILE_SIZE_MB} MB"
+                detail=ERRORS["image_too_large"].format(mb=MAX_FILE_SIZE_MB)
             )
 
         # Try to convert — this is the real validation. If Pillow can't
@@ -58,12 +63,13 @@ class DetectionController:
         except UnidentifiedImageError:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Unsupported or corrupted image file. Could not read image data."
+                detail=ERRORS["invalid_image"]
             )
-        except Exception as e:
+        except Exception:
+            logger.exception("image conversion failed")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Failed to process image: {str(e)}"
+                detail=ERRORS["invalid_image"]
             )
 
         # DEBUG: save the exact converted bytes we're about to send to
@@ -108,15 +114,17 @@ class DetectionController:
                 detail=str(e)
             )
 
-        except GeminiCountingError as e:
+        except GeminiCountingError:
+            logger.exception("chicken counting failed")
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Gemini counting failed: {str(e)}"
+                detail=ERRORS["detection_failed"]
             )
 
-        except Exception as e:
+        except Exception:
             db.rollback()
+            logger.exception("unexpected error during chicken detection")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Unexpected error during chicken detection: {str(e)}"
+                detail=ERRORS["scan_failed"]
             )

@@ -32,7 +32,7 @@ def test_two_confident_chickens_still_block_a_single_scan(monkeypatch):
     out = run(monkeypatch, [box(100, 200, 400, 600, 0.9), box(600, 200, 900, 600, 0.85)])
     assert out["total_detected"] == 2 and out["ignored_low_confidence"] == 0
     assert out["guidance"]["code"] == "MULTIPLE_DETECTED" and out["accepted"] is False
-    assert "2 chickens detected" in out["guidance"]["message"]
+    assert out["guidance"]["message"] == "Keep only one chicken in the frame."
 
 
 def test_only_weak_detections_are_reported_as_low_confidence_not_hidden(monkeypatch):

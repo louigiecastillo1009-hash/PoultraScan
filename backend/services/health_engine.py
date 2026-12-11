@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from pydantic import ValidationError
 
+from utils.user_messages import (HEALTH_INVALID, HEALTH_RECOMMENDATIONS, HEALTH_UNAVAILABLE, REGION_TEXT,
+                                  health_summary)
 from schemas.analysis_schema import (
     STATUS_LABELS, ChickenObservation, ObservationStatus, ScreeningStatus, Visibility,
 )
@@ -33,11 +35,11 @@ def _report(kb, status, reasons, assessed, not_assessed, observations, uncertain
             associations, reported, missing, quality, provider_unavailable=False):
     recs = []
     if status == ScreeningStatus.URGENT_VET_ASSESSMENT:
-        recs.append("Isolate the bird from the flock and contact a veterinarian or your local animal health authority now.")
+        recs.append(HEALTH_RECOMMENDATIONS["URGENT_VET_ASSESSMENT"])
     elif status == ScreeningStatus.FURTHER_EXAMINATION_RECOMMENDED:
-        recs.append("Have a veterinarian examine the bird; the listed conditions need laboratory or clinical confirmation.")
+        recs.append(HEALTH_RECOMMENDATIONS["FURTHER_EXAMINATION_RECOMMENDED"])
     elif status == ScreeningStatus.POSSIBLE_VISIBLE_ABNORMALITIES:
-        recs.append("Watch this bird and re-check it. Ask a veterinarian if the sign persists or others appear.")
+        recs.append(HEALTH_RECOMMENDATIONS["POSSIBLE_VISIBLE_ABNORMALITIES"])
     seen = set()
     for a in associations:
         if a["veterinary_recommendation"] and a["veterinary_recommendation"] not in seen:
@@ -46,6 +48,7 @@ def _report(kb, status, reasons, assessed, not_assessed, observations, uncertain
     return {
         "status": status.value,
         "status_label": STATUS_LABELS[status],
+        "summary": health_summary(status.value),   # one plain sentence for the headline
         "reasons": reasons,
         "assessed_regions": sorted(assessed),
         "not_assessed_regions": sorted(not_assessed),
@@ -70,12 +73,12 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
     kb = kb or load_knowledge()
 
     if raw_observation is None:
-        return _unavailable(kb, "Health analysis was unavailable for this chicken. Please try again later.")
+        return _unavailable(kb, HEALTH_UNAVAILABLE)
     try:
         obs = (raw_observation if isinstance(raw_observation, ChickenObservation)
                else ChickenObservation.model_validate(raw_observation))
     except ValidationError:
-        return _unavailable(kb, "The analysis response was invalid and was discarded. Please rescan.")
+        return _unavailable(kb, HEALTH_INVALID)
 
     # Farmer-reported items stay separate from AI-observed evidence.
     reported_ids = []
@@ -199,17 +202,17 @@ def _region_findings(obs, observations, uncertain, kb) -> list[dict]:
     for region in kb.rules.key_regions:
         vis = obs.regions.get(region)
         if vis is None:
-            status, text = "NOT_ASSESSED", "Not assessed: the photo did not show this region."
+            status, text = "NOT_ASSESSED", REGION_TEXT["NOT_ASSESSED"]
         elif vis == Visibility.NOT_VISIBLE:
-            status, text = "NOT_VISIBLE", "Not visible in this photo (hidden or out of frame)."
+            status, text = "NOT_VISIBLE", REGION_TEXT["NOT_VISIBLE"]
         elif region in flagged:
-            status, text = "POSSIBLE_ABNORMALITY", "Possible abnormality: " + ", ".join(flagged[region]).lower() + "."
+            status, text = "POSSIBLE_ABNORMALITY", REGION_TEXT["POSSIBLE_ABNORMALITY"].format(what=", ".join(flagged[region]).lower())
         elif region in unsure:
-            status, text = "UNCERTAIN", "Something may be present here but it was not clear enough to count."
+            status, text = "UNCERTAIN", REGION_TEXT["UNCERTAIN"]
         elif vis == Visibility.PARTLY_VISIBLE:
-            status, text = "PARTLY_VISIBLE", "Only partly visible; no abnormality seen in the part shown."
+            status, text = "PARTLY_VISIBLE", REGION_TEXT["PARTLY_VISIBLE"]
         else:
-            status, text = "NO_VISIBLE_ABNORMALITY", "No visible abnormality."
+            status, text = "NO_VISIBLE_ABNORMALITY", REGION_TEXT["NO_VISIBLE_ABNORMALITY"]
         out.append({"region": region, "status": status, "text": text})
     return out
 
@@ -228,10 +231,12 @@ def legacy_disease_label(status: str) -> str:
 
 def summarize_screening(screening: dict) -> str:
     """Deterministic farmer-facing summary (no provider request needed)."""
-    parts = [screening["status_label"] + "."]
-    parts.extend(screening["reasons"][:2])
+    parts = [screening.get("summary") or screening["status_label"] + "."]
+    for reason in screening["reasons"][:2]:
+        if reason not in parts[0]:
+            parts.append(reason)
     if screening["possible_conditions"]:
-        parts.append("Listed in the references for: "
+        parts.append("The references link these signs to: "
                      + ", ".join(c["name"] for c in screening["possible_conditions"][:3])
                      + ". This is not a diagnosis.")
     if screening["recommendations"]:

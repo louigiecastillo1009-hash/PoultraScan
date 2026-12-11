@@ -19,6 +19,11 @@ MAX_SIDE = 1920  # enough for detection + marker; bounds CPU cost
 MAX_PIXELS = 60_000_000  # refuse absurd dimensions before decoding them
 
 
+def _vision_check(image_bytes: bytes):
+    from utils.chicken_verifier import verify_chicken
+    return verify_chicken(image_bytes)
+
+
 def normalise_mode(mode: str | None) -> str:
     mode = (mode or MULTIPLE).lower()
     if mode not in VALID_MODES:
@@ -51,11 +56,13 @@ def prepare_image(contents: bytes) -> bytes:
     return out.getvalue()
 
 
-def validate_image(contents: bytes, mode: str | None) -> dict:
+def validate_image(contents: bytes, mode: str | None, final: bool = False) -> dict:
+    """`final` = a photo being submitted (upload or captured frame): it also gets the recognition
+    check (on-device classifier, then the vision model only if that is unclear). Live frames never do."""
     mode = normalise_mode(mode)
     jpeg = prepare_image(contents)
     try:
-        return analyze(jpeg, mode)
+        return analyze(jpeg, mode, verifier=_vision_check if final else None)
     except DetectorUnavailable:
         logger.exception("Chicken detector unavailable")
         # Never silently bypass validation when a dependency fails.

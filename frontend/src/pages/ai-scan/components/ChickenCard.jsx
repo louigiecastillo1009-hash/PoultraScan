@@ -50,11 +50,11 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
   if (isUncertain) return (
     <article className="rounded-2xl border border-ink/10 bg-paper p-5 shadow-card">
       <h3 className="font-semibold">
-        {chicken.angle ? `${chicken.angle} · ` : ''}Chicken {chicken.tracking_id} — {chicken.disease}
+        Chicken {chicken.tracking_id} — {chicken.disease}
       </h3>
       <p className="mt-3 text-sm">
         {chicken.cannot_assess_reason || chicken.reasoning || chicken.care_tips
-          || 'This photo could not be assessed clearly. Please retake it with the whole bird visible.'}
+          || 'Take a clearer photo with the whole chicken in view.'}
       </p>
       <p className="mt-3 text-sm text-muted">
         {chicken.display_weight != null
@@ -88,7 +88,6 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
       <header className="flex items-center justify-between gap-3 border-b border-ink/10 bg-cream-deep/45 px-5 py-3.5">
         <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-olive">
           Chicken {chicken.tracking_id ?? '—'}
-          {chicken.angle ? ` · ${chicken.angle}` : ''}
         </span>
         <span className={`badge ${severity.bg} ${severity.text}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${severity.dot}`} aria-hidden="true" />
@@ -212,7 +211,7 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
           }`}
         >
           <p className={`text-[11px] font-semibold ${marketReady ? 'text-sage-dark' : chicken.market_status === 'URGENT_EXAMINATION_REQUIRED' ? 'text-critical' : 'text-muted'}`}>
-            {chicken.market_ready_label || (marketReady ? 'Market ready' : 'Not ready')}
+            {chicken.market_ready_label}
           </p>
           {chicken.market_ready_note && (
             <p className="mt-0.5 text-[10px] text-muted">{chicken.market_ready_note}</p>

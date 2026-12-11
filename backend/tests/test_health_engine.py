@@ -29,7 +29,7 @@ def status(**kw):
 def test_clean_chicken_with_enough_regions_has_no_visible_abnormalities():
     r = screen_chicken(obs())
     assert r["status"] == "NO_VISIBLE_ABNORMALITIES"
-    assert r["status_label"] == "No visible abnormalities in assessed regions"
+    assert r["status_label"] == "No visible health issues detected"
     assert r["diagnosis_confirmed"] is False and "veterinary" in r["disclaimer"].lower()
     assert r["possible_conditions"] == []
 

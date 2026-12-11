@@ -1,3 +1,4 @@
+import { plainError } from "../utils/plainLanguage.js";
 // Backend base URL
 export const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -52,10 +53,10 @@ export function setAuthToken(token) {
 const DEFAULT_TIMEOUT_MS = 120000;
 
 const FRIENDLY = {
-  timeout: "This is taking longer than expected. Please try again.",
-  network: "Can't reach the server. Check your internet connection and try again.",
-  unavailable: "The scanning service is busy or starting up. Please try again in a moment.",
-  server: "Something went wrong on our side. Please try again.",
+  timeout: "The scan is taking too long. Please try again.",
+  network: "We couldn't connect. Check your internet connection and try again.",
+  unavailable: "The scanning service is temporarily unavailable. Please try again.",
+  server: "We couldn't complete that. Please try again.",
 };
 
 function failure(kind, status, detail) {
@@ -148,10 +149,13 @@ async function send(path, options, isFormData, signal, wasTimeout, callerSignal)
     // Proxy errors and unexpected crashes never show raw server text to a farmer.
     if (res.status === 502 || res.status === 504) throw failure("unavailable", res.status, data?.detail);
     if (res.status === 500) throw failure("server", res.status, data?.detail);
-    const message = formatErrorDetail(data?.detail, data?.message || res.statusText);
+    const message = plainError(
+      Object.assign(new Error(formatErrorDetail(data?.detail, data?.message || res.statusText)), { status: res.status }),
+    );
     const error = new Error(message);
     error.status = res.status;
     error.detail = data?.detail;
+    error.code = data?.code;
     throw error;
   }
 

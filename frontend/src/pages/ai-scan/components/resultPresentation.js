@@ -1,13 +1,15 @@
+import { diseaseText, marketLabel } from '../../../utils/plainLanguage.js';
+
 // Presentation only: keep persisted/provider states intact.
 export function presentChicken(chicken) {
   const unavailable =
     chicken.assessment_status === 'UNAVAILABLE' || chicken.model_version === 'n/a';
   const retake = chicken.assessable === false || chicken.disease === 'CANNOT_ASSESS';
 
-  let disease = chicken.disease;
-  if (retake) disease = 'Retake photo';
-  else if (unavailable) disease = 'Analysis temporarily unavailable';
-  else if (disease === 'UNKNOWN') disease = 'No clear signs detected';
+  let disease = diseaseText(chicken);
+  if (retake) disease = 'Please retake the photo';
+  else if (unavailable) disease = 'Health check unavailable. Please try again.';
+  else if (chicken.disease === 'UNKNOWN') disease = 'No clear signs';
 
   // User corrections win over AI estimates; the original estimate stays on
   // the object so the card can still show what the scan produced.
@@ -33,8 +35,7 @@ export function presentChicken(chicken) {
       chicken.weight_method ??
       (weightSource === 'user' ? 'user_measured' : weightSource === 'ai' ? 'legacy_visual' : null),
     oil_source: oilSource,
-    market_ready_label:
-      chicken.market_ready_label ?? (chicken.market_ready ? 'Market ready' : 'Check weight'),
+    market_ready_label: marketLabel(chicken),
     breed: chicken.breed?.toUpperCase() === 'UNKNOWN' ? null : chicken.breed,
   };
 }

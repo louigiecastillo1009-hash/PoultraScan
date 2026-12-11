@@ -38,6 +38,11 @@ class ScanParams:
     tile_time_budget_s: float = 8.0       # stop tiling (and say so) after this long
     tile_max_box_fraction: float = 0.60   # a box covering most of a tile is not a small bird
     small_box_fraction: float = 0.10      # auto-tile when typical box long side < this x image long side
+    # --- recognition (is it a chicken?) ---
+    weak_floor: float = 0.25              # detector boxes from here to min_confidence count as weak evidence
+    gate_accept: float = 0.10             # on-device classifier score that agrees with a detector box
+    ai_verification: bool = True          # ask the vision model when the local evidence is unclear (never live)
+    ai_verify_no_evidence: bool = True    # also ask when there is no local evidence at all (hard scenes)
     # --- display box (visual only; never used for measurements) ---
     display_padding: float = 0.08         # expand each side by this share of the box size
     # Smaller than this (short side, analysed pixels) a bird can be counted but not measured or assessed.

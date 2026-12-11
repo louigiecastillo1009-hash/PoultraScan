@@ -154,6 +154,7 @@ def test_quota_retry_replaces_previous_rows(tmp_path, monkeypatch):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
     from database.base import Base
+    from models.user import User  # noqa: F401  (FK target of farms; must be registered before create_all)
     from models.scan_session import ScanSession, ScanType, ScanStatus
     from models.ai_prediction import AIPrediction
     from models.chicken_image import ChickenImage
@@ -192,7 +193,7 @@ def test_quota_retry_replaces_previous_rows(tmp_path, monkeypatch):
                                            dict(META)))
 
         second = AIPredictionService.predict(db, 1, "FRONT")
-        assert second["chickens"][0]["disease"] == "No visible abnormalities in assessed regions"
+        assert second["chickens"][0]["disease"] == "No visible health issues detected"
         assert second["chickens"][0]["estimated_weight"] == 2.0
         assert db.query(AIPrediction).count() == 1
         assert db.query(ChickenImage).count() == 1

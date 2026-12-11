@@ -37,7 +37,6 @@ export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-[12.5px] font-semibold text-ink">
               Chicken #{chicken.tracking_id ?? chicken.detected_chicken_id}
-              {chicken.angle ? ` · ${chicken.angle}` : ''}
             </p>
             <Badge tone={chicken.healthy == null ? 'neutral' : chicken.healthy ? 'success' : 'danger'} size="sm">
               {chicken.disease}

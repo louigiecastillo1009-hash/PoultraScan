@@ -3,12 +3,14 @@ import logging
 import os
 
 from sqlalchemy.orm import Session
-from fastapi import status, Response, HTTPException
+from fastapi import status, Response, HTTPException, Request
 from fastapi.responses import JSONResponse
 from starlette.background import BackgroundTask
 from database.database import SessionLocal
 from utils.jwt_handler import ACCESS_TOKEN_EXPIRE_MINUTES
-from services.user_service import UserService
+from services.user_service import UserService, EmailVerificationError
+from middleware.auth_middleware import optional_user_id
+from utils.rate_limit import enforce, resend_limiter, verify_limiter
 from services.notification_service import NotificationService
 from services.email_service import EmailService, app_url
 from utils.google_auth import get_google_user_info
@@ -91,6 +93,34 @@ def _send_verification_email_task(email: str, token: str, name: str) -> None:
         logger.warning("Failed to send verification email to %s: %s", email, exc)
 
 
+def _set_session_cookie(response, token: str, max_age: int) -> None:
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        samesite="none",
+        secure=True,
+        max_age=max_age,
+    )
+
+
+def _session_response(db: Session, user, content: dict) -> JSONResponse:
+    """A fresh session for `user` (same token, cookie and first-login hooks as a normal login)."""
+    token = UserService.generate_token_for_user(user)
+    NotificationService.create(db, CreateNotificationSchema(
+        user_id=user.id,
+        title="Logged in",
+        message=f"You logged in as {user.username}.",
+    ))
+    response = JSONResponse(
+        status_code=status.HTTP_200_OK,
+        content={**content, "access_token": token},
+        background=_welcome_email_task_for(db, user),
+    )
+    _set_session_cookie(response, token, DEFAULT_SESSION_MAX_AGE)
+    return response
+
+
 class AuthController:
 
     @staticmethod
@@ -111,12 +141,38 @@ class AuthController:
         )
 
     @staticmethod
-    def verify_email(payload: VerifyEmailSchema, db: Session):
-        UserService.verify_email_token(db, payload.token)
-        return {"message": "Your email has been verified. You can now sign in."}
+    def verify_email(payload: VerifyEmailSchema, request: Request, db: Session):
+        """Verify the address, then sign the person in with the normal session mechanism.
+
+        The link token is only ever used to prove ownership of the address; the session is a fresh
+        access token issued by the same code path as login, never the link token itself.
+        """
+        enforce(verify_limiter, request, "verify")
+        try:
+            user = UserService.verify_email_token(db, payload.token)
+        except EmailVerificationError as exc:
+            return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail, "code": exc.code})
+
+        verified = {"message": "Email verified.", "verified": True}
+
+        # Another account is already signed in in this browser: never switch silently.
+        signed_in_as = optional_user_id(request)
+        if signed_in_as is not None and signed_in_as != user.id:
+            return JSONResponse(status_code=status.HTTP_200_OK,
+                                content={**verified, "session": False, "reason": "OTHER_ACCOUNT_SIGNED_IN"})
+
+        try:
+            response = _session_response(db, user, {**verified, "session": True})
+        except Exception:
+            # Verified is saved; only the sign-in failed. The person can sign in normally.
+            logger.exception("session creation failed after verifying user %s", user.id)
+            return JSONResponse(status_code=status.HTTP_200_OK,
+                                content={**verified, "session": False, "reason": "SESSION_FAILED"})
+        return response
 
     @staticmethod
-    def resend_verification(payload: ResendVerificationSchema, db: Session):
+    def resend_verification(payload: ResendVerificationSchema, request: Request, db: Session):
+        enforce(resend_limiter, request, "resend")
         # Same response no matter what, so this can't be used to discover
         # which emails are registered or already verified.
         generic = JSONResponse(

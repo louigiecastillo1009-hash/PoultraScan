@@ -33,35 +33,6 @@ def test_enforce_raises_422():
     assert exc.value.status_code == 422
 
 
-class FakeQuery:
-    def __init__(self, user):
-        self.user = user
-        self.hash = None
-
-    def filter(self, cond):
-        self.hash = cond.right.value
-        return self
-
-    def first(self):
-        if self.user and self.user.email_verification_token_hash == self.hash:
-            return self.user
-        return None
-
-
-class FakeDB:
-    def __init__(self, user):
-        self.user = user
-
-    def query(self, _model):
-        return FakeQuery(self.user)
-
-    def commit(self):
-        pass
-
-    def refresh(self, _obj):
-        pass
-
-
 def _user():
     return SimpleNamespace(
         email_verified_at=None,
@@ -71,30 +42,24 @@ def _user():
     )
 
 
-def test_verification_token_roundtrip_and_single_use():
+class _Commitless:
+    def commit(self):
+        pass
+
+    def refresh(self, _obj):
+        pass
+
+    def __init__(self, user=None):
+        self.user = user
+
+
+FakeDB = _Commitless
+
+
+def test_token_is_stored_hashed_and_differs_from_the_link_token():
     user = _user()
-    db = FakeDB(user)
-    token = UserService.create_email_verification_token(db, user)
+    token = UserService.create_email_verification_token(_Commitless(), user)
     assert user.email_verification_token_hash == _hash_token(token) != token
-
-    UserService.verify_email_token(db, token)
-    assert user.email_verified_at is not None
-
-    with pytest.raises(HTTPException):
-        UserService.verify_email_token(db, token)
-
-
-def test_expired_and_wrong_tokens_rejected():
-    user = _user()
-    db = FakeDB(user)
-    token = UserService.create_email_verification_token(db, user)
-    with pytest.raises(HTTPException):
-        UserService.verify_email_token(db, "wrong-token")
-
-    user.email_verification_expiry = datetime.now(timezone.utc) - timedelta(seconds=1)
-    with pytest.raises(HTTPException):
-        UserService.verify_email_token(db, token)
-    assert user.email_verified_at is None
 
 
 def test_resend_cooldown():

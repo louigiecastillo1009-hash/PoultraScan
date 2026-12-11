@@ -20,13 +20,14 @@ export const SCAN_MODES = {
 
 const STATUS = {
   READY: { label: 'Ready', tone: 'ok', glyph: '✓' },
-  LOW_CONFIDENCE: { label: 'Low confidence', tone: 'warn', glyph: '!' },
-  PARTIALLY_VISIBLE: { label: 'Partly visible', tone: 'warn', glyph: '!' },
-  INSUFFICIENT_FRAMING: { label: 'Framing off', tone: 'warn', glyph: '!' },
+  AI_CONFIRMED: { label: 'Chicken detected', tone: 'ok', glyph: '✓' },
+  LOW_CONFIDENCE: { label: 'Not sure', tone: 'warn', glyph: '!' },
+  PARTIALLY_VISIBLE: { label: 'Not fully in view', tone: 'warn', glyph: '!' },
+  INSUFFICIENT_FRAMING: { label: 'Adjust camera', tone: 'warn', glyph: '!' },
   TOO_CLOSE: { label: 'Too close', tone: 'warn', glyph: '!' },
   TOO_FAR: { label: 'Too far', tone: 'warn', glyph: '!' },
-  OBSTRUCTED: { label: 'Obstructed', tone: 'bad', glyph: '✕' },
-  COUNT_ONLY: { label: 'Counting only', tone: 'neutral', glyph: '#' },
+  OBSTRUCTED: { label: 'Blocked', tone: 'bad', glyph: '✕' },
+  COUNT_ONLY: { label: 'Too small to measure', tone: 'neutral', glyph: '#' },
 };
 
 export function statusInfo(code) {
@@ -42,7 +43,7 @@ export const TONE_CLASSES = {
 };
 
 export const WEIGHT_METHOD_LABELS = {
-  user_measured: 'Weighed on scale',
-  calibrated_regression: 'Calibrated estimate (experimental)',
-  legacy_visual: 'Legacy visual estimate (unverified)',
+  user_measured: 'Weighed on a scale',
+  calibrated_regression: 'Estimated from measurements',
+  legacy_visual: 'Estimated by AI \u2014 not measured',
 };

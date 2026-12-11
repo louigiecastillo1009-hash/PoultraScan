@@ -1,4 +1,5 @@
 import { MdInfoOutline, MdOpenInNew } from 'react-icons/md';
+import { healthText } from '../../../utils/plainLanguage.js';
 
 const STATUS_TONE = {
   NO_VISIBLE_ABNORMALITIES: { glyph: '✓', cls: 'bg-success-soft text-success' },
@@ -10,10 +11,10 @@ const STATUS_TONE = {
 };
 
 const STAGE_LABEL = {
-  health_reasoning: 'Findings reviewed for normal explanations and gaps',
-  evidence_verification: 'Questioned findings checked by a second, different model',
-  advanced_analysis: 'Disagreeing reviewers given a third opinion',
-  visual_verification: 'Photo re-checked by a second vision model',
+  health_reasoning: 'Findings checked for normal explanations',
+  evidence_verification: 'Doubtful findings checked a second time',
+  advanced_analysis: 'Extra check when the first two disagreed',
+  visual_verification: 'Photo looked at again by a second AI',
 };
 
 const REGION_LABEL = (r) => r.charAt(0).toUpperCase() + r.slice(1);
@@ -40,10 +41,10 @@ export default function HealthScreeningPanel({ screening }) {
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3.5 py-2.5">
         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${tone.cls}`}>
           <span aria-hidden="true">{tone.glyph}</span>
-          {screening.status_label}
+          {healthText(screening).label}
         </span>
         <span className="text-[10.5px] font-semibold text-sage-dark underline group-open:hidden">
-          Show screening details
+          View health details
         </span>
         <span className="hidden text-[10.5px] font-semibold text-sage-dark underline group-open:inline">
           Hide details
@@ -54,7 +55,7 @@ export default function HealthScreeningPanel({ screening }) {
         {screening.reasons?.length > 0 && <p>{screening.reasons.join(' ')}</p>}
 
         {observed.length > 0 && (
-          <Block title="AI-observed in the photo">
+          <Block title="Seen in the photo">
             <ul className="list-disc space-y-1 pl-4">
               {observed.map((o, i) => (
                 <li key={`${o.symptom_id}-${i}`}>
@@ -67,7 +68,7 @@ export default function HealthScreeningPanel({ screening }) {
         )}
 
         {uncertain.length > 0 && (
-          <Block title="Uncertain (not counted as findings)">
+          <Block title="Not clear (not counted)">
             <ul className="list-disc space-y-1 pl-4">
               {uncertain.map((o, i) => (
                 <li key={i}>{o.label}{o.note ? <span className="text-muted"> — {o.note}</span> : null}</li>
@@ -77,7 +78,7 @@ export default function HealthScreeningPanel({ screening }) {
         )}
 
         {reported.length > 0 && (
-          <Block title="Farmer-reported (not seen in the photo)">
+          <Block title="You reported (not seen in the photo)">
             <ul className="list-disc space-y-1 pl-4">
               {reported.map((r) => <li key={r.id}>{r.label}</li>)}
             </ul>
@@ -85,7 +86,7 @@ export default function HealthScreeningPanel({ screening }) {
         )}
 
         {conditions.length > 0 && (
-          <Block title="Conditions the references associate with these signs (not a diagnosis)">
+          <Block title="Linked in the references (not a diagnosis)">
             <ul className="space-y-2">
               {conditions.map((c) => (
                 <li key={c.condition_id} className="rounded-lg border border-ink/10 bg-cream-deep/45 p-2.5">
@@ -121,7 +122,7 @@ export default function HealthScreeningPanel({ screening }) {
         )}
 
         {adjustments.length > 0 && (
-          <Block title="Changes made after review">
+          <Block title="Changed after review">
             <ul className="list-disc space-y-1 pl-4">
               {adjustments.map((a, i) => (
                 <li key={i}>
@@ -137,7 +138,7 @@ export default function HealthScreeningPanel({ screening }) {
         )}
 
         {extraEvidence.length > 0 && (
-          <Block title="Evidence that would help">
+          <Block title="What would help">
             <ul className="list-disc space-y-1 pl-4">
               {extraEvidence.map((m, i) => <li key={i}>{m}</li>)}
             </ul>
@@ -145,7 +146,7 @@ export default function HealthScreeningPanel({ screening }) {
         )}
 
         {stages.length > 0 && (
-          <Block title="Checks performed">
+          <Block title="Checks done">
             <ul className="space-y-1">
               {stages.map((s, i) => (
                 <li key={i} className="flex gap-1.5">
@@ -159,17 +160,17 @@ export default function HealthScreeningPanel({ screening }) {
             </ul>
             <p className="mt-1 text-muted">
               {review?.independent_visual_confirmation
-                ? 'A second vision model also saw the flagged sign in the photo.'
-                : 'No second model has visually confirmed these findings; text-based checks are not a second look at the photo.'}
+                ? 'A second AI also saw this sign in the photo.'
+                : 'No second AI has looked at the photo to confirm these findings.'}
             </p>
             {review?.review_unavailable && (
-              <p className="mt-1 text-muted">Some checks could not run, so this result rests on the basic screening only.</p>
+              <p className="mt-1 text-muted">Some checks could not run, so this result is a basic check only.</p>
             )}
           </Block>
         )}
 
         {screening.region_findings?.length > 0 ? (
-          <Block title={screening.assessment_scope === 'PARTIAL' ? 'Body regions (partial assessment)' : 'Body regions'}>
+          <Block title={screening.assessment_scope === 'PARTIAL' ? 'Body parts (some not checked)' : 'Body parts'}>
             <ul className="space-y-0.5">
               {screening.region_findings.map((r) => (
                 <li key={r.region} className="flex gap-1.5">
@@ -180,13 +181,13 @@ export default function HealthScreeningPanel({ screening }) {
             </ul>
           </Block>
         ) : screening.assessed_regions?.length > 0 && (
-          <Block title="Regions assessed">
+          <Block title="Body parts checked">
             <p>{screening.assessed_regions.map(REGION_LABEL).join(', ')}</p>
           </Block>
         )}
 
         {screening.missing_information?.length > 0 && (
-          <Block title="Missing information">
+          <Block title="Missing">
             <ul className="list-disc space-y-1 pl-4">
               {screening.missing_information.map((m, i) => <li key={i}>{m}</li>)}
             </ul>
@@ -194,7 +195,7 @@ export default function HealthScreeningPanel({ screening }) {
         )}
 
         {screening.recommendations?.length > 0 && (
-          <Block title="Recommended next steps">
+          <Block title="What to do next">
             <ul className="list-disc space-y-1 pl-4">
               {screening.recommendations.map((m, i) => <li key={i}>{m}</li>)}
             </ul>
@@ -202,7 +203,7 @@ export default function HealthScreeningPanel({ screening }) {
         )}
 
         {screening.rescan_instructions?.length > 0 && (
-          <Block title="How to rescan">
+          <Block title="How to retake the photo">
             <ul className="list-disc space-y-1 pl-4">
               {screening.rescan_instructions.map((m, i) => <li key={i}>{m}</li>)}
             </ul>
@@ -211,7 +212,7 @@ export default function HealthScreeningPanel({ screening }) {
 
         <p className="flex items-start gap-1.5 text-[10.5px] text-muted">
           <MdInfoOutline className="mt-0.5 shrink-0 text-sm" aria-hidden="true" />
-          {screening.disclaimer} Knowledge base {screening.knowledge_version}.
+          {screening.disclaimer}
         </p>
       </div>
     </details>

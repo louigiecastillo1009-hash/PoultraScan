@@ -44,6 +44,8 @@ from models.scan_session import ScanSession, ScanStatus
 
 logger = logging.getLogger("poultry.scan")
 
+from utils.user_messages import ERRORS, HEALTH_LABELS  # noqa: E402
+
 MAX_FILE_SIZE_MB = 10
 UPLOAD_DIR = os.path.join("static", "uploads", "chicken_images")
 
@@ -151,7 +153,7 @@ class AIPredictionService:
         return assess_market_readiness(weight, healthy)
 
     # Validation statuses that still allow visual health screening.
-    HEALTH_ELIGIBLE = ("READY", "TOO_CLOSE", "TOO_FAR", "INSUFFICIENT_FRAMING")
+    HEALTH_ELIGIBLE = ("READY", "TOO_CLOSE", "TOO_FAR", "INSUFFICIENT_FRAMING", "AI_CONFIRMED")
 
     @staticmethod
     def _validation_fields(chicken):
@@ -335,12 +337,15 @@ class AIPredictionService:
             return AIPredictionService.CANNOT_ASSESS
         if disease_name == "UNKNOWN":
             return "No clear signs detected"
+        # Legacy stored value -> screening status code -> label (wording lives in utils/user_messages.py).
         screening_labels = {
-            "HEALTHY": "No visible abnormalities in assessed regions",
-            "POSSIBLE_ABNORMALITY": "Possible visible abnormalities",
-            "FURTHER_EXAMINATION": "Further examination recommended",
-            "URGENT_VET_ASSESSMENT": "Urgent veterinary assessment recommended",
-            "INSUFFICIENT_EVIDENCE": "Insufficient visual evidence",
+            legacy: HEALTH_LABELS[status] for legacy, status in {
+                "HEALTHY": "NO_VISIBLE_ABNORMALITIES",
+                "POSSIBLE_ABNORMALITY": "POSSIBLE_VISIBLE_ABNORMALITIES",
+                "FURTHER_EXAMINATION": "FURTHER_EXAMINATION_RECOMMENDED",
+                "URGENT_VET_ASSESSMENT": "URGENT_VET_ASSESSMENT",
+                "INSUFFICIENT_EVIDENCE": "INSUFFICIENT_VISUAL_EVIDENCE",
+            }.items()
         }
         if disease_name in screening_labels:
             return screening_labels[disease_name]
@@ -370,8 +375,9 @@ class AIPredictionService:
             convert_to_jpeg(contents)
         except UnidentifiedImageError:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unsupported or corrupted image file.")
-        except Exception as e:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Failed to process image: {str(e)}")
+        except Exception:
+            logger.exception("image conversion failed")
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, ERRORS["invalid_image"])
 
     @staticmethod
     def _save_image_to_disk(image_bytes: bytes) -> str:
@@ -791,7 +797,7 @@ class AIPredictionService:
             for i, (c, ch) in enumerate(zip(classifications, detected_chickens)):
                 guess = (c.get("screening") or {}).get("visual_weight_kg")
                 if (guess and c["disease_name"] != AIPredictionService.CANNOT_ASSESS and c["model_used"] != "n/a"
-                        and ch.validation_status in (None, "READY")):
+                        and ch.validation_status in (None, "READY", "AI_CONFIRMED")):
                     insights_list[i] = {"estimated_weight": guess, "weight_confidence": None}
 
         quota_exhausted = obs_meta["failed"] or insights_exhausted

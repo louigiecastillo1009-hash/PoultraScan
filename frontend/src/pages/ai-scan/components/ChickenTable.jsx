@@ -52,7 +52,6 @@ export default function ChickenTable({ chickens }) {
                   <tr className={`transition-colors ${isOpen ? 'bg-cream-deep/30' : 'hover:bg-cream-deep/40'}`}>
                     <td className={`${td} font-semibold text-[#101107] whitespace-nowrap`}>
                       Chicken {chicken.tracking_id ?? '—'}
-                      {chicken.angle ? ` · ${chicken.angle}` : ''}
                     </td>
                     <td className={td}>
                       <span className="inline-flex items-center gap-1.5">

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from database.database import get_db
@@ -32,17 +32,19 @@ def register(
 @router.post("/verify-email")
 def verify_email(
     payload: VerifyEmailSchema,
+    request: Request,
     db: Session = Depends(get_db)
 ):
-    return AuthController.verify_email(payload, db)
+    return AuthController.verify_email(payload, request, db)
 
 
 @router.post("/resend-verification")
 def resend_verification(
     payload: ResendVerificationSchema,
+    request: Request,
     db: Session = Depends(get_db)
 ):
-    return AuthController.resend_verification(payload, db)
+    return AuthController.resend_verification(payload, request, db)
 
 
 @router.post("/login")

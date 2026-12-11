@@ -247,7 +247,7 @@ def test_market_readiness_outcomes(weight, status, expected, ready):
 
 def test_ready_note_is_marked_preliminary_and_not_certification():
     note = decide_market_readiness(2.0, "NO_VISIBLE_ABNORMALITIES")["market_ready_note"]
-    assert "not a veterinary or food-safety certification" in note
+    assert "not a veterinary or food-safety certificate" in note
 
 
 def test_ai_downgrade_leads_to_pending_not_ready_never_to_automatic_approval():

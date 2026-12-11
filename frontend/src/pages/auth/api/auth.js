@@ -74,12 +74,15 @@ export function checkServerHealth() {
   });
 }
 
-export function verifyEmail(token) {
-  return apiRequest('/api/auth/verify-email', {
+export async function verifyEmail(token) {
+  const data = await apiRequest('/api/auth/verify-email', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token }),
   });
+  // Verifying also signs the person in; keep the fresh session token like a normal login does.
+  if (data?.session && data?.access_token) setAuthToken(data.access_token);
+  return data;
 }
 
 export function resendVerification(email) {

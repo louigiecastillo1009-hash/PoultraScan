@@ -142,7 +142,7 @@ def _det(valid=True, st="READY"):
 
 def test_single_mode_rejects_multiple_and_recommends_multi_scan():
     g = guidance("single", {"issues": []}, [_det(), _det()], NO_CAL)
-    assert g["code"] == "MULTIPLE_DETECTED" and not g["can_capture"] and "Multiple Chicken Scan" in g["message"]
+    assert g["code"] == "MULTIPLE_DETECTED" and not g["can_capture"] and g["message"] == "Keep only one chicken in the frame."
 
 
 def test_no_chicken_blocks_capture():

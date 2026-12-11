@@ -75,8 +75,7 @@ class ScanSummaryService:
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=f"A scan summary already exists for scan_session_id={scan_session_id}. "
-                       f"Use PUT /api/scan-summaries/{existing.id} to update it instead."
+                detail="A summary already exists for this scan."
             )
 
         total_detected = db.query(func.count(DetectedChicken.id)).filter(
@@ -86,8 +85,7 @@ class ScanSummaryService:
         if not total_detected:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"No detected chickens found for scan_session_id={scan_session_id}. "
-                       f"Cannot generate a summary for an empty/nonexistent session."
+                detail="There are no chickens in this scan to summarize."
             )
 
         prediction_query = db.query(AIPrediction).join(

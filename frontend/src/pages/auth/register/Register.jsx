@@ -46,12 +46,12 @@ function CheckEmailModal({ email, onDone }) {
           id="check-email-title"
           className="auth-display mt-5 text-[26px] font-semibold leading-tight tracking-[-0.03em] text-[#101107]"
         >
-          Check Your Inbox
+          Check Your Email
         </h2>
         <p className="mt-2 text-[13.5px] leading-6 text-[#555743]">
           We sent a verification link to{" "}
           <span className="font-semibold break-all text-[#101107]">{email}</span>.
-          Click it to activate your account, then sign in. The link expires in 24 hours.
+          Open it to finish setting up. You'll be signed in automatically. The link expires in 24 hours.
         </p>
 
         <div className="mt-6">

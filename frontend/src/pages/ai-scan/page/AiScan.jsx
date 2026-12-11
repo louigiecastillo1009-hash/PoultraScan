@@ -1,3 +1,4 @@
+import { createLatestRun } from '../utils/latestRun';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdHistory } from 'react-icons/md';
@@ -55,6 +56,9 @@ export default function AiScan() {
   const [providerNotice, setProviderNotice] = useState(null);
   const [stageNotice, setStageNotice] = useState(null);
   const submitting = useRef(false);
+  // Identifies the newest photo the person chose. Anything still running for an older choice is
+  // ignored when it finishes, so a slow or stale answer can never overwrite the current photo.
+  const latestRun = useRef(createLatestRun());
 
   const uploadInputRef = useRef(null);
 
@@ -79,9 +83,10 @@ export default function AiScan() {
 
   // Same deterministic backend check the live camera uses; rejects before a
   // session exists so a bad photo never creates an empty scan record.
-  const precheckFile = async (file) => {
+  const precheckFile = async (file, current) => {
     try {
-      const verdict = await validateScanImage({ image: file, mode: scanMode });
+      const verdict = await validateScanImage({ image: file, mode: scanMode, final: true });
+      if (!current()) return false;
       setValidation(verdict);
       if (!verdict.accepted && !verdict.legacy_fallback) {
         setErrorMsg(verdict.guidance?.message || 'This photo didn’t pass the check.');
@@ -89,6 +94,7 @@ export default function AiScan() {
       }
       return true;
     } catch (error) {
+      if (!current()) return false;
       setValidation(null);
       setErrorMsg(error.message || 'Couldn’t check the photo. Try again.');
       return false;
@@ -181,22 +187,30 @@ export default function AiScan() {
   const lastAttempt = useRef(null);
 
   const runFullScan = async (file, scanType, needsPrecheck = false) => {
-    if (submitting.current) return;
     lastAttempt.current = { file, scanType, needsPrecheck };
     if (!farmId) {
       setShowFarmModal(true);
       return;
     }
 
+    // A new photo replaces whatever was chosen before: its result, errors and check are cleared.
+    const current = latestRun.current.start();
     setErrorMsg(null);
+    setValidation(null);
+    setResultData(null);
     submitting.current = true;
     setBusy(true);
     const blobPreview = URL.createObjectURL(file);
-    setPreviewUrl(blobPreview);
+    setPreviewUrl((old) => {
+      if (old && old.startsWith('blob:')) URL.revokeObjectURL(old);
+      return blobPreview;
+    });
 
     try {
-      if (needsPrecheck && !(await precheckFile(file))) return;
+      if (needsPrecheck && !(await precheckFile(file, current))) return;
+      if (!current()) return;
       const sessionResult = await createScanSession({ farmId, scanType });
+      if (!current()) return;
       const newScanSessionId = sessionResult.session.id;
 
       setPhase('detecting');
@@ -205,6 +219,7 @@ export default function AiScan() {
         imageFile: file,
         mode: scanMode,
       });
+      if (!current()) return;
       setPhase('analyzing');
       const predictionResult = await runPrediction({
         scanSessionId: newScanSessionId,
@@ -212,6 +227,7 @@ export default function AiScan() {
         reportedSymptoms,
       });
 
+      if (!current()) return;
       setResultData({ detectionData: detectionResult, predictionData: predictionResult });
       setScanState('results');
       if (predictionResult.quota_exhausted) setProviderNotice(predictionResult.quota_message);
@@ -224,6 +240,7 @@ export default function AiScan() {
         predictionData: predictionResult,
       });
     } catch (err) {
+      if (!current()) return;
       const message = err.message || 'Scan failed. Try again.';
 
       if (isFarmMissingError(message)) {
@@ -235,9 +252,11 @@ export default function AiScan() {
       setErrorMsg(message);
       if (/unavailable|quota|limit|busy/i.test(message)) setProviderNotice(message);
     } finally {
-      submitting.current = false;
-      setBusy(false);
-      setPhase(null);
+      if (current()) {
+        submitting.current = false;
+        setBusy(false);
+        setPhase(null);
+      }
     }
   };
 
@@ -247,12 +266,21 @@ export default function AiScan() {
     event.target.value = '';
   };
 
+  // Upload never depends on the camera, its permission or live checking. It also works while an
+  // earlier photo is still being processed: the new choice simply replaces it.
   const handleUpload = () => {
     if (!farmId) {
       setShowFarmModal(true);
       return;
     }
     uploadInputRef.current?.click();
+  };
+
+  // From inside the camera: close it first (stops the stream and live checks), then open the picker
+  // in the same tap so the browser still treats it as a user action.
+  const handleUploadFromCamera = () => {
+    setCameraOpen(false);
+    handleUpload();
   };
 
   const handleCapture = () => {
@@ -399,6 +427,7 @@ export default function AiScan() {
         <CameraCaptureModal
           mode={scanMode}
           onCapture={handleCameraCapture}
+          onUpload={handleUploadFromCamera}
           onClose={() => setCameraOpen(false)}
         />
       )}

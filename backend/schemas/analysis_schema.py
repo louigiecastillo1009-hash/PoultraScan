@@ -34,14 +34,10 @@ class ScreeningStatus(str, Enum):
     RESCAN_REQUIRED = "RESCAN_REQUIRED"
 
 
-STATUS_LABELS = {
-    ScreeningStatus.NO_VISIBLE_ABNORMALITIES: "No visible abnormalities in assessed regions",
-    ScreeningStatus.POSSIBLE_VISIBLE_ABNORMALITIES: "Possible visible abnormalities",
-    ScreeningStatus.FURTHER_EXAMINATION_RECOMMENDED: "Further examination recommended",
-    ScreeningStatus.URGENT_VET_ASSESSMENT: "Urgent veterinary assessment recommended",
-    ScreeningStatus.INSUFFICIENT_VISUAL_EVIDENCE: "Insufficient visual evidence",
-    ScreeningStatus.RESCAN_REQUIRED: "Rescan required",
-}
+from utils.user_messages import HEALTH_LABELS as _HEALTH_LABELS
+
+# Display wording lives in utils/user_messages.py; the enum values above are the stable identifiers.
+STATUS_LABELS = {status: _HEALTH_LABELS[status.value] for status in ScreeningStatus}
 
 
 class ImageQuality(BaseModel):

@@ -19,13 +19,13 @@ from utils.market_readiness import assess_market_readiness
 def test_market_target_is_generic():
     ready = assess_market_readiness(2.0, True)
     assert ready["market_ready"] is True
-    assert ready["market_ready_label"] == "Market ready"
+    assert ready["market_ready_label"] == "Ready for market"
     assert ready["market_target_kg"] == 1.5
 
     assert assess_market_readiness(1.5, True)["market_ready"] is True
     assert assess_market_readiness(1.2, True)["market_ready"] is False
     assert assess_market_readiness(2.5, False)["market_ready"] is False
-    assert assess_market_readiness(None, True)["market_ready_label"] == "Check weight"
+    assert assess_market_readiness(None, True)["market_ready_label"] == "Needs weight measurement"
     assert assess_market_readiness(2.0, None)["market_ready"] is True
 
 
