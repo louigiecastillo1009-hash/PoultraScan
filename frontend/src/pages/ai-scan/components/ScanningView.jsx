@@ -24,6 +24,7 @@ export default function ScanningView({
   errorMsg,
   allowMultiple = false,
   validation = null,
+  onRetry = null,
 }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -117,6 +118,11 @@ export default function ScanningView({
       {errorMsg && (
         <Notice tone="error" title="Scan not completed" className="mt-4">
           {errorMsg}
+          {onRetry && !isProcessing && (
+            <button type="button" onClick={onRetry} className="mt-2 block text-[12px] font-semibold underline">
+              Try again
+            </button>
+          )}
         </Notice>
       )}
 

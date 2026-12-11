@@ -43,5 +43,13 @@
     "woah_nd"
   ],
   "association_min_specific_or_count": 2,
-  "disclaimer": "This is a visual screening aid, not a diagnosis. It cannot replace a veterinary examination or laboratory testing."
+  "disclaimer": "This is a visual screening aid, not a diagnosis. It cannot replace a veterinary examination or laboratory testing.",
+  "movement_dependent_symptoms": [
+    "LEG_PARALYSIS_OR_SPLAYED",
+    "WALKING_ON_HOCKS",
+    "HUNCHED_LISTLESS_POSTURE",
+    "PROSTRATE_UNABLE_TO_STAND",
+    "FOOTPAD_SWELLING_OR_LAMENESS"
+  ],
+  "movement_rule_note": "A single photo of a sitting or resting bird cannot show inability to stand, lameness or hock-sitting; sitting is normal behaviour. These signs are not accepted from such a photo and a mobility video is requested instead."
 }

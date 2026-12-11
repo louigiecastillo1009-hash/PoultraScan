@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 VALID_MODES = (SINGLE, MULTIPLE)
 MAX_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 1920  # enough for detection + marker; bounds CPU cost
+MAX_PIXELS = 60_000_000  # refuse absurd dimensions before decoding them
 
 
 def normalise_mode(mode: str | None) -> str:
@@ -32,8 +33,16 @@ def prepare_image(contents: bytes) -> bytes:
     if len(contents) > MAX_BYTES:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Image is too large (10 MB max).")
     try:
-        image = ImageOps.exif_transpose(Image.open(io.BytesIO(contents))).convert("RGB")
-    except (UnidentifiedImageError, OSError):
+        image = Image.open(io.BytesIO(contents))
+        if image.width * image.height > MAX_PIXELS:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Image dimensions are too large.")
+        # In place, no redundant full-size copies: each copy of a 12 MP photo is ~36 MB of RAM.
+        ImageOps.exif_transpose(image, in_place=True)
+        if image.mode != "RGB":
+            image = image.convert("RGB")
+    except HTTPException:
+        raise
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError, ValueError):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unsupported or corrupted image file.")
     if max(image.size) > MAX_SIDE:
         image.thumbnail((MAX_SIDE, MAX_SIDE))
@@ -56,6 +65,16 @@ def validate_image(contents: bytes, mode: str | None) -> dict:
         )
     except ValueError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unsupported or corrupted image file.")
+    except HTTPException:
+        raise
+    except MemoryError:
+        logger.error("validation ran out of memory")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                            "Chicken validation is temporarily unavailable. Please try again shortly.")
+    except Exception:  # noqa: BLE001 - structured failure instead of a bare 500
+        logger.exception("Unexpected validation failure")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                            "Chicken validation is temporarily unavailable. Please try again shortly.")
 
 
 def rejection_message(result: dict) -> str | None:

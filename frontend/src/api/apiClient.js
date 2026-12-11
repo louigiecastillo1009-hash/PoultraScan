@@ -48,11 +48,55 @@ export function setAuthToken(token) {
   }
 }
 
+// Every request ends: no call can leave a screen loading forever, whatever the network or proxy does.
+const DEFAULT_TIMEOUT_MS = 120000;
+
+const FRIENDLY = {
+  timeout: "This is taking longer than expected. Please try again.",
+  network: "Can't reach the server. Check your internet connection and try again.",
+  unavailable: "The scanning service is busy or starting up. Please try again in a moment.",
+  server: "Something went wrong on our side. Please try again.",
+};
+
+function failure(kind, status, detail) {
+  const error = new Error(FRIENDLY[kind]);
+  error.kind = kind;
+  error.status = status;
+  error.detail = detail;
+  error.retryable = true;
+  return error;
+}
+
 export async function apiRequest(path, options = {}) {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, signal: callerSignal, ...fetchOptions } = options;
+  options = fetchOptions;
   const isFormData = options.body instanceof FormData;
 
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const forwardAbort = () => controller.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) controller.abort();
+    else callerSignal.addEventListener("abort", forwardAbort, { once: true });
+  }
+
+  try {
+    return await send(path, options, isFormData, controller.signal, () => timedOut, callerSignal);
+  } finally {
+    clearTimeout(timer);
+    callerSignal?.removeEventListener("abort", forwardAbort);
+  }
+}
+
+async function send(path, options, isFormData, signal, wasTimeout, callerSignal) {
   const token = getAuthToken();
-  const res = await fetch(`${BASE_URL}${path}`, {
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
     credentials: "include", // Send httpOnly cookies
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -63,18 +107,30 @@ export async function apiRequest(path, options = {}) {
       ...(options.headers || {}),
     },
     ...options,
+    signal,
   });
+  } catch (err) {
+    if (callerSignal?.aborted) throw err; // the caller cancelled on purpose (AbortError)
+    throw failure(wasTimeout() ? "timeout" : "network", 0);
+  }
 
   let data = null;
   try {
     data = await res.json();
   } catch (err) {
-    // Response has no JSON body
+    if (wasTimeout() || callerSignal?.aborted) {
+      if (callerSignal?.aborted) throw err;
+      throw failure("timeout", res.status);
+    }
+    // Response has no JSON body (a proxy error page, for example)
   }
 
   if (!res.ok) {
-    const message = formatErrorDetail(data?.detail, data?.message || res.statusText);
     console.error(`API Error [${res.status}] ${path}:`, data);
+    // Proxy errors and unexpected crashes never show raw server text to a farmer.
+    if (res.status === 502 || res.status === 504) throw failure("unavailable", res.status, data?.detail);
+    if (res.status === 500) throw failure("server", res.status, data?.detail);
+    const message = formatErrorDetail(data?.detail, data?.message || res.statusText);
     const error = new Error(message);
     error.status = res.status;
     error.detail = data?.detail;

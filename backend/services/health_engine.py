@@ -13,6 +13,7 @@ from schemas.analysis_schema import (
 )
 from services.health_validator import determine_status
 from services.knowledge_loader import KnowledgeBase, load_knowledge
+from services.scene_context import RELAXED_POSTURES, interpret_scale_reading, scene_report
 from services.symptom_matcher import match_conditions, normalize_symptom
 
 RESCAN_TIPS = [
@@ -92,6 +93,7 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
     observed_ids: set[str] = set()
     not_observed_ids: set[str] = set()
     observations, uncertain, contradictions = [], [], []
+    movement_deferred = False
 
     for o in obs.observations:
         norm = normalize_symptom(o.symptom, kb)
@@ -118,6 +120,15 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
             observations.append(entry)
             continue
 
+        if (o.status == ObservationStatus.OBSERVED and sid in kb.rules.movement_dependent_symptoms
+                and (obs.scene.posture in RELAXED_POSTURES or obs.scene.on_scale)):
+            # Sitting/resting (or restrained on a scale) is normal; one photo cannot show movement.
+            entry["status"] = ObservationStatus.UNCERTAIN.value
+            entry["note"] = (f"'{entry['label']}' cannot be judged from a photo of a sitting or resting "
+                             "bird; it was not used. A short video of the bird standing and walking is needed.")
+            uncertain.append(entry)
+            movement_deferred = True
+            continue
         if o.status == ObservationStatus.OBSERVED:
             allowed = kb.symptoms[sid].regions
             if allowed and o.region not in allowed:
@@ -161,8 +172,14 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
         missing.append("Regions not clearly visible: " + ", ".join(not_assessed) + ".")
     missing.append("Droppings, breathing sounds, appetite, behaviour and flock history cannot be judged from a photo.")
 
-    return _report(kb, status, reasons, visible_regions, not_assessed, observations, uncertain,
-                   contradictions, associations, reported, missing, quality)
+    report = _report(kb, status, reasons, visible_regions, not_assessed, observations, uncertain,
+                     contradictions, associations, reported, missing, quality)
+    report["scene"] = scene_report(obs.scene, hidden_regions)
+    report["scale_reading"] = interpret_scale_reading(obs.scale_reading)
+    if movement_deferred:
+        report["missing_information"].append(
+            "Movement could not be judged from a sitting or resting bird. Record a short video of it standing and walking.")
+    return report
 
 
 def legacy_disease_label(status: str) -> str:

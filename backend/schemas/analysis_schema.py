@@ -65,6 +65,54 @@ class Observation(BaseModel):
         return value.strip().lower()
 
 
+POSTURES = ("standing", "sitting", "resting", "crouching", "unknown")
+SCALE_UNITS = ("kg", "g", "lb", "oz")
+_UNIT_ALIASES = {"kgs": "kg", "kilogram": "kg", "kilograms": "kg", "grams": "g", "gram": "g",
+                 "lbs": "lb", "pound": "lb", "pounds": "lb", "ounce": "oz", "ounces": "oz"}
+
+
+class SceneContext(BaseModel):
+    """What the photo shows besides the bird. Descriptive only; never evidence of illness."""
+    model_config = ConfigDict(extra="ignore")
+    posture: str = "unknown"
+    on_scale: bool = False
+    scale_visible: bool = False
+    people_visible: bool = False
+    complex_background: bool = False
+    partly_obstructed: bool = False
+
+    @field_validator("posture", mode="before")
+    @classmethod
+    def _posture(cls, value):
+        value = str(value or "unknown").strip().lower()
+        return value if value in POSTURES else "unknown"
+
+
+class ScaleReading(BaseModel):
+    """A transcription of a weighing-scale display, if one is legible. Never trusted on its own."""
+    model_config = ConfigDict(extra="ignore")
+    visible: bool = False
+    legible: bool = False
+    value: Optional[float] = None
+    unit: Optional[str] = None
+
+    @field_validator("unit", mode="before")
+    @classmethod
+    def _unit(cls, value):
+        value = str(value).strip().lower() if value is not None else None
+        value = _UNIT_ALIASES.get(value, value)
+        return value if value in SCALE_UNITS else None
+
+    @field_validator("value", mode="before")
+    @classmethod
+    def _value(cls, value):
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return None
+        return number if 0 < number < float("inf") else None
+
+
 class ChickenObservation(BaseModel):
     """One chicken image's output from the vision model (id = image_N)."""
     model_config = ConfigDict(extra="ignore")
@@ -72,6 +120,8 @@ class ChickenObservation(BaseModel):
     chicken_visible: bool = True
     image_quality: ImageQuality = Field(default_factory=ImageQuality)
     regions: dict[str, Visibility] = Field(default_factory=dict)
+    scene: SceneContext = Field(default_factory=SceneContext)
+    scale_reading: Optional[ScaleReading] = None
     observations: list[Observation] = Field(default_factory=list, max_length=40)
 
     @field_validator("regions", mode="before")

@@ -3,6 +3,9 @@
 Deterministic computer vision only: no external AI provider is called, so
 polling this route costs no tokens.
 """
+import logging
+import os
+import time
 from contextlib import contextmanager
 from threading import BoundedSemaphore
 
@@ -11,11 +14,15 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from middleware.auth_middleware import get_current_user_id
 from scan_cv.config import load_params
 from services.knowledge_loader import load_knowledge
-from services.scan_validation_service import validate_image
+from services.scan_validation_service import MAX_BYTES, validate_image
 
 router = APIRouter(prefix="/api/scan", tags=["Scan validation"])
 
-_gate = BoundedSemaphore(2)
+logger = logging.getLogger("poultry.validate")
+
+# One validation at a time by default: each decode+inference holds tens of MB on top of the
+# ~330 MB model, and a small instance cannot afford two at once. Extra requests get a fast 429.
+_gate = BoundedSemaphore(max(1, int(os.getenv("VALIDATION_MAX_CONCURRENT", "1") or 1)))
 
 
 @contextmanager
@@ -47,6 +54,18 @@ def validate_scan_image(
     mode: str = Form("multiple"),
     _: int = Depends(get_current_user_id),
 ):
-    contents = image.file.read()
+    contents = image.file.read(MAX_BYTES + 1)   # bounded: never buffer an unbounded body
+    started = time.perf_counter()
     with _validation_capacity():
-        return validate_image(contents, mode)
+        result = validate_image(contents, mode)
+    logger.info("validate mode=%s bytes=%d ms=%d accepted=%s", mode, len(contents),
+                (time.perf_counter() - started) * 1000, result.get("accepted"))
+    return result
+
+
+@router.get("/runtime")
+def runtime(_: int = Depends(get_current_user_id)):
+    """Process memory vs the container limit and whether the detector is loaded (no secrets)."""
+    from scan_cv import detector
+    from utils.runtime_info import snapshot
+    return {**snapshot(), "detector_loaded": detector._model is not None}

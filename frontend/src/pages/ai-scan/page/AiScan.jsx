@@ -178,8 +178,11 @@ export default function AiScan() {
     }
   };
 
+  const lastAttempt = useRef(null);
+
   const runFullScan = async (file, scanType, needsPrecheck = false) => {
     if (submitting.current) return;
+    lastAttempt.current = { file, scanType, needsPrecheck };
     if (!farmId) {
       setShowFarmModal(true);
       return;
@@ -377,6 +380,10 @@ export default function AiScan() {
             allowMultiple={multiAngle}
             errorMsg={errorMsg}
             validation={validation}
+            onRetry={lastAttempt.current ? () => {
+              const { file, scanType, needsPrecheck } = lastAttempt.current;
+              runFullScan(file, scanType, needsPrecheck);
+            } : null}
           />
         ) : (
           <ResultsView

@@ -63,14 +63,23 @@ List an observation ONLY for a sign you can point to (status OBSERVED) or are un
 Do not list normal findings. Use symptom ids from this vocabulary exactly:
 {vocab}
 
-Resting, fluffed feathers, sitting and colour variation of comb/wattles are common in healthy birds:
-report them only if clearly abnormal. Do not infer anything not visible (temperature, sounds, appetite,
+Resting, sitting, fluffed feathers and colour variation of comb/wattles are common in healthy birds:
+report them only if clearly abnormal. A chicken sitting on a weighing scale or held for weighing is normal.
+Sitting is NOT lameness, paralysis or inability to stand. Legs/feet hidden by the body, a scale, a hand
+or feathers are NOT_VISIBLE, never abnormal. People, hands, cages, scales and busy backgrounds are not the
+chicken: describe only the target bird and never report a sign for something that is not the bird. Do not infer anything not visible (temperature, sounds, appetite,
 droppings unless visible, internal disease).
+
+If a weighing scale display is in the image, set scale_reading.visible and, ONLY if every digit is clearly
+legible, legible=true with value and unit (kg, g, lb or oz). Never guess digits; otherwise legible=false.
 
 Respond ONLY with a JSON array of exactly {count} objects, no markdown:
 [{{"image_id":"image_1","chicken_visible":true,
 "image_quality":{{"usable":true,"blurry":false,"issues":[],"note":""}},
 "regions":{{"head":"VISIBLE","eyes":"VISIBLE","comb":"VISIBLE","wattles":"NOT_VISIBLE", ...all 12 regions...}},
+"scene":{{"posture":"standing|sitting|resting|crouching|unknown","on_scale":false,"scale_visible":false,
+"people_visible":false,"complex_background":false,"partly_obstructed":false}},
+"scale_reading":{{"visible":false,"legible":false,"value":null,"unit":null}},
 "observations":[{{"region":"eyes","symptom":"EYE_DISCHARGE","status":"OBSERVED","evidence":"<=20 words of what you see"}}]}}]
 """
 

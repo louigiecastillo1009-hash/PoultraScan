@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { validateScanImage } from '../api/scanValidation';
 
 const FRAME_WIDTH = 640; // enough for detection; keeps uploads small
 const INTERVAL_MS = 1500; // throttle: ~0.7 frames/s, never overlapping
 const FRESH_MS = 4000; // a result older than this cannot enable capture
-const MAX_FAILURES = 3;
+const MAX_FAILURES = 3; // then polling STOPS until the user presses retry
+const FRAME_TIMEOUT_MS = 10000;
+const MAX_BACKOFF_MS = 12000;
 const MOTION_THRESHOLD = 14; // mean gray diff (0-255) between frames; experimental
 const SAMPLE_W = 32;
 const SAMPLE_H = 24;
@@ -42,6 +44,8 @@ export function useLiveValidation({ videoRef, mode, enabled }) {
   const [moving, setMoving] = useState(false);
   const [receivedAt, setReceivedAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   // Re-render once a second so a stale result stops enabling capture.
   useEffect(() => {
@@ -85,6 +89,7 @@ export function useLiveValidation({ videoRef, mode, enabled }) {
               image: new File([blob], 'frame.jpg', { type: 'image/jpeg' }),
               mode,
               signal: controller.signal,
+              timeoutMs: FRAME_TIMEOUT_MS,
             });
             if (stopped) return;
             failures = 0;
@@ -94,11 +99,15 @@ export function useLiveValidation({ videoRef, mode, enabled }) {
           }
         } catch (error) {
           if (stopped || error?.name === 'AbortError') return;
-          if (/busy/i.test(error?.message || '')) {
+          if (error?.status === 429) {
             delay = INTERVAL_MS * 2; // back off, not a failure
           } else {
             failures += 1;
-            if (failures >= MAX_FAILURES) setState('unavailable');
+            if (failures >= MAX_FAILURES) {
+              setState('unavailable');
+              return; // no unlimited automatic retries: the user decides
+            }
+            delay = Math.min(INTERVAL_MS * 2 ** failures, MAX_BACKOFF_MS);
           }
         }
       }
@@ -111,8 +120,8 @@ export function useLiveValidation({ videoRef, mode, enabled }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [videoRef, mode, enabled]);
+  }, [videoRef, mode, enabled, attempt]);
 
   const fresh = result != null && now - receivedAt < FRESH_MS;
-  return { result, state, moving, fresh };
+  return { result, state, moving, fresh, retry };
 }

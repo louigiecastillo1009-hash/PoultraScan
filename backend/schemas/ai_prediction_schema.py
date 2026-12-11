@@ -50,6 +50,7 @@ class ChickenPredictionSchema(BaseModel):
     # Provenance of the weight value (user_measured > calibrated_regression > legacy_visual).
     weight_method: Optional[str] = None
     weight_verified: bool = False
+    weight_caveat: Optional[str] = None
     weight_experimental: bool = False
     # Per-detection validation (CV pipeline); None for legacy scans.
     validation_status: Optional[str] = None

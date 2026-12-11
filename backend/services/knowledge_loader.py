@@ -71,6 +71,7 @@ class Rules(BaseModel):
     urgent_reported_any: list[str]
     urgent_rule_references: list[str]
     association_min_specific_or_count: int
+    movement_dependent_symptoms: list[str] = []
     disclaimer: str
 
 

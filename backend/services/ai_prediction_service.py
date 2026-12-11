@@ -104,6 +104,15 @@ class AIPredictionService:
         return [r for r in dict.fromkeys(reported_symptoms or []) if r in known]
 
     @staticmethod
+    def _weight_caveat(screening) -> str | None:
+        """The size-based estimate was not validated on sitting birds; say so instead of hiding it."""
+        scene = (screening or {}).get("scene") or {}
+        if scene.get("posture") in ("sitting", "resting", "crouching") or scene.get("on_scale"):
+            return ("The bird is sitting or restrained, so the size-based weight estimate may be less "
+                    "reliable. A weight from the scale is more accurate.")
+        return None
+
+    @staticmethod
     def _screening_fields(prediction):
         data = None
         if prediction.health_screening:
@@ -115,6 +124,7 @@ class AIPredictionService:
             "screening_status": prediction.screening_status,
             "screening_label": data.get("status_label") if data else None,
             "health_screening": data,
+            "weight_caveat": AIPredictionService._weight_caveat(data),
             "knowledge_version": prediction.knowledge_version,
         }
 
@@ -560,6 +570,7 @@ class AIPredictionService:
             "weight_source": weight_info["weight_source"],
             "weight_method": weight_info["weight_method"],
             "weight_verified": weight_info["weight_verified"],
+            "weight_caveat": AIPredictionService._weight_caveat(screening),
             "weight_experimental": weight_info["weight_experimental"],
             **AIPredictionService._validation_fields(detected_chicken),
             "oil_source": "user" if measured_oil is not None else ("ai" if estimated_oil is not None else None),

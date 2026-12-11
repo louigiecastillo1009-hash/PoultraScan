@@ -1,8 +1,10 @@
 """Shared, lazily loaded YOLO detector (CPU). One instance per process."""
 from __future__ import annotations
 
+import logging
 import os
 import threading
+import time
 
 import numpy as np
 
@@ -12,6 +14,7 @@ MODEL_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "models", 
 
 _model = None
 _lock = threading.Lock()
+logger = logging.getLogger("poultry.cv")
 
 
 class DetectorUnavailable(RuntimeError):
@@ -25,8 +28,13 @@ def _get_model():
             if not os.path.exists(MODEL_PATH):
                 raise DetectorUnavailable("Detection model file is missing.")
             try:
+                from utils.runtime_info import snapshot
+                before, started = snapshot(), time.perf_counter()
                 from ultralytics import YOLO  # heavy import, deferred
                 _model = YOLO(MODEL_PATH)
+                after = snapshot()
+                logger.info("detector loaded in %.1fs rss_mb %s -> %s (container limit %s MB)",
+                            time.perf_counter() - started, before["rss_mb"], after["rss_mb"], after["memory_limit_mb"])
             except Exception as exc:  # noqa: BLE001
                 raise DetectorUnavailable("Detection model failed to load.") from exc
         return _model

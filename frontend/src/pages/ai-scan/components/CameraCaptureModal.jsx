@@ -68,7 +68,8 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
     };
   }, []);
 
-  const live = useLiveValidation({ videoRef, mode, enabled: ready && !error });
+  // Paused while the final frame is being validated so the two requests never compete.
+  const live = useLiveValidation({ videoRef, mode, enabled: ready && !error && !capturing_ });
   const guidance = live.result?.guidance;
 
   // Capture is only enabled from a FRESH backend verdict; if validation is
@@ -78,7 +79,7 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
   if (error) {
     instruction = null;
   } else if (live.state === 'unavailable') {
-    instruction = 'Scan validation is unavailable right now. Try again shortly or upload a photo.';
+    instruction = 'Scan checking is unavailable right now. Tap Try again, or upload a photo instead.';
   } else if (!live.result) {
     instruction = 'Checking the view…';
   } else if (live.moving) {
@@ -111,7 +112,17 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
       const file = new File([blob], `capture-${Date.now()}.jpg`, { type: 'image/jpeg' });
 
       // Re-validate the exact image that will be submitted.
-      const verdict = await validateScanImage({ image: file, mode });
+      let verdict;
+      for (let attemptNo = 0; ; attemptNo += 1) {
+        try {
+          verdict = await validateScanImage({ image: file, mode, timeoutMs: 30000 });
+          break;
+        } catch (validationError) {
+          // The validator handles one frame at a time; a short wait clears a "busy" answer.
+          if (attemptNo >= 2 || validationError.status !== 429) throw validationError;
+          await new Promise((resolve) => setTimeout(resolve, 800));
+        }
+      }
       if (!verdict.accepted) {
         setCaptureError(verdict.guidance?.message || 'This photo did not pass validation. Try again.');
         return;
@@ -234,6 +245,15 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
               {canCapture ? '✓ ' : ''}
               {instruction}
             </p>
+          )}
+          {live.state === 'unavailable' && !error && (
+            <button
+              type="button"
+              onClick={live.retry}
+              className="mt-2 rounded-full border border-cream/30 px-4 py-1.5 text-[12px] font-semibold text-cream"
+            >
+              Try again
+            </button>
           )}
           {calibrationNote && !captureError && (
             <p className="mt-2 text-[11px] text-cream/60">{calibrationNote}</p>
