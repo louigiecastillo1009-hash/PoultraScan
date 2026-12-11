@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { validateScanImage } from '../api/scanValidation';
+import { createState, deriveGuidance, stabilize } from '../utils/detectionStabilizer';
 
 const FRAME_WIDTH = 640; // enough for detection; keeps uploads small
 const INTERVAL_MS = 1500; // throttle: ~0.7 frames/s, never overlapping
@@ -37,9 +38,14 @@ function sampleGray(video, canvas) {
  * Samples the live <video> at a low rate, asks the backend to validate each
  * frame (one request in flight, aborted on mode change/unmount), and exposes
  * the latest result. State: 'starting' | 'checking' | 'ok' | 'unavailable'.
+ *
+ * `stable` / `guidance` come from temporal stabilisation: a chicken counts (and can block capture)
+ * only after it has been seen in consecutive frames, so one noisy frame cannot flip 1 -> 2 chickens
+ * or make boxes flicker. `result` is still the raw latest verdict.
  */
 export function useLiveValidation({ videoRef, mode, enabled }) {
   const [result, setResult] = useState(null);
+  const [stableInfo, setStableInfo] = useState({ stable: [], pending: 0 });
   const [state, setState] = useState('starting');
   const [moving, setMoving] = useState(false);
   const [receivedAt, setReceivedAt] = useState(0);
@@ -56,10 +62,12 @@ export function useLiveValidation({ videoRef, mode, enabled }) {
 
   useEffect(() => {
     setResult(null);
+    setStableInfo({ stable: [], pending: 0 });
     setState('starting');
     setMoving(false);
     if (!enabled) return undefined;
 
+    let tracking = createState(); // reset with every mode change / restart
     let stopped = false;
     let timer = null;
     let failures = 0;
@@ -93,6 +101,9 @@ export function useLiveValidation({ videoRef, mode, enabled }) {
             });
             if (stopped) return;
             failures = 0;
+            const tracked = stabilize(tracking, data.detections);
+            tracking = tracked.state;
+            setStableInfo({ stable: tracked.stable, pending: tracked.pending });
             setResult(data);
             setReceivedAt(Date.now());
             setState('ok');
@@ -123,5 +134,6 @@ export function useLiveValidation({ videoRef, mode, enabled }) {
   }, [videoRef, mode, enabled, attempt]);
 
   const fresh = result != null && now - receivedAt < FRESH_MS;
-  return { result, state, moving, fresh, retry };
+  const guidance = result ? deriveGuidance(mode, result, stableInfo.stable, stableInfo.pending) : null;
+  return { result, state, moving, fresh, retry, stable: stableInfo.stable, guidance };
 }

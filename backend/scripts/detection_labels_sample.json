@@ -1,0 +1,12 @@
+[
+  {"file": "debug_01e718f8fbde436183cd0695e1e44aaa.jpg", "chickens": 3, "note": "three hens, studio background; labelled by visual inspection (Claude), not an independent annotator"},
+  {"file": "debug_023306d1f5714a328729ba63dee897d1.jpg", "chickens": 1, "note": "one white hen, cut-out on transparent background"},
+  {"file": "debug_0374632246ca4768a6cc90ef73d5d6ac.jpg", "chickens": 5, "note": "five hens side by side, some overlapping"},
+  {"file": "debug_03e3002fbdd24c44a7ecc6b7f030af31.jpg", "chickens": 1, "note": "one bird with feather loss"},
+  {"file": "debug_03fd6749c16045f4bfba3787b453295d.jpg", "chickens": null, "note": "dense flock; true count not established, not scored"},
+  {"file": "debug_25b524f2fa8941479428c9c736455f5a.jpg", "chickens": 1, "note": "one hen, cut-out"},
+  {"file": "debug_277c4bf5007649479d598aeafc870680.jpg", "chickens": 1, "note": "close-up of head and neck of one bird"},
+  {"file": "debug_489741e2856547ab9913d05bc65ca8a1.jpg", "chickens": 3, "note": "three hens overlapping"},
+  {"file": "debug_8159fd7bf15a44f68266dd6966c8b06a.jpg", "chickens": null, "note": "aerial view of a farm, hundreds of very small birds; not a supported camera view, not scored (detector finds none)"},
+  {"file": "debug_d860d82af9ba49e59af3a5b9c6d8c96a.jpg", "chickens": 7, "note": "seven birds; one grey rooster stands partly behind the yellow one"}
+]

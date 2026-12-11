@@ -70,7 +70,7 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
 
   // Paused while the final frame is being validated so the two requests never compete.
   const live = useLiveValidation({ videoRef, mode, enabled: ready && !error && !capturing_ });
-  const guidance = live.result?.guidance;
+  const guidance = live.guidance; // from stabilised detections, not a single frame
 
   // Capture is only enabled from a FRESH backend verdict; if validation is
   // unavailable we never fall back to "allow".
@@ -205,7 +205,7 @@ export default function CameraCaptureModal({ onCapture, onClose, mode = 'multipl
 
             {!error && live.fresh && !live.moving && (
               <CameraDetectionOverlay
-                detections={live.result.detections}
+                detections={live.stable}
                 imageSize={imageSize}
                 fit="cover"
               />

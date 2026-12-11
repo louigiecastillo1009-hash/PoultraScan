@@ -34,13 +34,30 @@ def guidance(mode: str, quality: dict, detections: list[dict], calibration: dict
     return result
 
 
+def drop_weak_when_confident(boxes: list[dict], params: ScanParams) -> tuple[list[dict], int]:
+    """Single-chicken scan only: ignore sub-threshold boxes when a confident bird is present.
+
+    A box between min_confidence and low_confidence_below next to a confident chicken is usually a
+    fragment, shadow or reflection; counting it produced "2 chickens detected" for one bird. Two
+    confident boxes are still two chickens and still block the scan, and when NO box is confident
+    nothing is dropped, so a weak-only scene is reported as low confidence rather than ignored.
+    """
+    strong = [b for b in boxes if b["confidence"] >= params.low_confidence_below]
+    if not strong or len(strong) == len(boxes):
+        return boxes, 0
+    return strong, len(boxes) - len(strong)
+
+
 def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None) -> dict:
     params = params or load_params()
     image = decode_image(image_bytes)
     h, w = image.shape[:2]
     quality = measure_quality(image, params)
     calibration = calibrate(image, params)
-    detections = validate_detections(detect(image, params), w, h, calibration, params)
+    boxes, ignored = detect(image, params), 0
+    if mode == SINGLE:
+        boxes, ignored = drop_weak_when_confident(boxes, params)
+    detections = validate_detections(boxes, w, h, calibration, params)
 
     for d in detections:
         feats = extract_features(d, calibration)
@@ -75,5 +92,6 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None) -> 
             mode == MULTIPLE and not detections and quality["ok"]
             and params.allow_legacy_detector_fallback
         ),
+        "ignored_low_confidence": ignored,  # single mode: weak boxes beside a confident chicken
         "distance_cm": None,  # never reported: no camera intrinsics to support it
     }

@@ -870,9 +870,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/CameraCaptureModal.jsx": {
-    "mtime": 1796956545.5377731,
-    "seen": 1796956609.2591293,
-    "ast_hash": "2fdd7f129158f4b261205596a7cc139d",
+    "mtime": 1796964868.9980574,
+    "seen": 1796965160.0200815,
+    "ast_hash": "50be313b38ec68b51d4e71807437bfe7",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenCard.jsx": {
@@ -4590,9 +4590,9 @@
     "semantic_hash": ""
   },
   "backend/scan_cv/pipeline.py": {
-    "mtime": 1796948817.769109,
-    "seen": 1796948967.1937315,
-    "ast_hash": "1e64351dcf9bc1150f5b0b92a2e0c926",
+    "mtime": 1796964898.4364884,
+    "seen": 1796965159.941397,
+    "ast_hash": "11204fe73bb45b6826f98f2078cc4d55",
     "semantic_hash": ""
   },
   "backend/scan_cv/quality.py": {
@@ -4668,9 +4668,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/hooks/useLiveValidation.js": {
-    "mtime": 1796956535.2409422,
-    "seen": 1796956609.2619739,
-    "ast_hash": "e27b90e92032d4f63721e9ebbb081086",
+    "mtime": 1796964868.9951472,
+    "seen": 1796965160.030514,
+    "ast_hash": "76accda641d5b3fc9d0459d963f33e65",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/utils/overlayGeometry.js": {
@@ -5637,6 +5637,36 @@
     "mtime": 1796961693.0064027,
     "seen": 1796961769.2153404,
     "ast_hash": "483b8540a1802608452395ea8fb306db",
+    "semantic_hash": ""
+  },
+  "backend/scripts/detection_labels_sample.json": {
+    "mtime": 1796964940.8316002,
+    "seen": 1796965159.9522662,
+    "ast_hash": "9f35fac9220df949bec8c215b648e251",
+    "semantic_hash": ""
+  },
+  "backend/scripts/evaluate_detection.py": {
+    "mtime": 1796964940.6738086,
+    "seen": 1796965159.9522738,
+    "ast_hash": "abe529e1f47cca8aa71f6c5fc9bbf397",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_single_mode_counting.py": {
+    "mtime": 1796965041.9025795,
+    "seen": 1796965159.9816506,
+    "ast_hash": "1461418d06bae0460348ed604f7203fc",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/ai-scan/utils/detectionStabilizer.js": {
+    "mtime": 1796964841.5217254,
+    "seen": 1796965160.031398,
+    "ast_hash": "eecae0b9568a8ddebfa2ff2eb3c74551",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/ai-scan/utils/detectionStabilizer.test.mjs": {
+    "mtime": 1796964841.6709077,
+    "seen": 1796965160.0314045,
+    "ast_hash": "89c413afffd899009692e34d4ef498d5",
     "semantic_hash": ""
   },
   "backend/package-lock.json": {
