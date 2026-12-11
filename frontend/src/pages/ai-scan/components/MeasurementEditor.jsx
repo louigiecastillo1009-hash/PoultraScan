@@ -84,7 +84,7 @@ export default function MeasurementEditor({ chicken, onSaved }) {
         </button>
         {suggestedKg != null && (
           <div className="rounded-xl border border-sage/40 bg-sage/10 p-2.5" role="group" aria-label="Scale reading">
-            <p className="text-[12px] font-semibold text-ink">Scale reading detected: {suggestedKg} kg</p>
+            <p className="text-[12px] font-semibold text-ink">Scale reading: {scale?.approximate ? 'approximately ' : ''}{suggestedKg} kg</p>
             <p className="mt-0.5 text-[10.5px] text-muted">Check it against the scale, then confirm.</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <button

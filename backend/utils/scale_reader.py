@@ -38,14 +38,25 @@ PROMPT = """You transcribe a weighing scale in a photo for a poultry farm app. A
  "weight_unit": "kg" | "g" | "lb" | "oz" | null,
  "unit_price_text": "<digits of the UNIT PRICE field if the scale has one, else null>",
  "total_price_text": "<digits of the TOTAL PRICE field if the scale has one, else null>",
- "capacity_text": "<a printed maximum capacity such as 'Max 30 kg' if you see one, else null>"}
+ "capacity_text": "<a printed maximum capacity such as 'Max 30 kg' if you see one, else null>",
+ "needle_reading_text": "<analog dial only, see rules, else null>",
+ "dial_unit": "kg" | "g" | "lb" | "oz" | null,
+ "dial_max_text": "<analog dial only: the largest printed number, else null>",
+ "needle_clear": <true/false, analog dial only>}
 Rules:
 - Many scales show three numbers: WEIGHT, UNIT PRICE and TOTAL PRICE. Use the field labelled weight (usually
   the one with the kg or g unit marker). Never put a price in weight_text.
 - Copy digits exactly, keep the decimal point, never round, never add or complete a missing digit.
 - If any digit of the weight is unclear, cut off, or hidden by glare, set weight_text to null.
 - weight_unit is the unit the display or its label shows. If no unit is visible, null.
-- For an analog dial with a needle set display_type "analog" and weight_text null. Do not read a needle.
+- For an analog dial with a needle set display_type "analog" and weight_text null, then fill the analog fields:
+  needle_reading_text = the number on the dial's printed scale that the needle's POINTED TIP indicates (the
+  end of the needle that reaches the numbers, never the short tail or counterweight on the other side of
+  the pivot). If the tip is between two graduations, give the in-between value as the dial's own
+  graduations allow, otherwise the nearest graduation. dial_unit = the unit printed on the dial. dial_max_text
+  = the largest number printed on the dial (its capacity); this is NOT the reading unless the needle really
+  points at it. needle_clear = true only if you can clearly see the needle tip and the numbers around it;
+  otherwise false and needle_reading_text null. Never guess a reading from numbers merely printed nearby.
 - If there is no weighing scale, scale_visible false and every other field null."""
 
 
@@ -73,6 +84,10 @@ def parse(raw: str) -> dict | None:
         "unit_price_text": _text(data.get("unit_price_text")),
         "total_price_text": _text(data.get("total_price_text")),
         "capacity_text": _text(data.get("capacity_text")),
+        "needle_reading_text": _text(data.get("needle_reading_text")),
+        "dial_unit": str(data.get("dial_unit") or "").strip().lower() or None,
+        "dial_max_text": _text(data.get("dial_max_text")),
+        "needle_clear": bool(data.get("needle_clear")),
     }
 
 

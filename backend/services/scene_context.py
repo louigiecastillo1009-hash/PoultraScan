@@ -84,6 +84,36 @@ def _capacity_value(text):
     return _number(match.group(0)) if match else None
 
 
+ANALOG_NOTE = ("Scale reading from the dial, approximate. Check where the needle points, "
+               "then use it or enter the weight yourself.")
+
+
+def _interpret_analog_dial(raw: dict, base: dict, chickens_in_photo: int) -> dict:
+    """A dial needle is read by the vision model, so it is only ever an APPROXIMATE SUGGESTION that the
+    user confirms. The deterministic checks reject the usual mistakes: no clear needle, no unit, a
+    value that is just the dial's printed maximum, a value above it, or an implausible chicken weight."""
+    unreadable = {**base, "status": "ANALOG_DETECTED", "display_type": "analog",
+                  "note": "Couldn't read the scale clearly. Enter the weight."}
+    value = _number(raw.get("needle_reading_text"))
+    unit = _UNITS.get(str(raw.get("dial_unit") or raw.get("weight_unit") or "").strip().lower())
+    if not raw.get("needle_clear") or value is None or unit is None or value <= 0:
+        return unreadable
+    dial_max = _number(raw.get("dial_max_text")) or _capacity_value(raw.get("capacity_text"))
+    if dial_max is not None and (value > dial_max or abs(value - dial_max) < 1e-9):
+        return unreadable        # beyond the dial, or simply the printed maximum mistaken for the reading
+    kg = round(value * _TO_KG[unit], 3)
+    if not (MIN_PLAUSIBLE_KG <= kg <= MAX_PLAUSIBLE_KG):
+        return {**base, "status": "IMPLAUSIBLE", "display_type": "analog", "raw_text": raw.get("needle_reading_text"),
+                "unit": unit, "note": "The value read is outside a plausible chicken weight, so it was not suggested."}
+    if chickens_in_photo != 1:
+        return {**base, "status": "MULTIPLE_CHICKENS", "display_type": "analog", "scale_weight_kg": kg,
+                "note": "A scale reading was found, but more than one chicken is in the photo. "
+                        "Enter each chicken's own weight."}
+    return {**base, "status": "SUGGESTED", "display_type": "analog", "approximate": True,
+            "raw_text": raw.get("needle_reading_text"), "raw_value": value, "unit": unit,
+            "suggested_weight_kg": kg, "price_check": None, "note": ANALOG_NOTE}
+
+
 def interpret_scale_display(raw: dict | None, chickens_in_photo: int = 1) -> dict:
     """Decide what a transcribed scale display means. Statuses:
     NOT_PRESENT | ANALOG_DETECTED | NOT_LEGIBLE | AMBIGUOUS | IMPLAUSIBLE | MULTIPLE_CHICKENS | SUGGESTED.
@@ -93,8 +123,7 @@ def interpret_scale_display(raw: dict | None, chickens_in_photo: int = 1) -> dic
     if not raw or not raw.get("scale_visible"):
         return {**base, "status": "NOT_PRESENT", "requires_confirmation": False}
     if raw.get("display_type") == "analog":
-        return {**base, "status": "ANALOG_DETECTED",
-                "note": "An analog scale was found. Please enter its reading."}
+        return _interpret_analog_dial(raw, base, chickens_in_photo)
     unreadable = {**base, "status": "NOT_LEGIBLE",
                   "note": "Unable to read scale. Enter the weight yourself."}
     value = _number(raw.get("weight_text"))

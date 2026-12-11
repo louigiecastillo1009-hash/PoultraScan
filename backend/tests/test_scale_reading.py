@@ -26,6 +26,33 @@ def test_units_are_normalised_to_kilograms(text, unit, kg):
                      )["suggested_weight_kg"] == pytest.approx(kg, abs=0.001)
 
 
+def analog(**kw):
+    base = dict(scale_visible=True, display_type="analog", weight_text=None, weight_unit=None,
+                needle_reading_text="2", dial_unit="kg", dial_max_text="5", needle_clear=True)
+    base.update(kw)
+    return base
+
+
+def test_a_clearly_read_analog_needle_is_only_an_approximate_suggestion():
+    out = interpret(analog())
+    assert out["status"] == "SUGGESTED" and out["suggested_weight_kg"] == 2.0
+    assert out["approximate"] is True and out["requires_confirmation"] is True and out["applied"] is False
+
+
+@pytest.mark.parametrize("kw", [dict(needle_clear=False), dict(needle_reading_text=None), dict(dial_unit=None),
+                                dict(needle_reading_text="5"), dict(needle_reading_text="7"),
+                                dict(needle_reading_text="0")])
+def test_an_unclear_or_capacity_confusing_dial_asks_the_user_instead_of_guessing(kw):
+    out = interpret(analog(**kw))
+    assert out["status"] == "ANALOG_DETECTED" and "suggested_weight_kg" not in out
+    assert out["note"] == "Couldn't read the scale clearly. Enter the weight."
+
+
+def test_analog_reading_in_grams_and_with_several_chickens():
+    assert interpret(analog(needle_reading_text="1500", dial_unit="g", dial_max_text="5000"))["suggested_weight_kg"] == 1.5
+    assert interpret(analog(), chickens_in_photo=2)["status"] == "MULTIPLE_CHICKENS"
+
+
 def test_a_price_read_as_the_weight_is_rejected_not_used():
     assert interpret(raw(weight_text="140.00"))["status"] == "AMBIGUOUS"
     assert interpret(raw(weight_text="237.30"))["status"] == "AMBIGUOUS"
