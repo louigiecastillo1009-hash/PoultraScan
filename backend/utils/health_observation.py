@@ -45,7 +45,17 @@ class HealthObservationError(Exception):
     """Every provider failed to return a usable observation response."""
 
 
-def build_prompt(count: int) -> str:
+def _facts_block(notes: list[str | None] | None) -> str:
+    """Software-measured facts per image. Only facts that exist are listed; nothing is invented."""
+    lines = [f"image_{i}: {text}" for i, text in enumerate(notes or [], start=1) if text]
+    if not lines:
+        return ""
+    return ("\nMeasured by software from each image (facts, not your estimates; never repeat or change them):\n"
+            + "\n".join(lines) + "\nUse them together with what you see when you give visual_weight_kg. "
+            "Ratios and pixel sizes are not weights; ignore any measurement that is not listed.\n")
+
+
+def build_prompt(count: int, notes: list[str | None] | None = None) -> str:
     kb = load_knowledge()
     vocab = "\n".join(
         f"- {s.id} (regions: {', '.join(s.regions)}): {s.description}" for s in kb.symptoms.values()
@@ -77,6 +87,7 @@ for an analog dial always use legible=false and value=null. Never guess digits.
 
 visual_weight_kg: your rough visual guess of this bird's live weight in kg, or null if the whole bird is not
 clearly visible. It is an unvalidated estimate and is shown to the user as such.
+{_facts_block(notes)}
 
 Respond ONLY with a JSON array of exactly {count} objects, no markdown:
 [{{"image_id":"image_1","chicken_visible":true,
@@ -108,7 +119,7 @@ def _usage(response) -> dict:
             "output_tokens": getattr(meta, "candidates_token_count", None)}
 
 
-def _observe_gemini(crops: list[bytes]) -> tuple[list, dict]:
+def _observe_gemini(crops: list[bytes], notes=None) -> tuple[list, dict]:
     from google.genai import types
     parts = []
     for i, img in enumerate(crops, start=1):
@@ -120,7 +131,7 @@ def _observe_gemini(crops: list[bytes]) -> tuple[list, dict]:
     for model in FREE_MODELS:  # bounded: at most len(FREE_MODELS) attempts, no loops
         try:
             response = _gemini().models.generate_content(
-                model=model, contents=parts + [build_prompt(len(crops))], config=config)
+                model=model, contents=parts + [build_prompt(len(crops), notes)], config=config)
             results = _parse(response.text, len(crops))
             usage = {"provider": "gemini", "model": model, "requests": 1, **_usage(response)}
             logger.info("health observation via %s: %s", model, usage)
@@ -130,7 +141,7 @@ def _observe_gemini(crops: list[bytes]) -> tuple[list, dict]:
     raise HealthObservationError("All Gemini models failed.")
 
 
-def _observe_fallback(chunk: list[bytes]) -> tuple[list, dict]:
+def _observe_fallback(chunk: list[bytes], notes=None) -> tuple[list, dict]:
     """Task-aware fallback after Gemini: only providers configured with a VISION model are tried.
 
     Order comes from the `visual_observation` route (default openrouter, groq, cloudflare). A text-only
@@ -145,12 +156,12 @@ def _observe_fallback(chunk: list[bytes]) -> tuple[list, dict]:
         try:
             if name == "openrouter":
                 from utils.openrouter_vision import observe_batch_openrouter
-                return observe_batch_openrouter(chunk, build_prompt(len(chunk)), _parse)
+                return observe_batch_openrouter(chunk, build_prompt(len(chunk), notes), _parse)
             if not orch.can_run("visual_observation", vision=True, only=name):
                 continue   # not configured with a validated vision model: never sent an image
             budget = ScanBudget(orch.settings)
             res = orch.run_json(
-                "visual_observation", system=build_prompt(len(chunk)),
+                "visual_observation", system=build_prompt(len(chunk), notes),
                 user=f"The {len(chunk)} images below are image_1..image_{len(chunk)} in order. Reply JSON only.",
                 images=chunk, budget=budget, only=name,
                 validate=lambda data, n=len(chunk): _parse(json.dumps(data), n))
@@ -171,7 +182,7 @@ def _parallel_limit() -> int:
         return 3
 
 
-def observe_chickens(crops: list[bytes]) -> tuple[list[ChickenObservation | None], dict]:
+def observe_chickens(crops: list[bytes], notes: list[str | None] | None = None) -> tuple[list[ChickenObservation | None], dict]:
     """Returns (observations aligned to crops, usage meta). Failed items are None.
 
     Raises HealthObservationError only if every provider fails for a chunk; the
@@ -179,17 +190,20 @@ def observe_chickens(crops: list[bytes]) -> tuple[list[ChickenObservation | None
     """
     results: list = []
     meta = {"requests": 0, "prompt_tokens": 0, "output_tokens": 0, "providers": [], "failed": False}
-    def observe_chunk(chunk):
+    def observe_chunk(item):
+        chunk, chunk_notes = item
         try:
-            return _observe_gemini(chunk), False
+            return (_observe_gemini(chunk, chunk_notes) if any(chunk_notes) else _observe_gemini(chunk)), False
         except HealthObservationError:
             try:
-                return _observe_fallback(chunk), False
+                return (_observe_fallback(chunk, chunk_notes) if any(chunk_notes) else _observe_fallback(chunk)), False
             except Exception as exc:  # noqa: BLE001 - includes OpenRouterVisionError / missing key
                 logger.warning("observation fallback failed: %s", type(exc).__name__)
                 return ([None] * len(chunk), None), True
 
-    chunks = [crops[s:s + MAX_PER_CALL] for s in range(0, len(crops), MAX_PER_CALL)]
+    notes = list(notes or [])
+    notes += [None] * (len(crops) - len(notes))
+    chunks = [(crops[s:s + MAX_PER_CALL], notes[s:s + MAX_PER_CALL]) for s in range(0, len(crops), MAX_PER_CALL)]
     # Chunks hold different chickens, so they are independent: run them concurrently (bounded).
     for chunk_result, failed in map_bounded(observe_chunk, chunks, _parallel_limit()):
         items, usage = chunk_result

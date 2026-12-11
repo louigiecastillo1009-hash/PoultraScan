@@ -8,6 +8,8 @@ display if one is legible. This module decides what that means:
 """
 from __future__ import annotations
 
+import re
+
 from schemas.analysis_schema import ScaleReading, SceneContext
 
 MIN_PLAUSIBLE_KG = 0.05
@@ -53,3 +55,75 @@ def scene_report(scene: SceneContext | None, hidden_regions: set[str]) -> dict:
     return {"posture": scene.posture, "on_scale": scene.on_scale, "scale_visible": scene.scale_visible,
             "people_visible": scene.people_visible, "complex_background": scene.complex_background,
             "partly_obstructed": scene.partly_obstructed, "notes": notes}
+
+
+# ---------------------------------------------------------------------------------------------------
+# Whole-photo scale display (utils/scale_reader.py): text in, decision out. No provider calls here.
+# ---------------------------------------------------------------------------------------------------
+_NUMBER = re.compile(r"^\d{1,6}(\.\d{1,4})?$")
+PRICE_TOLERANCE = 0.0004         # the scale computes the total from the weight it shows; allow only display rounding
+_UNITS = {"kg": "kg", "kgs": "kg", "kilogram": "kg", "kilograms": "kg", "g": "g", "gm": "g", "gram": "g",
+          "grams": "g", "lb": "lb", "lbs": "lb", "oz": "oz"}
+
+
+def _number(text):
+    """Digits exactly as shown -> float, or None. A lone comma is read as a decimal point; anything
+    that still is not a plain number (letters, '?', '_', two separators) is rejected, never repaired."""
+    if text is None:
+        return None
+    cleaned = str(text).strip().replace(" ", "")
+    if cleaned.count(",") == 1 and "." not in cleaned:
+        cleaned = cleaned.replace(",", ".")
+    if not _NUMBER.match(cleaned):
+        return None
+    return float(cleaned)
+
+
+def _capacity_value(text):
+    match = re.search(r"\d+(?:[.,]\d+)?", str(text or ""))
+    return _number(match.group(0)) if match else None
+
+
+def interpret_scale_display(raw: dict | None, chickens_in_photo: int = 1) -> dict:
+    """Decide what a transcribed scale display means. Statuses:
+    NOT_PRESENT | ANALOG_DETECTED | NOT_LEGIBLE | AMBIGUOUS | IMPLAUSIBLE | MULTIPLE_CHICKENS | SUGGESTED.
+    SUGGESTED is only ever a suggestion: it is used when the user confirms it."""
+    base = {"requires_confirmation": True, "source": "ai_scale_reading", "applied": False,
+            "origin": "whole_photo"}
+    if not raw or not raw.get("scale_visible"):
+        return {**base, "status": "NOT_PRESENT", "requires_confirmation": False}
+    if raw.get("display_type") == "analog":
+        return {**base, "status": "ANALOG_DETECTED",
+                "note": "An analog scale was found. Please enter its reading."}
+    unreadable = {**base, "status": "NOT_LEGIBLE",
+                  "note": "Unable to read scale. Enter the weight yourself."}
+    value = _number(raw.get("weight_text"))
+    unit = _UNITS.get(str(raw.get("weight_unit") or "").strip().lower())
+    if value is None or unit is None or raw.get("display_type") != "digital":
+        return unreadable
+
+    # The field must really be the weight: not a price, not the scale's printed capacity.
+    unit_price, total_price = _number(raw.get("unit_price_text")), _number(raw.get("total_price_text"))
+    capacity = _capacity_value(raw.get("capacity_text"))
+    ambiguous = {**base, "status": "AMBIGUOUS", "raw_text": raw.get("weight_text"), "unit": unit,
+                 "note": "Unable to read scale reliably. Check the display and enter the weight yourself."}
+    if any(other is not None and abs(value - other) < 1e-9 for other in (unit_price, total_price, capacity)):
+        return ambiguous
+
+    kg = round(value * _TO_KG[unit], 3)
+    price_check = None
+    if unit_price is not None and total_price is not None:
+        expected = kg * unit_price                      # price per kg x weight in kg
+        price_check = abs(expected - total_price) <= max(0.06, PRICE_TOLERANCE * total_price)
+        if not price_check:
+            return ambiguous                            # the three numbers do not agree: do not guess which is right
+    if not (MIN_PLAUSIBLE_KG <= kg <= MAX_PLAUSIBLE_KG):
+        return {**base, "status": "IMPLAUSIBLE", "raw_text": raw.get("weight_text"), "unit": unit,
+                "note": "The value read is outside a plausible chicken weight, so it was not suggested."}
+    if chickens_in_photo != 1:
+        return {**base, "status": "MULTIPLE_CHICKENS", "raw_text": raw.get("weight_text"), "unit": unit,
+                "scale_weight_kg": kg,
+                "note": "A scale reading was found, but more than one chicken is in the photo. "
+                        "Enter each chicken's own weight."}
+    return {**base, "status": "SUGGESTED", "raw_text": raw.get("weight_text"), "raw_value": value, "unit": unit,
+            "suggested_weight_kg": kg, "price_check": price_check, "note": SCALE_NOTE}

@@ -16,13 +16,15 @@ class BoundingBox(BaseModel):
 class ChickenDetection(BaseModel):
     angle: Optional[str] = None
     tracking_id: int
-    confidence: float
+    confidence: Optional[float] = None   # None for a chicken confirmed by the vision check with no box
     bounding_box: BoundingBox
     validation_status: Optional[str] = None
     valid: Optional[bool] = None
     message: Optional[str] = None
     weight_eligibility: Optional[str] = None
     box_norm: Optional[BoundingBox] = None   # top-left fractions (0-1) of the analysed image
+    # Compact mask summary (pixels/ratios, no mask pixels). Boxes stay what the app draws.
+    mask: Optional[Any] = None
 
 
 class DetectionResponse(BaseModel):

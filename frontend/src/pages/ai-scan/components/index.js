@@ -16,3 +16,5 @@ export {default as CameraDetectionOverlay} from './CameraDetectionOverlay'
 export {default as ScanValidationSummary} from './ScanValidationSummary'
 
 
+export {default as ScanMethodSelector} from './ScanMethodSelector'
+export {default as EnhancedScanFlow} from './EnhancedScanFlow'

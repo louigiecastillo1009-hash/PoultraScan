@@ -11,6 +11,7 @@ other angles are untouched — so one scan session can hold several angles
 analyzed independently.
 """
 
+import json
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
@@ -25,6 +26,16 @@ from scan_cv.detector import DetectorUnavailable
 from scan_cv.pipeline import analyze
 from utils.gemini_image_counter import ImageQualityError
 from fastapi import HTTPException, status as http_status
+from utils.user_messages import SCAN_MESSAGES
+
+
+def mask_summary(seg):
+    """What the client may see of a mask: quality and size, never the contour or pixels."""
+    if not seg:
+        return None
+    keys = ("reliable", "reason", "sam_score", "mask_area_fraction", "oriented_length_px", "oriented_width_px",
+            "length_to_width", "touches_edge")  # no contour, pixels or colour signature
+    return {k: seg[k] for k in keys if k in seg}
 
 
 class DetectionService:
@@ -55,8 +66,62 @@ class DetectionService:
         return prepared, result
 
     @staticmethod
+    def _attach_top_view(db: Session, scan_session_id: int, image_bytes: bytes, same_chicken: bool | None) -> dict:
+        """Enhanced Scan photo 2. The top photo belongs to the chicken found in the SIDE photo, so it does
+        not create a chicken of its own: its box, outline and quality are stored on that chicken and the
+        photo is saved for the later analysis. Retaking replaces only this photo."""
+        side_photo = db.query(ScanPhoto).filter(ScanPhoto.scan_session_id == scan_session_id,
+                                                ScanPhoto.angle == "SIDE").first()
+        chicken = (db.query(DetectedChicken).filter(DetectedChicken.scan_photo_id == side_photo.id).first()
+                   if side_photo else None)
+        if chicken is None:
+            raise HTTPException(http_status.HTTP_409_CONFLICT, "Take the side photo first.")
+        prepared, result = DetectionService._validate(image_bytes, "single")
+        detection = (result.get("detections") or [None])[0]
+        if detection is None or detection.get("box_source") == "photo":
+            raise ImageQualityError(SCAN_MESSAGES["UNCONFIRMED"])
+        old = db.query(ScanPhoto).filter(ScanPhoto.scan_session_id == scan_session_id,
+                                         ScanPhoto.angle == "TOP").first()
+        if old:
+            db.delete(old)
+            db.flush()
+        photo = ScanPhoto(scan_session_id=scan_session_id, angle="TOP",
+                          image_url=save_compressed_image(prepared, preserve_pixels=True))
+        db.add(photo)
+        db.flush()
+        box = detection["bounding_box"]
+        calibration = result.get("calibration") or {}
+        features = json.loads(chicken.mask_features) if chicken.mask_features else {}
+        features["top_view"] = {
+            "scan_photo_id": photo.id, "segmentation": detection.get("segmentation"),
+            "box_center": {"x": round(box["x"] + box["width"] / 2, 2), "y": round(box["y"] + box["height"] / 2, 2),
+                           "width": box["width"], "height": box["height"]},
+            "scale_px_per_cm": calibration.get("px_per_cm") if calibration.get("available") else None,
+            "user_confirmed": same_chicken,
+        }
+        chicken.mask_features = json.dumps(features, separators=(",", ":"))
+        db.commit()
+        return {
+            "success": True, "total_chickens": 1, "confidence_note": "Top photo added to the same chicken",
+            "angle": "TOP", "scan_photo_id": photo.id,
+            "image_width": result.get("image_width"), "image_height": result.get("image_height"),
+            "box_format": "center_xywh_pixels",
+            "detections": [{
+                "tracking_id": chicken.tracking_id, "confidence": detection.get("confidence"), "angle": "TOP",
+                "validation_status": detection["validation_status"], "valid": detection["valid"],
+                "message": detection["message"], "weight_eligibility": None,
+                "bounding_box": features["top_view"]["box_center"], "box_norm": detection.get("box_norm"),
+                "mask": mask_summary(detection.get("segmentation")),
+            }],
+            "raw_response": None,
+            "validation": {"validated": True, "mode": "single", "total_detected": 1,
+                           "valid_count": result.get("valid_count"), "calibration": calibration,
+                           "quality": result.get("quality")},
+        }
+
+    @staticmethod
     def detect_and_count(db: Session, scan_session_id: int, image_bytes: bytes, angle: str = "FRONT",
-                         mode: str | None = None) -> dict:
+                         mode: str | None = None, same_chicken: bool | None = None) -> dict:
         """
         Runs Gemini vision inference on the given image to detect and count
         chickens, persists one DetectedChicken row per detection (with real
@@ -71,6 +136,8 @@ class DetectionService:
         Raises:
             GeminiCountingError: propagated from the util, handled by the controller.
         """
+        if angle == "TOP":
+            return DetectionService._attach_top_view(db, scan_session_id, image_bytes, same_chicken)
         validation = None
         if mode is not None:
             image_bytes, validation = DetectionService._validate(image_bytes, mode)
@@ -179,6 +246,8 @@ class DetectionService:
                 detected_chicken.calibrated_weight_kg = weight["weight_kg"]
                 detected_chicken.weight_method = weight["method"] if has_weight else None
                 detected_chicken.weight_model_version = weight["model_version"] if has_weight else None
+                if check.get("segmentation"):
+                    detected_chicken.mask_features = json.dumps(check["segmentation"], separators=(",", ":"))
             db.add(detected_chicken)
 
             detections.append({
@@ -198,6 +267,7 @@ class DetectionService:
                 # Top-left, 0-1 fractions of the image the boxes were measured on: the overlay
                 # needs no knowledge of file resizing or EXIF rotation.
                 "box_norm": check.get("box_norm") if check else None,
+                "mask": mask_summary(check.get("segmentation")) if check else None,
             })
 
         db.commit()

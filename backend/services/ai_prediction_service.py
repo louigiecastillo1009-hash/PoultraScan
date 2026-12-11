@@ -114,6 +114,140 @@ class AIPredictionService:
         }
 
     @staticmethod
+    def _mask_json(chicken) -> dict:
+        try:
+            return json.loads(chicken.mask_features) if getattr(chicken, "mask_features", None) else {}
+        except (TypeError, ValueError):
+            return {}
+
+    @staticmethod
+    def _describe(seg: dict | None, chicken=None, label: str = "") -> str | None:
+        """Facts the software measured from one outline. Pixels and ratios only; centimetres only when a marker
+        gave this very photo a scale. Returns None when nothing reliable exists (the AI then sees none)."""
+        if not seg or not seg.get("reliable"):
+            return None
+        parts = [f"{label}silhouette covers {seg['mask_area_fraction'] * 100:.0f}% of the photo",
+                 f"body length-to-width ratio {seg['length_to_width']}"]
+        if chicken is not None and getattr(chicken, "scale_px_per_cm", None):
+            parts.append(f"marker scale found: outline about {seg['oriented_length_px'] / chicken.scale_px_per_cm:.0f} cm "
+                         f"by {seg['oriented_width_px'] / chicken.scale_px_per_cm:.0f} cm (approximate)")
+        else:
+            parts.append("no marker scale, so no physical size is known")
+        if seg.get("touches_edge"):
+            parts.append("part of the bird touches the photo edge")
+        return "; ".join(parts)
+
+    @staticmethod
+    def _feature_notes(chickens) -> list[str | None]:
+        out = []
+        for chicken in chickens:
+            data = AIPredictionService._mask_json(chicken)
+            note = AIPredictionService._describe(data, chicken, "side view: " if data.get("top_view") else "")
+            out.append(note)
+        return out
+
+    @staticmethod
+    def _second_views(chickens, photos, crops) -> list[dict]:
+        """Enhanced Scan: the TOP photo of each chicken that has one, cropped like the primary photo."""
+        top_photos = {p.scan_session_id: p for p in photos if getattr(p, "angle", None) == "TOP"}
+        extras = []
+        for index, chicken in enumerate(chickens):
+            top = AIPredictionService._mask_json(chicken).get("top_view")
+            photo = top_photos.get(chicken.scan_session_id) if top else None
+            if not top or photo is None or not top.get("segmentation"):
+                continue
+            path = os.path.join(UPLOAD_DIR, os.path.basename(photo.image_url))
+            if not os.path.exists(path):
+                continue
+            box = top["box_center"]
+            with open(path, "rb") as handle:
+                crop = crop_chicken_image(handle.read(), box["x"], box["y"], box["width"], box["height"])
+            note = AIPredictionService._describe(top["segmentation"], None, "top view: ")
+            if top.get("scale_px_per_cm") and note:
+                seg = top["segmentation"]
+                note += (f"; marker scale in this photo: outline about {seg['oriented_length_px'] / top['scale_px_per_cm']:.0f} cm "
+                         f"by {seg['oriented_width_px'] / top['scale_px_per_cm']:.0f} cm (approximate)")
+            extras.append({"index": index, "crop": crop, "note": note})
+        return extras
+
+    @staticmethod
+    def _merge_views(primary, extra_obs, extras):
+        from services.feature_aggregation import merge_observation
+        merged = list(primary)
+        for info, obs in zip(extras, extra_obs):
+            i = info["index"]
+            if obs is None:
+                continue
+            if merged[i] is None:
+                merged[i] = obs
+                continue
+            as_dict = lambda o: o.model_dump(mode="json") if hasattr(o, "model_dump") else dict(o)  # noqa: E731
+            data = merge_observation(as_dict(merged[i]), as_dict(obs))
+            try:
+                merged[i] = type(merged[i]).model_validate(data) if hasattr(merged[i], "model_validate") else data
+            except Exception:  # noqa: BLE001 - keep the primary photo's observation if the merge is malformed
+                pass
+        return merged
+
+    @staticmethod
+    def _attach_scan_method(screenings, chickens, notes) -> None:
+        """Label how each result was produced, so research can compare methods and the UI can say what was used."""
+        from services.feature_aggregation import aggregate, consistency
+        for i, (screening, chicken) in enumerate(zip(screenings, chickens)):
+            data = AIPredictionService._mask_json(chicken)
+            top = data.get("top_view")
+            side_seg = data if data.get("reliable") is not None else None
+            info = {"scan_method": "enhanced" if top else "quick",
+                    "weight_context": "features" if (notes[i] if i < len(notes) else None) else "none",
+                    "segmentation": ("reliable" if (side_seg or {}).get("reliable") else
+                                     ("unreliable" if side_seg else "unavailable"))}
+            if top:
+                top_seg = top.get("segmentation")
+                info["views"] = ["side", "top"]
+                info["aggregate"] = aggregate(side_seg, top_seg,
+                                              side_scale_px_per_cm=getattr(chicken, "scale_px_per_cm", None),
+                                              top_scale_px_per_cm=top.get("scale_px_per_cm"))
+                info["consistency"] = consistency(side_seg, top_seg, top.get("user_confirmed"))
+            screening["scan_info"] = info
+
+    @staticmethod
+    def _attach_scale_readings(screenings, chickens, raw_photos) -> dict:
+        """One whole-photo scale read per distinct photo (not per chicken, never on live frames), skipped
+        when every chicken in the photo already has a user-confirmed weight, and switched off with
+        SCAN_SCALE_READING=false. The result is a SUGGESTION stored with each chicken's screening; it
+        becomes the chicken's weight only when the user confirms it. A reading the AI could have copied
+        into its own visual weight estimate removes that estimate, so research accuracy stays honest."""
+        from services.scene_context import interpret_scale_display
+        from utils.scale_reader import read_scale
+
+        usage = {"requests": 0, "photos": 0}
+        if os.getenv("SCAN_SCALE_READING", "true").lower() in ("0", "false", "no", "off"):
+            return usage
+        groups: dict = {}
+        for index, chicken in enumerate(chickens):
+            groups.setdefault(getattr(chicken, "scan_photo_id", None), []).append(index)
+        for photo_id, indexes in groups.items():
+            raw = raw_photos.get(photo_id)
+            if raw is None or all(chickens[i].measured_weight_kg is not None for i in indexes):
+                continue
+            usage["photos"] += 1
+            reading = read_scale(raw)
+            usage["requests"] += 1 if reading is not None else 0
+            if reading is None:
+                continue                      # keep whatever the crop-based reading found, if anything
+            block = interpret_scale_display(reading, chickens_in_photo=len(indexes))
+            for i in indexes:
+                if block["status"] == "NOT_PRESENT" and (screenings[i].get("scale_reading") or {}).get("status") not in (None, "NOT_PRESENT"):
+                    continue                  # the crop saw something the full photo did not: leave it
+                screenings[i]["scale_reading"] = dict(block)
+                kg = block.get("suggested_weight_kg") or block.get("scale_weight_kg")
+                guess = screenings[i].get("visual_weight_kg")
+                if kg and guess and abs(guess - kg) / kg <= 0.005:
+                    screenings[i]["visual_weight_kg"] = None   # indistinguishable from copying the display
+                    screenings[i]["visual_weight_note"] = "dropped_matches_scale"
+        return usage
+
+    @staticmethod
     def _clean_reported(reported_symptoms) -> list[str]:
         """Keep only vocabulary ids; free text from the client never reaches the engine."""
         from services.knowledge_loader import load_knowledge
@@ -694,6 +828,7 @@ class AIPredictionService:
             # the correct image. The frontend does NOT need to re-upload.
             photo_by_id = {photo.id: photo for photo in photos}
             decoded = {}   # one file read + one decode per source photo, however many chickens it holds
+            raw_photos = {}
             crops = []
             angles = []
             for chicken in detected_chickens:
@@ -713,7 +848,8 @@ class AIPredictionService:
                     )
                 if photo.id not in decoded:
                     with open(photo_path, "rb") as f:
-                        decoded[photo.id] = decode_photo(f.read())
+                        raw_photos[photo.id] = f.read()
+                        decoded[photo.id] = decode_photo(raw_photos[photo.id])
                 crops.append(
                     crop_chicken_image(
                         decoded[photo.id],
@@ -733,6 +869,7 @@ class AIPredictionService:
 
             contents = file.file.read()
             AIPredictionService._validate_file(file, contents)
+            raw_photos = {None: contents}
 
             crops = [
                 crop_chicken_image(
@@ -748,7 +885,12 @@ class AIPredictionService:
         # observations. Matching, verification, weight and oil are deterministic local
         # code; the model supplies no diagnosis, probability, weight or oil value.
         mark = lap("crop_ms", mark)
-        observations, obs_meta = observe_chickens(crops)
+        extras = AIPredictionService._second_views(detected_chickens, photos if photos else [], crops)
+        notes = AIPredictionService._feature_notes(detected_chickens) + [e["note"] for e in extras]
+        all_crops = crops + [e["crop"] for e in extras]
+        # One request, all images: a second view of the same chicken is just another image in it.
+        everything, obs_meta = (observe_chickens(all_crops, notes) if any(notes) else observe_chickens(all_crops))
+        observations = AIPredictionService._merge_views(everything[:len(crops)], everything[len(crops):], extras)
         mark = lap("observation_ms", mark)
         reported = AIPredictionService._clean_reported(reported_symptoms)
         screenings = [screen_chicken(observation, reported) for observation in observations]
@@ -775,6 +917,10 @@ class AIPredictionService:
             review_usage = {"requests": 0, "by_task": {}, "error": type(exc).__name__}
         mark = lap("review_ms", mark)
         obs_meta = {**obs_meta, "review": review_usage}
+        AIPredictionService._attach_scan_method(screenings, detected_chickens, notes[:len(crops)])
+        scale_usage = AIPredictionService._attach_scale_readings(screenings, detected_chickens, raw_photos)
+        obs_meta = {**obs_meta, "scale": scale_usage}
+        mark = lap("scale_ms", mark)
 
         classifications = []
         for screening in screenings:

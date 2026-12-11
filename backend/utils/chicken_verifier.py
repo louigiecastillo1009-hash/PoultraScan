@@ -67,8 +67,10 @@ def _parse(text: str) -> dict | None:
             "clear_enough": data.get("clear_enough") is not False}
 
 
-def _ask_models(image_bytes: bytes) -> dict | None:
-    """Try the existing provider chain; first usable answer wins."""
+def _ask_models(image_bytes: bytes, prompt: str = PROMPT, parse=None) -> dict | None:
+    """Try the existing provider chain; first usable answer wins. `prompt`/`parse` let other
+    single-image questions (e.g. reading a scale display) reuse the same capability-aware chain."""
+    parse = parse or _parse
     from google.genai import types
 
     from utils import gemini_image_counter as gc
@@ -77,9 +79,9 @@ def _ask_models(image_bytes: bytes) -> dict | None:
         try:
             response = gc.client.models.generate_content(
                 model=model_name,
-                contents=[types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"), PROMPT],
+                contents=[types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"), prompt],
             )
-            parsed = _parse(response.text)
+            parsed = parse(response.text)
             if parsed is not None:
                 logger.info("chicken check answered by %s (%s tier)", model_name, tier)
                 return parsed
@@ -93,12 +95,12 @@ def _ask_models(image_bytes: bytes) -> dict | None:
             for model_name in OPENROUTER_VISION_MODELS:
                 try:
                     response = router_client.chat.completions.create(
-                        model=model_name, max_tokens=200,
+                        model=model_name, max_tokens=300,
                         messages=[{"role": "user", "content": [
-                            {"type": "text", "text": PROMPT},
+                            {"type": "text", "text": prompt},
                             {"type": "image_url", "image_url": {"url": _image_to_data_url(image_bytes)}}]}],
                     )
-                    parsed = _parse(response.choices[0].message.content)
+                    parsed = parse(response.choices[0].message.content)
                     if parsed is not None:
                         return parsed
                 except Exception as exc:  # noqa: BLE001

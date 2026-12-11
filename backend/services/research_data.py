@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import math
 
 from models.ai_prediction import AIPrediction
@@ -18,7 +19,7 @@ from services.oil_estimator import OilMeasurementError, measured_yield_or_none
 EXPORT_COLUMNS = [
     "detected_chicken_id", "chicken_id", "scan_id", "scan_photo_id", "breed", "age_days",
     "camera_distance_cm", "calibration_method", "body_length_cm", "body_width_cm",
-    "actual_weight_kg", "ai_visual_weight_kg", "regression_weight_kg", "initial_fat_g",
+    "scan_method", "weight_context", "actual_weight_kg", "ai_visual_weight_kg", "regression_weight_kg", "initial_fat_g",
     "extracted_oil_g", "oil_yield_percent", "measured_date", "notes",
 ]
 # Plausibility bounds. A value outside them is almost always a unit mistake (g typed as kg).
@@ -84,13 +85,23 @@ def _owned_chickens(db, user_id):
             .filter(Farm.user_id == user_id))
 
 
+def _scan_info(prediction) -> dict:
+    """How the stored estimate was produced (quick/enhanced, with or without outline features)."""
+    try:
+        return (json.loads(prediction.health_screening).get("scan_info") or {}) if prediction is not None             and prediction.health_screening else {}
+    except (TypeError, ValueError, AttributeError):
+        return {}
+
+
 def export_rows(db, user_id) -> list[dict]:
     rows = []
     for chicken in _owned_chickens(db, user_id).order_by(DetectedChicken.id).all():
         prediction = (db.query(AIPrediction).filter(AIPrediction.detected_chicken_id == chicken.id)
                       .order_by(AIPrediction.id.desc()).first())
         fat, oil = chicken.measured_fat_weight_g, chicken.measured_oil_weight_g
+        info = _scan_info(prediction)
         rows.append({
+            "scan_method": info.get("scan_method"), "weight_context": info.get("weight_context"),
             "detected_chicken_id": chicken.id,
             "chicken_id": chicken.bird_tag or f"det{chicken.id}",
             "scan_id": chicken.scan_session_id, "scan_photo_id": chicken.scan_photo_id,

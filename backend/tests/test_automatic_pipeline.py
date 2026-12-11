@@ -85,8 +85,9 @@ def test_oil_regression_runs_after_weight_and_actual_weight_keeps_the_original_p
 
 def test_percentage_error_helper_and_oil_yield_are_separate_quantities():
     from services.accuracy import weight_errors
-    assert weight_errors(2.0, 2.2, 1.0) == {"regression": {"predicted_kg": 2.2, "percentage_error": 10.0},
-                                             "ai_visual": {"predicted_kg": 1.0, "percentage_error": 50.0}}
+    assert weight_errors(2.0, 2.2, 1.0) == {
+        "regression": {"predicted_kg": 2.2, "absolute_error_kg": 0.2, "percentage_error": 10.0, "accuracy_score": 90.0},
+        "ai_visual": {"predicted_kg": 1.0, "absolute_error_kg": 1.0, "percentage_error": 50.0, "accuracy_score": 50.0}}
     assert weight_errors(None, 2.2, 1.0) is None
     assert oil_estimator.oil_yield_percent(175, 500) == 35.0
 

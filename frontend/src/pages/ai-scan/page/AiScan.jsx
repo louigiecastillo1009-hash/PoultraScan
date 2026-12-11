@@ -1,4 +1,5 @@
 import { createLatestRun } from '../utils/latestRun';
+import { enhancedAllowed, sourceOf } from '../utils/enhancedSteps';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdHistory } from 'react-icons/md';
@@ -14,10 +15,12 @@ import { createScanSession } from '../api/scanSession';
 import { validateScanImage } from '../api/scanValidation';
 import {
   CameraCaptureModal,
+  EnhancedScanFlow,
   FarmRequiredModal,
   NoActiveFarmNotice,
   ResultsView,
   ReportedSymptomsPicker,
+  ScanMethodSelector,
   ScanModeSelector,
   ScanningView,
 } from '../components/index';
@@ -46,6 +49,7 @@ export default function AiScan() {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [multiAngle, setMultiAngle] = useState(false);
   const [scanMode, setScanMode] = useState('multiple'); // 'single' | 'multiple'
+  const [scanMethod, setScanMethod] = useState('quick'); // 'quick' (one photo) | 'enhanced' (two photos); separate from scanMode
   const [validation, setValidation] = useState(null);
   const [reportedSymptoms, setReportedSymptoms] = useState([]);
   const [angle, setAngle] = useState('FRONT');
@@ -72,6 +76,7 @@ export default function AiScan() {
   const handleModeChange = (nextMode) => {
     if (isProcessing || nextMode === scanMode) return;
     setScanMode(nextMode);
+    if (!enhancedAllowed(nextMode)) setScanMethod('quick');   // Enhanced Scan is for one chicken
     setMultiAngle(false);
     setPhotos([]);
     setAngle('FRONT');
@@ -260,6 +265,56 @@ export default function AiScan() {
     }
   };
 
+  // Enhanced Scan: side photo, then top photo of the SAME chicken, then one analysis. Same guards as a
+  // quick scan: the newest start wins and an older run can never overwrite it.
+  const runEnhanced = async ({ side, top, sameChicken }) => {
+    if (!farmId) {
+      setShowFarmModal(true);
+      return;
+    }
+    const current = latestRun.current.start();
+    setErrorMsg(null);
+    setValidation(null);
+    setResultData(null);
+    submitting.current = true;
+    setBusy(true);
+    try {
+      const sessionResult = await createScanSession({ farmId, scanType: sourceOf([side, top]) });
+      const sessionId = sessionResult.session.id;
+      setPhase('detecting');
+      const detectionResult = await runDetection({ scanSessionId: sessionId, imageFile: side, angle: 'SIDE', mode: 'single' });
+      if (!current()) return;
+      await runDetection({ scanSessionId: sessionId, imageFile: top, angle: 'TOP', mode: 'single', sameChicken });
+      if (!current()) return;
+      setPhase('analyzing');
+      const predictionResult = await runPrediction({
+        scanSessionId: sessionId, imageType: 'SIDE', reportedSymptoms,
+      });
+      if (!current()) return;
+      setResultData({ detectionData: detectionResult, predictionData: predictionResult });
+      setScanState('results');
+      if (predictionResult.quota_exhausted) setProviderNotice(predictionResult.quota_message);
+      const base64Preview = await fileToBase64(side);
+      setPreviewUrl(base64Preview);
+      saveCache({ previewUrl: base64Preview, detectionData: detectionResult, predictionData: predictionResult });
+    } catch (err) {
+      if (!current()) return;
+      const message = err.message || 'Scan failed. Try again.';
+      if (isFarmMissingError(message)) {
+        setShowFarmModal(true);
+        return;
+      }
+      setErrorMsg(message);
+      if (/unavailable|quota|limit|busy/i.test(message)) setProviderNotice(message);
+    } finally {
+      if (current()) {
+        submitting.current = false;
+        setBusy(false);
+        setPhase(null);
+      }
+    }
+  };
+
   const handleFileSelected = (event) => {
     const files = Array.from(event.target.files || []);
     if (files.length) stageFiles(files, 'UPLOAD');
@@ -328,13 +383,21 @@ export default function AiScan() {
           <ScanModeSelector mode={scanMode} onChange={handleModeChange} disabled={isProcessing} />
         )}
         {scanState === 'scanning' && farmId && (
+          <ScanMethodSelector
+            method={scanMethod}
+            onChange={setScanMethod}
+            enhancedAvailable={enhancedAllowed(scanMode)}
+            disabled={isProcessing}
+          />
+        )}
+        {scanState === 'scanning' && farmId && (
           <ReportedSymptomsPicker
             selected={reportedSymptoms}
             onChange={setReportedSymptoms}
             disabled={isProcessing}
           />
         )}
-        {scanState === 'scanning' && farmId && scanMode === 'multiple' && (
+        {scanState === 'scanning' && farmId && scanMode === 'multiple' && scanMethod === 'quick' && (
           <div className="mx-auto mb-5 max-w-3xl rounded-2xl border border-ink/10 bg-paper p-4 shadow-card">
             <label className="flex items-center gap-2 text-sm font-medium text-ink">
               <input type="checkbox" checked={multiAngle} disabled={isProcessing}
@@ -396,6 +459,13 @@ export default function AiScan() {
 
         {!farmId ? (
           <NoActiveFarmNotice />
+        ) : scanState === 'scanning' && scanMethod === 'enhanced' && enhancedAllowed(scanMode) ? (
+          <>
+            <EnhancedScanFlow onStart={runEnhanced} onCancel={() => setScanMethod('quick')} busy={isProcessing} />
+            {errorMsg && (
+              <Notice tone="error" title="Scan not completed" className="mx-auto mt-4 max-w-3xl">{errorMsg}</Notice>
+            )}
+          </>
         ) : scanState === 'scanning' ? (
           <ScanningView
             onCapture={handleCapture}

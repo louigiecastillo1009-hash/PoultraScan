@@ -85,7 +85,7 @@ class DetectionController:
 
     @staticmethod
     def count_chickens(db: Session, scan_session_id: int, file: UploadFile, angle: str = "FRONT",
-                       mode: str = "multiple"):
+                       mode: str = "multiple", same_chicken: bool | None = None):
         contents = file.file.read()
 
         # Validate + convert to JPEG before sending to Gemini.
@@ -98,6 +98,7 @@ class DetectionController:
                 image_bytes=jpeg_bytes,
                 angle=angle,
                 mode=mode,
+                same_chicken=same_chicken,
             )
             return result
 

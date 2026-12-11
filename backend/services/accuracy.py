@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-from services.eval_metrics import absolute_percentage_error, regression_metrics
+from services.eval_metrics import absolute_percentage_error, regression_metrics, scanner_accuracy_score
 
 METHODS = ("ai_visual_weight_kg", "regression_weight_kg")
 
@@ -32,9 +32,46 @@ def weight_errors(actual, regression_kg, ai_visual_kg) -> dict | None:
     for name, value in (("regression", regression_kg), ("ai_visual", ai_visual_kg)):
         value = _float(value)
         if value is not None:
+            error = absolute_percentage_error(value, actual)
             out[name] = {"predicted_kg": round(value, 3),
-                         "percentage_error": round(absolute_percentage_error(value, actual), 2)}
+                         "absolute_error_kg": round(abs(value - actual), 3),
+                         "percentage_error": round(error, 2),
+                         # This one scan's research-defined score (100 - error). Not the system's overall accuracy.
+                         "accuracy_score": round(scanner_accuracy_score(error), 2)}
     return out or None
+
+
+def method_group(row: dict) -> str | None:
+    """A = box-only AI estimate, B = outline features + AI (one photo), C = outline features from two photos."""
+    if row.get("scan_method") == "enhanced":
+        return "C_enhanced_two_photos"
+    if row.get("scan_method") == "quick":
+        return "B_outline_features" if row.get("weight_context") == "features" else "A_box_only"
+    return None
+
+
+def compare_methods(rows: list[dict]) -> dict:
+    """Controlled comparison of the three approaches on the SAME independently weighed birds.
+
+    Only chickens (chicken_id) that have an actual weight and an AI estimate under every group being
+    compared are used for the paired figures, so a method is never favoured by easier birds. The
+    unpaired figures are also returned so small samples are visible. Nothing is simulated: with no such
+    rows the paired section is empty.
+    """
+    groups: dict[str, list[dict]] = {}
+    for r in rows:
+        g = method_group(r)
+        if g and _float(r.get("actual_weight_kg")) is not None and _float(r.get("ai_visual_weight_kg")) is not None:
+            groups.setdefault(g, []).append(r)
+    unpaired = {g: evaluate(rs)["methods"].get("ai_visual_weight_kg") for g, rs in sorted(groups.items())}
+    birds = [{str(r.get("chicken_id")) for r in rs} for rs in groups.values()]
+    shared = set.intersection(*birds) if len(birds) >= 2 else set()
+    paired = {}
+    for g, rs in sorted(groups.items()):
+        subset = [r for r in rs if str(r.get("chicken_id")) in shared]
+        if subset:
+            paired[g] = evaluate(subset)["methods"].get("ai_visual_weight_kg")
+    return {"groups": sorted(groups), "unpaired": unpaired, "paired_birds": len(shared), "paired": paired}
 
 
 def evaluate(rows: list[dict]) -> dict:

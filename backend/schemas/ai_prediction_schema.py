@@ -10,6 +10,8 @@ class ImageTypeSchema(str, Enum):
     BACK = "BACK"
     LEFT = "LEFT"
     RIGHT = "RIGHT"
+    SIDE = "SIDE"     # Enhanced Scan photo 1
+    TOP = "TOP"       # Enhanced Scan photo 2
 
 
 class ChickenPredictionSchema(BaseModel):

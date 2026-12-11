@@ -30,9 +30,19 @@ from services.accuracy import evaluate  # noqa: E402
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("csv")
+    ap.add_argument("--compare-methods", action="store_true",
+                    help="A (box only) vs B (outline features) vs C (two photos) on the same birds")
     args = ap.parse_args(argv)
     with open(args.csv, newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
+    if args.compare_methods:
+        from services.accuracy import compare_methods
+        comparison = compare_methods(rows)
+        if not comparison["groups"]:
+            print("No rows with scan_method, actual_weight_kg and ai_visual_weight_kg: nothing to compare.", file=sys.stderr)
+            return 2
+        print(json.dumps(comparison, indent=2))
+        return 0
     result = evaluate(rows)
     if not result["methods"]:
         print("No rows with both an actual_weight_kg and an estimate: nothing to evaluate.", file=sys.stderr)

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Float, DECIMAL, DateTime, ForeignKey, String
+from sqlalchemy import Column, Integer, Float, DECIMAL, DateTime, ForeignKey, String, Text
 from sqlalchemy.sql import func
 from database.base import Base
 
@@ -62,5 +62,7 @@ class DetectedChicken(Base):
     research_notes = Column(String(500))
     weight_method = Column(String(32))
     weight_model_version = Column(String(50))
+    # JSON: pixel/ratio features of the instance mask (scan_cv.segmentation). No pixel mask is stored.
+    mask_features = Column(Text)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

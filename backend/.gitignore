@@ -106,3 +106,6 @@ static/cache/
 research_local/
 *.rar
 *.zip
+
+# Optional MobileSAM masks (43 MB). Not needed on small hosts: segmentation falls back to GrabCut.
+models/segmentation/*.onnx

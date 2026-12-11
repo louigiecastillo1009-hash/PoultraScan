@@ -4,7 +4,7 @@ from __future__ import annotations
 import dataclasses
 from typing import Callable
 
-from . import gate
+from . import gate, segmentation
 from .calibration import calibrate
 from .config import ScanParams, load_params
 from .detector import detect, enhance
@@ -55,6 +55,26 @@ def whole_photo_detection(width: int, height: int) -> dict:
         "validation_status": "AI_CONFIRMED", "valid": True, "framing": None, "box_source": "photo",
         "message": SCAN_MESSAGES["READY"],
     }
+
+
+def attach_segmentation(image, boxes: list[dict], detections: list[dict], calibration: dict) -> None:
+    """detections[i] was built from boxes[i], so mask i is the same chicken as box i by construction."""
+    if len(boxes) != len(detections) or any(d.get("box_source") == "photo" for d in detections):
+        return
+    for d, seg in zip(detections, segmentation.segment(image, boxes)):
+        if seg is None:
+            continue
+        d["segmentation"] = seg
+        if not seg.get("reliable"):
+            continue
+        mask_features = {k: seg[k] for k in ("mask_area_px", "oriented_length_px", "oriented_width_px",
+                                             "length_to_width", "solidity")}
+        if calibration.get("available"):          # centimetres only with a real marker scale (plane caveat applies)
+            s = calibration["px_per_cm"]
+            mask_features.update(oriented_length_cm=round(seg["oriented_length_px"] / s, 1),
+                                 oriented_width_cm=round(seg["oriented_width_px"] / s, 1),
+                                 mask_area_cm2=round(seg["mask_area_px"] / (s * s), 1))
+        d["features"]["mask"] = mask_features
 
 
 def recognise(image, image_bytes: bytes, boxes: list[dict], weak: list[dict], quality: dict,
@@ -149,6 +169,11 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
             d["weight_eligibility"] = "CALIBRATION_UNAVAILABLE"
         else:
             d["weight_eligibility"] = "MODEL_UNAVAILABLE"
+
+    # Instance masks: submitted photos only, and only for photos that will actually be scanned. Pixel/ratio
+    # features for the backend; the boxes the app draws are untouched.
+    if verifier is not None and params.segmentation and detections and quality["ok"]             and not (recognition and recognition["verdict"] != "CONFIRMED"):
+        attach_segmentation(image, boxes, detections, calibration)
 
     if mode == SINGLE:
         accepted = quality["ok"] and len(detections) == 1 and detections[0]["valid"]

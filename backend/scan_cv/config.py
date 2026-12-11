@@ -41,6 +41,7 @@ class ScanParams:
     # --- recognition (is it a chicken?) ---
     weak_floor: float = 0.25              # detector boxes from here to min_confidence count as weak evidence
     gate_accept: float = 0.10             # on-device classifier score that agrees with a detector box
+    segmentation: bool = True             # instance masks on submitted photos (backend features only)
     ai_verification: bool = True          # ask the vision model when the local evidence is unclear (never live)
     ai_verify_no_evidence: bool = True    # also ask when there is no local evidence at all (hard scenes)
     # --- display box (visual only; never used for measurements) ---

@@ -22,13 +22,13 @@ export default function MeasurementEditor({ chicken, onSaved }) {
   // A weight AI read off a scale display in the photo. It is only a suggestion: it becomes the
   // chicken's weight only when the user reviews it and presses Save.
   const scale = chicken.health_screening?.scale_reading;
-  const scaleNote = ['ANALOG_DETECTED', 'NOT_LEGIBLE'].includes(scale?.status) ? scale.note : null;
+  const scaleNote = ['ANALOG_DETECTED', 'NOT_LEGIBLE', 'AMBIGUOUS', 'MULTIPLE_CHICKENS'].includes(scale?.status) ? scale.note : null;
   const suggestedKg = scale?.status === 'SUGGESTED' && chicken.weight_source !== 'user'
     ? scale.suggested_weight_kg
     : null;
 
-  const save = async (event) => {
-    event.preventDefault();
+  const save = async (event, overrideWeight = null) => {
+    event?.preventDefault?.();
     setBusy(true);
     setMessage('');
     try {
@@ -37,7 +37,7 @@ export default function MeasurementEditor({ chicken, onSaved }) {
         {
           method: 'PATCH',
           body: JSON.stringify({
-            measured_weight_kg: weight === '' ? null : Number(weight),
+            measured_weight_kg: overrideWeight != null ? overrideWeight : weight === '' ? null : Number(weight),
             measured_oil_ml: oil === '' ? null : Number(oil),
             measured_fat_weight_g: fatG === '' ? null : Number(fatG),
             measured_oil_weight_g: oilG === '' ? null : Number(oilG),
@@ -53,11 +53,11 @@ export default function MeasurementEditor({ chicken, onSaved }) {
       setMessage(
         updated.oil_yield_percent != null
           ? `Saved. Calculated oil yield: ${updated.oil_yield_percent}% (extracted oil / initial fat x 100).`
-          : 'Saved. Your weight now replaces the estimate.'
+          : 'Saved. Actual weight is now used for oil and market readiness.'
       );
       setOpen(false);
     } catch (error) {
-      setMessage(error.message || 'We couldn2019t save that. Please try again.');
+      setMessage(error.message || 'We couldn’t save that. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -83,20 +83,38 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             : 'Add actual measurements'}
         </button>
         {suggestedKg != null && (
-          <button
-            type="button"
-            onClick={() => {
-              setWeight(String(suggestedKg));
-              setOil(chicken.measured_oil_ml ?? '');
-              setFatG(chicken.measured_fat_weight_g ?? '');
-              setOilG(chicken.measured_oil_weight_g ?? '');
-              setMessage('');
-              setOpen(true);
-            }}
-            className="text-left text-[11px] font-semibold text-sage-dark underline"
-          >
-            A scale in the photo appears to show {suggestedKg} kg. Check and use this weight
-          </button>
+          <div className="rounded-xl border border-sage/40 bg-sage/10 p-2.5" role="group" aria-label="Scale reading">
+            <p className="text-[12px] font-semibold text-ink">Scale reading detected: {suggestedKg} kg</p>
+            <p className="mt-0.5 text-[10.5px] text-muted">Check it against the scale, then confirm.</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setWeight(String(suggestedKg));
+                  save(null, suggestedKg);
+                }}
+                className="min-h-9 rounded-full bg-olive px-3.5 text-[11.5px] font-semibold text-cream disabled:opacity-60"
+              >
+                {busy ? 'Saving…' : 'Use this weight'}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setWeight(String(suggestedKg));
+                  setOil(chicken.measured_oil_ml ?? '');
+                  setFatG(chicken.measured_fat_weight_g ?? '');
+                  setOilG(chicken.measured_oil_weight_g ?? '');
+                  setMessage('');
+                  setOpen(true);
+                }}
+                className="min-h-9 rounded-full border border-ink/20 px-3.5 text-[11.5px] font-semibold text-ink"
+              >
+                Edit weight
+              </button>
+            </div>
+          </div>
         )}
         {scaleNote && <p className="text-[10.5px] text-muted">{scaleNote}</p>}
         {message && <p role="status" className="text-[10.5px] text-muted">{message}</p>}
