@@ -870,9 +870,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/CameraCaptureModal.jsx": {
-    "mtime": 1796964868.9980574,
-    "seen": 1796965160.0200815,
-    "ast_hash": "50be313b38ec68b51d4e71807437bfe7",
+    "mtime": 1796968290.54029,
+    "seen": 1796968410.7560637,
+    "ast_hash": "da2756baa6e50d7b037b97269d57437b",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenCard.jsx": {
@@ -5721,6 +5721,30 @@
     "mtime": 1796967431.9302766,
     "seen": 1796967572.9230933,
     "ast_hash": "7812ba982eba1c6fba9b480f5242779b",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/ai-scan/hooks/useFullscreen.js": {
+    "mtime": 1796968326.7263663,
+    "seen": 1796968410.7623441,
+    "ast_hash": "f95207bc45bac6653854f78257d0e712",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/ai-scan/utils/cropInfo.js": {
+    "mtime": 1796968073.0616567,
+    "seen": 1796968410.7631323,
+    "ast_hash": "5939725bd10771e06bae098aabcf1103",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/ai-scan/utils/cropInfo.test.mjs": {
+    "mtime": 1796968073.0621827,
+    "seen": 1796968410.763137,
+    "ast_hash": "f56746e37df15c40d8b028c6f9cf8fac",
+    "semantic_hash": ""
+  },
+  "backend/docs/cobb_author_email_draft.md": {
+    "mtime": 1796967586.466252,
+    "seen": 1796968410.783902,
+    "ast_hash": "fa76a9ab9cb6959d5c29a769e2f32862",
     "semantic_hash": ""
   },
   "backend/package-lock.json": {
