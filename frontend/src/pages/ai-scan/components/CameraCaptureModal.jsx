@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   MdCameraAlt,
   MdCameraswitch,
@@ -30,7 +31,46 @@ function cameraErrorMessage(err) {
   if (err?.name === 'NotFoundError' || err?.name === 'OverconstrainedError') {
     return 'No usable camera was found on this device. Upload a photo instead.';
   }
-  return 'Could not start the camera. Close other apps using it, or upload a photo instead.';
+  return "Couldn't open the camera. Try again or upload a photo.";
+}
+
+const START_TIMEOUT_MS = 12000;
+
+// Resolves only when the <video> really has frames (valid size, enough data, playing).
+// A granted permission or a returned stream is NOT proof of a picture (installed PWAs can stay black).
+function waitForFrames(video, isCancelled) {
+  return new Promise((resolve, reject) => {
+    let finished = false;
+    let timer = null;
+    let poll = null;
+    const events = ['loadeddata', 'playing', 'resize'];
+    const finish = (err) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      clearInterval(poll);
+      events.forEach((name) => video.removeEventListener(name, check));
+      if (err) reject(err); else resolve();
+    };
+    function check() {
+      if (isCancelled()) return finish(new Error('cancelled'));
+      if (video.videoWidth > 0 && video.videoHeight > 0 && video.readyState >= 2 && !video.paused) finish();
+    }
+    timer = setTimeout(() => finish(Object.assign(new Error('no frames'), { name: 'StartTimeout' })), START_TIMEOUT_MS);
+    poll = setInterval(check, 250);
+    events.forEach((name) => video.addEventListener(name, check));
+    video.play().catch((err) => finish(err));
+    check();
+  });
+}
+
+// Preferred constraints first, then simpler ones the device is more likely to support.
+function constraintLadder(facing) {
+  return [
+    { video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+    { video: { facingMode: { ideal: facing } }, audio: false },
+    { video: true, audio: false },
+  ];
 }
 
 const TONE_STYLE = {
@@ -46,6 +86,7 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
   const capturing = useRef(false);
   const [error, setError] = useState(null);
   const [ready, setReady] = useState(false);
+  const [attempt, setAttempt] = useState(0); // bump to restart the camera
   const [capturing_, setCapturing] = useState(false);
   const [captureError, setCaptureError] = useState(null);
   const rootRef = useRef(null);
@@ -88,30 +129,50 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
 
   useEffect(() => {
     let cancelled = false;
+    let stream = null;
+    const videoEl = videoRef.current;
     setReady(false);
+    setError(null);
 
     async function startCamera() {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facing },
-          audio: false,
-        });
+        let lastError;
+        for (const constraints of constraintLadder(facing)) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia(constraints);
+            break;
+          } catch (err) {
+            lastError = err;
+            // Permission problems will not be fixed by simpler constraints.
+            if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError' || err?.name === 'NotFoundError') break;
+          }
+        }
+        if (!stream) throw lastError ?? new Error('no stream');
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());
           return;
         }
         streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          setReady(true);
-        }
+        const video = videoRef.current;
+        if (!video) throw new Error('no video element');
+        video.srcObject = stream;
+        // If the camera is taken away (another app, system), restart instead of freezing on a still frame.
+        stream.getVideoTracks().forEach((track) => {
+          track.onended = () => { if (!cancelled) setAttempt((n) => n + 1); };
+        });
+        await waitForFrames(video, () => cancelled);
+        if (cancelled) return;
+        setReady(true);
         // Only offer "switch camera" when the device really has more than one.
         navigator.mediaDevices.enumerateDevices?.().then((devices) => {
           if (!cancelled) setCanSwitch(devices.filter((d) => d.kind === 'videoinput').length > 1);
         }).catch(() => {});
       } catch (err) {
-        if (!cancelled) setError(cameraErrorMessage(err));
+        if (cancelled || err?.message === 'cancelled') return;
+        stream?.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        setError(cameraErrorMessage(err));
       }
     }
 
@@ -119,10 +180,23 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
 
     return () => {
       cancelled = true;
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+      if (videoEl) videoEl.srcObject = null;
+      (streamRef.current ?? stream)?.getTracks().forEach((track) => { track.onended = null; track.stop(); });
       streamRef.current = null;
     };
-  }, [facing]);   // fullscreen/fit changes never restart the camera: only switching cameras does
+  }, [facing, attempt]);   // fullscreen/fit changes never restart the camera: only switching cameras does
+
+  // Coming back to the app (PWA backgrounded, screen locked): resume the picture or restart the camera.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.hidden) return;
+      const live = streamRef.current?.getVideoTracks().some((track) => track.readyState === 'live');
+      if (!live) setAttempt((n) => n + 1);
+      else videoRef.current?.play().catch(() => setAttempt((n) => n + 1));
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 
   // Native size of the video frame (also changes when the device rotates).
   useEffect(() => {
@@ -174,12 +248,13 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
     snapAbort.current = controller;
 
     try {
+      if (!video.videoWidth || !video.videoHeight || video.readyState < 2) throw new Error("Couldn't capture the photo. Please try again.");
       const canvas = document.createElement('canvas');
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-      if (!blob) throw new Error('Could not read the camera image.');
+      if (!blob) throw new Error("Couldn't capture the photo. Please try again.");
       const file = new File([blob], `capture-${Date.now()}.jpg`, { type: 'image/jpeg' });
 
       // Re-validate the exact image that will be submitted.
@@ -239,7 +314,8 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
   const chip =
     'inline-flex items-center gap-1.5 rounded-full border border-cream/15 bg-ink/55 px-2.5 py-1 text-[10.5px] font-semibold text-cream backdrop-blur-sm';
 
-  return (
+  // Portaled to <body>: a transformed page ancestor must never become the 'fixed' containing block.
+  return createPortal(
     <div
       ref={rootRef}
       role="dialog"
@@ -256,9 +332,16 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
         }`}
       >
         {error ? (
-          <p className="flex h-full items-center justify-center px-8 text-center text-[13px] text-[#F3B4AE]">
-            {error}
-          </p>
+          <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center">
+            <p className="text-[13px] text-[#F3B4AE]">{error}</p>
+            <button
+              type="button"
+              onClick={() => setAttempt((n) => n + 1)}
+              className="rounded-full border border-cream/30 bg-ink/60 px-4 py-1.5 text-[12px] font-semibold text-cream"
+            >
+              Try again
+            </button>
+          </div>
         ) : (
           <video
             ref={videoRef}
@@ -418,6 +501,7 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
           <span className="min-w-[7.5rem]" aria-hidden="true" />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

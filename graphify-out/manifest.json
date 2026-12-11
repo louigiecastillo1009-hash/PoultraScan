@@ -870,9 +870,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/CameraCaptureModal.jsx": {
-    "mtime": 1796990736.1038938,
-    "seen": 1796990827.7797656,
-    "ast_hash": "131a382f2f4170752d15ace89c51301c",
+    "mtime": 1796992244.9904022,
+    "seen": 1796992276.8034286,
+    "ast_hash": "61ecac7d4bbf3712d3a6943b573403eb",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenCard.jsx": {
