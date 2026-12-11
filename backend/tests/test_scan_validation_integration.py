@@ -101,11 +101,11 @@ def test_health_screening_and_weight_eligibility_are_separate(env, monkeypatch):
     assert result["token_usage"]["failed"] is False
 
 
-def test_legacy_visual_weight_is_off_by_default(env, monkeypatch):
+def test_legacy_visual_weight_can_be_switched_off(env, monkeypatch):
     from services.detection_service import DetectionService
     from services.ai_prediction_service import AIPredictionService
     db, _ = env
-    monkeypatch.delenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", raising=False)
+    monkeypatch.setenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "false")
     monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     c = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]

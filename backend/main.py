@@ -36,9 +36,9 @@ def _log_model_status():
         weight = "ready" if info["weight_model"]["configured"] else "NOT CONFIGURED (WEIGHT_MODEL_NOT_CONFIGURED)"
         oil = "ready" if info["oil_model"]["configured"] else "not configured (assumption-based estimate only)"
         detector = "present" if info["detector_file_present"] else "MISSING"
-        print(f"[MODELS] weight_model={weight} oil_model={oil} detector_file={detector}")
+        print(f"[MODELS] weight_model={weight} oil_model={oil} detector_file={detector}", flush=True)
     except Exception as exc:  # noqa: BLE001 - diagnostics must never stop the API
-        print(f"[MODELS] status unavailable: {type(exc).__name__}")
+        print(f"[MODELS] status unavailable: {type(exc).__name__}", flush=True)
 
 
 def _maybe_warm_detector():

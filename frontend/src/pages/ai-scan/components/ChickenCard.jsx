@@ -121,7 +121,7 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
                 ? 'Actual weight'
                 : chicken.weight_method === 'calibrated_regression'
                   ? 'Calibrated est. (experimental)'
-                  : 'Estimated weight'}
+                  : 'AI visual estimate (unvalidated)'}
             </p>
             <p className="mt-1 font-display text-[1.35rem] font-medium text-ink">
               {weightValue}
@@ -138,7 +138,7 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
                   ? 'You entered this; it replaces the AI estimate in totals.'
                   : chicken.weight_method === 'calibrated_regression'
                     ? `Measured from the calibration marker scale${chicken.weight_model_version ? ` (model ${chicken.weight_model_version})` : ''}. Experimental and unverified; check with a scale.`
-                  : `AI estimate: ${chicken.weight_confidence == null ? 'confidence not provided' : `${Math.round(chicken.weight_confidence)}% self-reported`}. Verify with a scale.`}
+                  : 'Estimated by AI from the photo, not measured or validated. Enter the scale weight for an accurate value; it replaces this estimate and updates oil and market readiness.'}
             </p>
           </div>
           <div className="border-l border-ink/10 pl-4">

@@ -91,6 +91,7 @@ def test_sitting_bird_on_a_scale_without_a_marker_gets_reasons_and_a_confirmable
     from services.detection_service import DetectionService
     db, _ = env
     monkeypatch.setattr(ms, "load_model", lambda: None)
+    monkeypatch.setenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "false")
     raw = raw_obs(hidden=("legs", "feet"))
     raw["scene"] = {"posture": "sitting", "on_scale": True, "scale_visible": True}
     raw["scale_reading"] = {"visible": True, "display_type": "digital", "legible": True, "value": 2.45, "unit": "kg"}

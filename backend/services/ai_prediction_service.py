@@ -770,10 +770,12 @@ class AIPredictionService:
                 "screening": screening,
             })
 
-        # Legacy visual weight (a model guess) is OFF unless explicitly enabled.
+        # AI visual weight: an unvalidated estimate used ONLY when there is no calibrated regression
+        # value and no weight from the user. It is labelled as such everywhere. Set
+        # SCAN_ALLOW_LEGACY_VISUAL_WEIGHT=false to turn it off (saves one vision request per scan).
         insights_list = [None] * len(classifications)
         insights_exhausted = False
-        if os.getenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "").lower() in ("1", "true", "yes"):
+        if os.getenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true").lower() not in ("0", "false", "no", "off"):
             idx = [
                 i for i, (c, ch) in enumerate(zip(classifications, detected_chickens))
                 if c["disease_name"] != AIPredictionService.CANNOT_ASSESS and c["model_used"] != "n/a"

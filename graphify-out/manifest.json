@@ -102,9 +102,9 @@
     "semantic_hash": "ba24e6d2b1b2b85d7b0a386b4ed46548"
   },
   "backend/main.py": {
-    "mtime": 1796959840.0572648,
-    "seen": 1796959995.6891305,
-    "ast_hash": "f21861beb48bb6599d0324bfe4606df5",
+    "mtime": 1796960285.3605773,
+    "seen": 1796960359.8420088,
+    "ast_hash": "96ce79215883e212d273a242bb0144eb",
     "semantic_hash": ""
   },
   "backend/middleware/auth_middleware.py": {
@@ -414,9 +414,9 @@
     "semantic_hash": "6a4491a6654507e8a6cf77d1dcd64f79"
   },
   "backend/services/ai_prediction_service.py": {
-    "mtime": 1796959146.2875948,
-    "seen": 1796959207.393667,
-    "ast_hash": "81d155f3f70155f3bf87a4fa2d20df6e",
+    "mtime": 1796960285.3605773,
+    "seen": 1796960359.8611264,
+    "ast_hash": "e62d5c47370066b7c6b35e2003b6b14d",
     "semantic_hash": ""
   },
   "backend/services/chicken_image_service.py": {
@@ -876,9 +876,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenCard.jsx": {
-    "mtime": 1796959939.3541863,
-    "seen": 1796959995.7189288,
-    "ast_hash": "ff4da284ffc0f62621ec29b0f9b864f9",
+    "mtime": 1796960339.1486278,
+    "seen": 1796960359.8884284,
+    "ast_hash": "30375fca8228fbd4805f2065d147d395",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenList.jsx": {
@@ -4638,9 +4638,9 @@
     "semantic_hash": ""
   },
   "backend/tests/test_scan_validation_integration.py": {
-    "mtime": 1796958893.739831,
-    "seen": 1796959207.400626,
-    "ast_hash": "34a0f53c3f2100750b5e063fd4d00864",
+    "mtime": 1796960312.9478385,
+    "seen": 1796960359.869668,
+    "ast_hash": "a1e9497df74ebb29d151ad53f93960e0",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/api/scanValidation.js": {
@@ -5028,9 +5028,9 @@
     "semantic_hash": ""
   },
   "backend/tests/test_measurement_status.py": {
-    "mtime": 1796959910.7357025,
-    "seen": 1796959995.7057567,
-    "ast_hash": "fde203da747079e9718018943a2fa4ee",
+    "mtime": 1796960312.95039,
+    "seen": 1796960359.8679302,
+    "ast_hash": "0221bfdd0c089cc4dd22775946ab7711",
     "semantic_hash": ""
   },
   ".bench/annotate_summary.txt": {
