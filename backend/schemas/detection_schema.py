@@ -22,11 +22,15 @@ class ChickenDetection(BaseModel):
     valid: Optional[bool] = None
     message: Optional[str] = None
     weight_eligibility: Optional[str] = None
+    box_norm: Optional[BoundingBox] = None   # top-left fractions (0-1) of the analysed image
 
 
 class DetectionResponse(BaseModel):
     angle: Optional[str] = None
     scan_photo_id: Optional[int] = None
+    image_width: Optional[int] = None
+    image_height: Optional[int] = None
+    box_format: Optional[str] = None
     success: bool
     total_chickens: int
     detections: List[ChickenDetection]

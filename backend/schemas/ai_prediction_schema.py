@@ -51,6 +51,8 @@ class ChickenPredictionSchema(BaseModel):
     weight_method: Optional[str] = None
     weight_verified: bool = False
     weight_caveat: Optional[str] = None
+    weight_status: Optional[dict[str, Any]] = None
+    oil_status: Optional[dict[str, Any]] = None
     weight_experimental: bool = False
     # Per-detection validation (CV pipeline); None for legacy scans.
     validation_status: Optional[str] = None
@@ -129,6 +131,8 @@ class MeasurementSchema(BaseModel):
 
 class MeasurementResponseSchema(MeasurementSchema):
     oil_yield_percent: Optional[float] = None
+    weight_status: Optional[dict[str, Any]] = None
+    oil_status: Optional[dict[str, Any]] = None
     detected_chicken_id: int
     effective_weight: Optional[float] = None
     effective_oil_ml: Optional[float] = None

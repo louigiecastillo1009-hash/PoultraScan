@@ -368,3 +368,35 @@ def test_scan_reports_real_stage_timings_and_decodes_each_photo_once(env, monkey
     timings = result["token_usage"]["timings_ms"]
     assert {"crop_ms", "observation_ms", "review_ms", "persist_ms", "total_ms"} <= set(timings)
     assert all(isinstance(v, int) and v >= 0 for v in timings.values())
+
+
+def test_validated_boxes_are_stored_and_returned_as_centre_boxes_and_the_crop_hits_the_bird(env, monkeypatch):
+    """Regression: the validator's top-left x/y used to be saved as if it were the centre, so every
+    overlay and every crop sent to the health analysis was shifted by half a box."""
+    from models.detected_chicken import DetectedChicken
+    from services.detection_service import DetectionService
+    db, _ = env
+    # Red image with ONE blue chicken-sized patch at x 1200-1500, y 400-700 (top-left 1200,400, 300x300).
+    img = Image.new("RGB", (2400, 1200), "red")
+    img.paste("blue", (1200, 400, 1500, 700))
+    out = io.BytesIO()
+    img.save(out, "JPEG")
+    det = _det(1, weight=2.0)
+    det["bounding_box"] = {"x": 1200.0, "y": 400.0, "width": 300.0, "height": 300.0}      # validator: top-left
+    det["box_norm"] = {"x": 0.5, "y": 400 / 1200, "width": 0.125, "height": 0.25}
+    result = _result([det], mode="single")
+    result["image_width"], result["image_height"] = 2400, 1200
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_: result)
+
+    response = DetectionService.detect_and_count(db, 1, out.getvalue(), "FRONT", mode="single")
+    box = response["detections"][0]["bounding_box"]
+    assert (box["x"], box["y"], box["width"], box["height"]) == (1350.0, 550.0, 300.0, 300.0)   # centre
+    assert response["detections"][0]["box_norm"]["x"] == 0.5 and response["image_width"] == 2400
+    assert response["box_format"] == "center_xywh_pixels"
+
+    row = db.query(DetectedChicken).first()
+    from utils.image_cropper import crop_chicken_image
+    crop = Image.open(io.BytesIO(crop_chicken_image(out.getvalue(), row.bounding_box_x, row.bounding_box_y,
+                                                    row.bounding_box_width, row.bounding_box_height)))
+    centre = crop.getpixel((crop.width // 2, crop.height // 2))
+    assert centre[2] > 200 and centre[0] < 40            # the centre of the crop is the blue bird

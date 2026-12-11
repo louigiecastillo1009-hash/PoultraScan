@@ -14,6 +14,12 @@ export default function MeasurementEditor({ chicken, onSaved }) {
   const [oilG, setOilG] = useState(chicken.measured_oil_weight_g ?? '');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  // A weight AI read off a scale display in the photo. It is only a suggestion: it becomes the
+  // chicken's weight only when the user reviews it and presses Save.
+  const scale = chicken.health_screening?.scale_reading;
+  const suggestedKg = scale?.status === 'SUGGESTED' && chicken.weight_source !== 'user'
+    ? scale.suggested_weight_kg
+    : null;
 
   const save = async (event) => {
     event.preventDefault();
@@ -65,6 +71,22 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             ? 'Edit actual measurements'
             : 'Add actual measurements'}
         </button>
+        {suggestedKg != null && (
+          <button
+            type="button"
+            onClick={() => {
+              setWeight(String(suggestedKg));
+              setOil(chicken.measured_oil_ml ?? '');
+              setFatG(chicken.measured_fat_weight_g ?? '');
+              setOilG(chicken.measured_oil_weight_g ?? '');
+              setMessage('');
+              setOpen(true);
+            }}
+            className="text-left text-[11px] font-semibold text-sage-dark underline"
+          >
+            A scale in the photo appears to show {suggestedKg} kg. Check and use this weight
+          </button>
+        )}
         {message && <p role="status" className="text-[10.5px] text-muted">{message}</p>}
       </div>
     );
@@ -78,6 +100,9 @@ export default function MeasurementEditor({ chicken, onSaved }) {
       <p className="mt-1 text-[10.5px] text-muted">
         Enter a scale weight and/or measured oil. Blank fields remove your correction and
         fall back to the AI estimate.
+        {suggestedKg != null && Number(weight) === suggestedKg
+          ? ' This weight was read from the scale in the photo; compare it with the display before saving.'
+          : ''}
       </p>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <label className="text-[11px] text-soft">

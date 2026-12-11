@@ -131,7 +131,9 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
             </p>
             <p className="mt-1 text-xs text-muted">
               {chicken.display_weight == null
-                ? 'Retake with a clear, full-body view or add your own scale reading.'
+                ? (chicken.weight_status?.reasons?.[0]
+                  ? `${chicken.weight_status.reasons[0].message} ${chicken.weight_status.reasons[0].action}`
+                  : 'Weight could not be estimated from this photo. Add your own scale reading.')
                 : weightIsUser
                   ? 'You entered this; it replaces the AI estimate in totals.'
                   : chicken.weight_method === 'calibrated_regression'

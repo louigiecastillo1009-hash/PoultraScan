@@ -37,7 +37,9 @@ def determine_status(*, kb: KnowledgeBase, usable: bool, chicken_visible: bool,
         return ScreeningStatus.FURTHER_EXAMINATION_RECOMMENDED, reasons
 
     if observed:
-        reasons.append("A visible abnormality was observed, but it is non-specific on its own.")
+        signs = ", ".join(kb.symptoms[s].label.lower() for s in sorted(observed))
+        reasons.append(f"Visible sign observed: {signs}. On its own this is non-specific, so no particular "
+                       "condition is identified.")
         return ScreeningStatus.POSSIBLE_VISIBLE_ABNORMALITIES, reasons
 
     if uncertain:

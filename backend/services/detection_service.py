@@ -81,8 +81,11 @@ class DetectionService:
             gemini_result = {
                 "total_chickens": validation["total_detected"],
                 "confidence_note": f"{validation['valid_count']} of {validation['total_detected']} ready for analysis",
+                # The scan_cv validator reports TOP-LEFT x/y. Everything stored and returned
+                # (cropper, overlay, history) uses the CENTRE convention, so convert here, once.
                 "detections": [
-                    {"x": d["bounding_box"]["x"], "y": d["bounding_box"]["y"],
+                    {"x": round(d["bounding_box"]["x"] + d["bounding_box"]["width"] / 2, 2),
+                     "y": round(d["bounding_box"]["y"] + d["bounding_box"]["height"] / 2, 2),
                      "width": d["bounding_box"]["width"], "height": d["bounding_box"]["height"],
                      "confidence": d["confidence"]}
                     for d in validation["detections"]
@@ -191,7 +194,10 @@ class DetectionService:
                     "y": detection["y"],
                     "width": detection["width"],
                     "height": detection["height"]
-                }
+                },
+                # Top-left, 0-1 fractions of the image the boxes were measured on: the overlay
+                # needs no knowledge of file resizing or EXIF rotation.
+                "box_norm": check.get("box_norm") if check else None,
             })
 
         db.commit()
@@ -202,6 +208,9 @@ class DetectionService:
             "confidence_note": confidence_note,
             "angle": angle,
             "scan_photo_id": scan_photo.id,
+            "image_width": validation.get("image_width") if validation else None,
+            "image_height": validation.get("image_height") if validation else None,
+            "box_format": "center_xywh_pixels",
             "detections": detections,
             "raw_response": gemini_result["raw_response"],
             "validation": {

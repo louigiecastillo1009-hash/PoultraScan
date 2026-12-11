@@ -32,6 +32,7 @@ import json
 import logging
 from ai.agents import ReviewItem, review_screenings
 from services.health_engine import screen_chicken, legacy_disease_label, summarize_screening
+from services.measurement_status import oil_status, weight_status
 from services.oil_estimator import estimate_oil, measured_yield_or_none, OilMeasurementError
 from services.weight_estimator import estimate_weight
 from utils.health_observation import observe_chickens
@@ -83,11 +84,19 @@ class AIPredictionService:
         oil = measured_oil if measured_oil is not None else estimated_oil
         oil_g = getattr(prediction, "estimated_oil_g", None) if prediction is not None else None
         oil_method = getattr(prediction, "oil_method", None) if prediction is not None else None
+        if oil is None and oil_g is None and weight is not None:
+            # The weight arrived after the scan (user scale weight): derive the estimate now, from the
+            # same deterministic function, instead of leaving oil "unavailable" until a rescan.
+            derived = estimate_oil(float(weight))
+            oil, oil_g, oil_method = derived["estimated_oil_ml"], derived["estimated_oil_g"], derived["method"]
+            estimated_oil = oil if oil is not None else estimated_oil
         return {
             "estimated_oil_g": float(oil_g) if oil_g is not None else None,
             "oil_method": "user_measured" if measured_oil is not None else oil_method,
             "effective_weight": float(weight) if weight is not None else None,
             "effective_oil_ml": float(oil) if oil is not None else None,
+            "weight_status": weight_status(chicken, float(weight) if weight is not None else None),
+            "oil_status": oil_status(weight, {"estimated_oil_g": oil_g, "estimated_oil_ml": oil}),
             "weight_source": source,
             "weight_method": method,
             # Only a scale reading is verified; calibrated/legacy are estimates.
@@ -571,6 +580,8 @@ class AIPredictionService:
             "weight_method": weight_info["weight_method"],
             "weight_verified": weight_info["weight_verified"],
             "weight_caveat": AIPredictionService._weight_caveat(screening),
+            "weight_status": weight_status(detected_chicken, effective_weight),
+            "oil_status": oil_status(effective_weight, oil_est),
             "weight_experimental": weight_info["weight_experimental"],
             **AIPredictionService._validation_fields(detected_chicken),
             "oil_source": "user" if measured_oil is not None else ("ai" if estimated_oil is not None else None),

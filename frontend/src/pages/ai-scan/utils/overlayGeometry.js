@@ -37,6 +37,34 @@ export function normaliseBox(detection, imageW, imageH) {
   return { x: b.x / imageW, y: b.y / imageH, width: b.width / imageW, height: b.height / imageH };
 }
 
+/**
+ * Stored detections use CENTRE x/y + width/height in pixels of the analysed image. Prefer the
+ * normalised top-left box the backend sends (independent of resizing/EXIF); otherwise convert the
+ * centre box using the image's own pixel size.
+ */
+export function detectionToNorm(detection, imageW, imageH) {
+  if (detection?.box_norm) return detection.box_norm;
+  const b = detection?.bounding_box ?? detection;
+  if (!b || !imageW || !imageH || !(b.width > 0) || !(b.height > 0)) return null;
+  return {
+    x: (b.x - b.width / 2) / imageW,
+    y: (b.y - b.height / 2) / imageH,
+    width: b.width / imageW,
+    height: b.height / imageH,
+  };
+}
+
+/** Clamp a container-pixel box to the picture rectangle itself (never the empty letterbox area). */
+export function clampToRect(box, rect) {
+  if (!box || !rect) return null;
+  const left = Math.max(rect.x, box.left);
+  const top = Math.max(rect.y, box.top);
+  const right = Math.min(rect.x + rect.w, box.left + box.width);
+  const bottom = Math.min(rect.y + rect.h, box.top + box.height);
+  if (right <= left || bottom <= top) return null;
+  return { left, top, width: right - left, height: bottom - top };
+}
+
 /** Clamp a pixel box to the container so labels never cause overflow. */
 export function clampToContainer(rect, containerW, containerH) {
   if (!rect) return null;

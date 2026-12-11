@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { boxToRect, clampToRect, contentRect, detectionToNorm } from '../utils/overlayGeometry';
 import { MdHistory, MdPhotoCamera, MdRefresh } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
 
@@ -76,46 +77,23 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
     const img = imgRef.current;
     if (!container || !img || !img.naturalWidth || !img.naturalHeight) return;
 
-    const containerW = container.clientWidth;
-    const containerH = container.clientHeight;
-    const naturalW = img.naturalWidth;
-    const naturalH = img.naturalHeight;
-    const imgAspect = naturalW / naturalH;
-    const containerAspect = containerW / containerH;
-
-    let renderW;
-    let renderH;
-    let offsetX;
-    let offsetY;
-
-    if (imgAspect > containerAspect) {
-      // Image is wider than container -> letterboxed top/bottom
-      renderW = containerW;
-      renderH = containerW / imgAspect;
-      offsetX = 0;
-      offsetY = (containerH - renderH) / 2;
-    } else {
-      // Image is taller than container -> letterboxed left/right
-      renderH = containerH;
-      renderW = containerH * imgAspect;
-      offsetY = 0;
-      offsetX = (containerW - renderW) / 2;
-    }
-
-    setRenderInfo({
-      offsetX,
-      offsetY,
-      // How much to multiply original-image pixel coords by to get
-      // displayed pixel coords.
-      scaleX: renderW / naturalW,
-      scaleY: renderH / naturalH,
-    });
+    // Where the picture really sits inside the container (object-contain letterboxing).
+    const rect = contentRect(container.clientWidth, container.clientHeight, img.naturalWidth, img.naturalHeight, 'contain');
+    if (rect) setRenderInfo({ rect, naturalW: img.naturalWidth, naturalH: img.naturalHeight });
   }, []);
 
   useEffect(() => {
     recalcRenderInfo();
+    // Container size changes (layout, rotation, sidebar) matter as much as window resizes.
+    const observer = typeof ResizeObserver !== 'undefined' && containerRef.current
+      ? new ResizeObserver(recalcRenderInfo)
+      : null;
+    observer?.observe(containerRef.current);
     window.addEventListener('resize', recalcRenderInfo);
-    return () => window.removeEventListener('resize', recalcRenderInfo);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', recalcRenderInfo);
+    };
   }, [recalcRenderInfo, previewUrl]);
 
   return (
@@ -155,17 +133,12 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
           )}
           {renderInfo &&
             detections.map((detection, index) => {
-              const box = detection.bounding_box ?? detection;
-              // Backend sends x/y as the CENTER point and width/height, all
-              // in the ORIGINAL image's pixel space (not normalized, not
-              // top-left). Convert to top-left, then scale to displayed size.
-              const boxWidth = (box.width ?? 0) * renderInfo.scaleX;
-              const boxHeight = (box.height ?? 0) * renderInfo.scaleY;
-              const centerX = (box.x ?? 0) * renderInfo.scaleX;
-              const centerY = (box.y ?? 0) * renderInfo.scaleY;
-
-              const left = renderInfo.offsetX + centerX - boxWidth / 2;
-              const top = renderInfo.offsetY + centerY - boxHeight / 2;
+              // Normalised box -> picture rectangle -> clamped to the picture, so a box can never
+              // spill into the header or the empty area around a letterboxed image.
+              const norm = detectionToNorm(detection, renderInfo.naturalW, renderInfo.naturalH);
+              const placed = clampToRect(boxToRect(norm, renderInfo.rect), renderInfo.rect);
+              if (!placed) return null;
+              const { left, top, width: boxWidth, height: boxHeight } = placed;
 
               return (
                 <div
