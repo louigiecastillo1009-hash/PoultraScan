@@ -102,3 +102,7 @@ static/cache/
 *.pem
 *.key
 *.crt
+# Local research workspace (dataset inventories, extracted photos, scratch outputs). Never commit.
+research_local/
+*.rar
+*.zip

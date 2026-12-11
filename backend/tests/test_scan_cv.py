@@ -56,7 +56,7 @@ def test_low_confidence():
 
 
 def test_tiny_and_huge_boxes_are_framing_not_distance():
-    assert status([box(400, 300, 440, 330)]) == ["INSUFFICIENT_FRAMING"]
+    assert status([box(400, 300, 440, 330)]) == ["COUNT_ONLY"]  # 40x30 px: count only
     assert status([box(20, 20, 980, 780)]) == ["INSUFFICIENT_FRAMING"]
 
 
@@ -71,7 +71,7 @@ def test_overlap_marks_obstructed_and_other_stays_valid_independently():
 
 def test_one_bad_chicken_does_not_invalidate_others():
     s = status([box(100, 100, 400, 400), box(600, 300, 640, 330), box(0, 500, 300, 780)])
-    assert s == ["READY", "INSUFFICIENT_FRAMING", "PARTIALLY_VISIBLE"]
+    assert s == ["READY", "COUNT_ONLY", "PARTIALLY_VISIBLE"]
 
 
 def test_too_close_far_only_when_calibrated_window_is_configured():

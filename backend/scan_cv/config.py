@@ -29,6 +29,19 @@ class ScanParams:
     max_aspect: float = 4.0
     containment_suppress: float = 0.85    # box this fraction inside a bigger, stronger box => drop
     inference_size: int = 640
+    # --- enhanced (tiled) detection: only for large photos with small or no detections ---
+    enhanced_detection: str = "auto"      # "auto" | "off"; a manual request can still force it
+    tile_size: int = 640                  # native-pixel tile fed to the model (no downscale at 640)
+    tile_overlap: float = 0.25
+    tiling_min_side: int = 1600           # auto mode never tiles an image smaller than this
+    max_tiles: int = 12                   # tile size grows to fit; beyond it tiling is refused
+    tile_time_budget_s: float = 8.0       # stop tiling (and say so) after this long
+    tile_max_box_fraction: float = 0.60   # a box covering most of a tile is not a small bird
+    small_box_fraction: float = 0.10      # auto-tile when typical box long side < this x image long side
+    # --- display box (visual only; never used for measurements) ---
+    display_padding: float = 0.08         # expand each side by this share of the box size
+    # Smaller than this (short side, analysed pixels) a bird can be counted but not measured or assessed.
+    min_analysis_side_px: float = 64.0
     # --- framing (image-space only; NOT physical distance) ---
     min_box_area_fraction: float = 0.04   # bird smaller than this share of frame => frame too far
     max_box_area_fraction: float = 0.85   # larger => frame too close

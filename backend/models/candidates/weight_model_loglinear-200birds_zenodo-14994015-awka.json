@@ -1,0 +1,1056 @@
+{
+  "version": "loglinear-200birds",
+  "experimental": true,
+  "regression_type": "multiple linear regression on log-transformed features",
+  "equation": "ln(weight_kg) = intercept + coef_log_length*ln(length_cm) + coef_log_width*ln(width_cm)",
+  "feature_names": [
+    "body_length_cm",
+    "body_width_cm"
+  ],
+  "feature_units": {
+    "body_length_cm": "cm",
+    "body_width_cm": "cm",
+    "output": "kg"
+  },
+  "intercept": -4.504344545954093,
+  "coef_log_length": 1.0552046237330186,
+  "coef_log_width": 0.7455608661154247,
+  "valid_range": {
+    "length_cm": [
+      13.8,
+      20.0
+    ],
+    "width_cm": [
+      7.3,
+      12.0
+    ]
+  },
+  "calibration_requirements": "Lengths and widths must be measured in cm from a photo containing the known-size calibration marker; raw pixel sizes must never be used.",
+  "dataset_version": "zenodo-14994015-awka",
+  "trained_at": "2026-12-11",
+  "trained_on": {
+    "chickens": 200,
+    "photos": 200
+  },
+  "dataset_source": "Isaac & Ernest 2025, Zenodo doi:10.5281/zenodo.14994015, CC BY 4.0; 200 mature local normal-feathered chickens, Awka, Nigeria",
+  "measurement_method": "tape measure (body length; BREAST width)",
+  "known_limitations": [
+    "Trained on tape-measured body length and breast width, not marker-calibrated photo silhouette dimensions: the feature definitions differ and the transfer is NOT validated.",
+    "Mature local (non-broiler) birds only, 0.6-1.8 kg; broilers and chicks fall outside the trained range.",
+    "Held-out R2 is low: barely better than predicting the average weight.",
+    "Not evaluated under Poultry Scan scanning conditions."
+  ],
+  "metrics": {
+    "grouped_cv": {
+      "mae_kg": 0.1876941224761413,
+      "mape_pct": 17.049706241037157,
+      "rmse_kg": 0.23898024894193343,
+      "r2": 0.14005966364921363,
+      "scanner_accuracy_score_pct": 82.95029375896284,
+      "n_photos": 200
+    },
+    "distance_consistency": null
+  },
+  "actual_vs_predicted_cv": [
+    {
+      "chicken_id": "awka-001",
+      "actual_kg": 1.28,
+      "predicted_kg": 1.348290746943878
+    },
+    {
+      "chicken_id": "awka-002",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.2326779904102418
+    },
+    {
+      "chicken_id": "awka-003",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.2107051508455722
+    },
+    {
+      "chicken_id": "awka-004",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.150036955065476
+    },
+    {
+      "chicken_id": "awka-005",
+      "actual_kg": 1.6,
+      "predicted_kg": 1.1671792780972896
+    },
+    {
+      "chicken_id": "awka-006",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.20772318708166
+    },
+    {
+      "chicken_id": "awka-007",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.1678507934089124
+    },
+    {
+      "chicken_id": "awka-008",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.2156953447393508
+    },
+    {
+      "chicken_id": "awka-009",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.1165850568577815
+    },
+    {
+      "chicken_id": "awka-010",
+      "actual_kg": 1.16,
+      "predicted_kg": 1.0562069944169281
+    },
+    {
+      "chicken_id": "awka-011",
+      "actual_kg": 1.24,
+      "predicted_kg": 1.1804248118205627
+    },
+    {
+      "chicken_id": "awka-012",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.1902979616981002
+    },
+    {
+      "chicken_id": "awka-013",
+      "actual_kg": 1.34,
+      "predicted_kg": 1.2156953447393508
+    },
+    {
+      "chicken_id": "awka-014",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.1379222348103526
+    },
+    {
+      "chicken_id": "awka-015",
+      "actual_kg": 1.12,
+      "predicted_kg": 1.177070498415771
+    },
+    {
+      "chicken_id": "awka-016",
+      "actual_kg": 1.08,
+      "predicted_kg": 1.1386463580139738
+    },
+    {
+      "chicken_id": "awka-017",
+      "actual_kg": 1.38,
+      "predicted_kg": 1.0953927520159938
+    },
+    {
+      "chicken_id": "awka-018",
+      "actual_kg": 1.44,
+      "predicted_kg": 1.1776222468670814
+    },
+    {
+      "chicken_id": "awka-019",
+      "actual_kg": 1.24,
+      "predicted_kg": 1.0188671152766264
+    },
+    {
+      "chicken_id": "awka-020",
+      "actual_kg": 1.54,
+      "predicted_kg": 1.283741055807931
+    },
+    {
+      "chicken_id": "awka-021",
+      "actual_kg": 1.35,
+      "predicted_kg": 1.3010457022371356
+    },
+    {
+      "chicken_id": "awka-022",
+      "actual_kg": 1.14,
+      "predicted_kg": 1.150036955065476
+    },
+    {
+      "chicken_id": "awka-023",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.0324613418902253
+    },
+    {
+      "chicken_id": "awka-024",
+      "actual_kg": 1.22,
+      "predicted_kg": 1.0361938623308249
+    },
+    {
+      "chicken_id": "awka-025",
+      "actual_kg": 1.28,
+      "predicted_kg": 1.0843638858611184
+    },
+    {
+      "chicken_id": "awka-026",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.2719512626776788
+    },
+    {
+      "chicken_id": "awka-027",
+      "actual_kg": 1.26,
+      "predicted_kg": 1.3100598965052492
+    },
+    {
+      "chicken_id": "awka-028",
+      "actual_kg": 1.76,
+      "predicted_kg": 1.2059671426470344
+    },
+    {
+      "chicken_id": "awka-029",
+      "actual_kg": 1.32,
+      "predicted_kg": 1.1657161062738919
+    },
+    {
+      "chicken_id": "awka-030",
+      "actual_kg": 1.8,
+      "predicted_kg": 1.254425122058479
+    },
+    {
+      "chicken_id": "awka-031",
+      "actual_kg": 1.24,
+      "predicted_kg": 1.0945698234743826
+    },
+    {
+      "chicken_id": "awka-032",
+      "actual_kg": 0.86,
+      "predicted_kg": 1.1293681499185628
+    },
+    {
+      "chicken_id": "awka-033",
+      "actual_kg": 1.14,
+      "predicted_kg": 1.1539725925302058
+    },
+    {
+      "chicken_id": "awka-034",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.065212934176723
+    },
+    {
+      "chicken_id": "awka-035",
+      "actual_kg": 0.8,
+      "predicted_kg": 1.1862117390618183
+    },
+    {
+      "chicken_id": "awka-036",
+      "actual_kg": 1.24,
+      "predicted_kg": 1.10190587129694
+    },
+    {
+      "chicken_id": "awka-037",
+      "actual_kg": 1.32,
+      "predicted_kg": 1.3077356593222438
+    },
+    {
+      "chicken_id": "awka-038",
+      "actual_kg": 1.28,
+      "predicted_kg": 1.1013525063864082
+    },
+    {
+      "chicken_id": "awka-039",
+      "actual_kg": 1.8,
+      "predicted_kg": 1.2860060870005448
+    },
+    {
+      "chicken_id": "awka-040",
+      "actual_kg": 1.28,
+      "predicted_kg": 1.042379439753462
+    },
+    {
+      "chicken_id": "awka-041",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.108108524040163
+    },
+    {
+      "chicken_id": "awka-042",
+      "actual_kg": 1.26,
+      "predicted_kg": 1.0592310392086124
+    },
+    {
+      "chicken_id": "awka-043",
+      "actual_kg": 1.28,
+      "predicted_kg": 1.1284807047405285
+    },
+    {
+      "chicken_id": "awka-044",
+      "actual_kg": 1.35,
+      "predicted_kg": 1.2326779904102418
+    },
+    {
+      "chicken_id": "awka-045",
+      "actual_kg": 1.28,
+      "predicted_kg": 1.15337913621595
+    },
+    {
+      "chicken_id": "awka-046",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.163157400923652
+    },
+    {
+      "chicken_id": "awka-047",
+      "actual_kg": 1.6,
+      "predicted_kg": 1.3717304869075424
+    },
+    {
+      "chicken_id": "awka-048",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.2735757232950804
+    },
+    {
+      "chicken_id": "awka-049",
+      "actual_kg": 1.8,
+      "predicted_kg": 1.3431667743348896
+    },
+    {
+      "chicken_id": "awka-050",
+      "actual_kg": 1.44,
+      "predicted_kg": 1.198549934727163
+    },
+    {
+      "chicken_id": "awka-051",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.1117128826703648
+    },
+    {
+      "chicken_id": "awka-052",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.3168462734157298
+    },
+    {
+      "chicken_id": "awka-053",
+      "actual_kg": 1.22,
+      "predicted_kg": 1.169086186359761
+    },
+    {
+      "chicken_id": "awka-054",
+      "actual_kg": 1.68,
+      "predicted_kg": 1.2043147804774508
+    },
+    {
+      "chicken_id": "awka-055",
+      "actual_kg": 1.32,
+      "predicted_kg": 1.3091358905739319
+    },
+    {
+      "chicken_id": "awka-056",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.183013460915955
+    },
+    {
+      "chicken_id": "awka-057",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.1290224268160551
+    },
+    {
+      "chicken_id": "awka-058",
+      "actual_kg": 1.14,
+      "predicted_kg": 1.1180310423391844
+    },
+    {
+      "chicken_id": "awka-059",
+      "actual_kg": 1.38,
+      "predicted_kg": 1.396692598154082
+    },
+    {
+      "chicken_id": "awka-060",
+      "actual_kg": 1.8,
+      "predicted_kg": 1.3007636598263308
+    },
+    {
+      "chicken_id": "awka-061",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.1583717565905836
+    },
+    {
+      "chicken_id": "awka-062",
+      "actual_kg": 1.6,
+      "predicted_kg": 1.1156483427894648
+    },
+    {
+      "chicken_id": "awka-063",
+      "actual_kg": 1.16,
+      "predicted_kg": 1.1262139299071001
+    },
+    {
+      "chicken_id": "awka-064",
+      "actual_kg": 1.35,
+      "predicted_kg": 1.281041147050701
+    },
+    {
+      "chicken_id": "awka-065",
+      "actual_kg": 0.98,
+      "predicted_kg": 1.0304782664998398
+    },
+    {
+      "chicken_id": "awka-066",
+      "actual_kg": 0.8,
+      "predicted_kg": 0.9794646047712572
+    },
+    {
+      "chicken_id": "awka-067",
+      "actual_kg": 1.55,
+      "predicted_kg": 1.4210442279078699
+    },
+    {
+      "chicken_id": "awka-068",
+      "actual_kg": 1.25,
+      "predicted_kg": 1.2574029980898633
+    },
+    {
+      "chicken_id": "awka-069",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.2419029211930885
+    },
+    {
+      "chicken_id": "awka-070",
+      "actual_kg": 1.04,
+      "predicted_kg": 1.4268878284850668
+    },
+    {
+      "chicken_id": "awka-071",
+      "actual_kg": 1.55,
+      "predicted_kg": 1.424769905722612
+    },
+    {
+      "chicken_id": "awka-072",
+      "actual_kg": 1.55,
+      "predicted_kg": 1.3091358905739319
+    },
+    {
+      "chicken_id": "awka-073",
+      "actual_kg": 1.45,
+      "predicted_kg": 1.405795660986544
+    },
+    {
+      "chicken_id": "awka-074",
+      "actual_kg": 1.35,
+      "predicted_kg": 1.296065174689855
+    },
+    {
+      "chicken_id": "awka-075",
+      "actual_kg": 1.25,
+      "predicted_kg": 1.2480701219452726
+    },
+    {
+      "chicken_id": "awka-076",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.3140433623370769
+    },
+    {
+      "chicken_id": "awka-077",
+      "actual_kg": 1.15,
+      "predicted_kg": 1.3791559382391436
+    },
+    {
+      "chicken_id": "awka-078",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.248317297488107
+    },
+    {
+      "chicken_id": "awka-079",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.2563120866540474
+    },
+    {
+      "chicken_id": "awka-080",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.0037585865925165
+    },
+    {
+      "chicken_id": "awka-081",
+      "actual_kg": 1.35,
+      "predicted_kg": 1.2700631851125213
+    },
+    {
+      "chicken_id": "awka-082",
+      "actual_kg": 1.5,
+      "predicted_kg": 1.1951932918355577
+    },
+    {
+      "chicken_id": "awka-083",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.2107051508455722
+    },
+    {
+      "chicken_id": "awka-084",
+      "actual_kg": 1.25,
+      "predicted_kg": 1.2724000658269865
+    },
+    {
+      "chicken_id": "awka-085",
+      "actual_kg": 1.35,
+      "predicted_kg": 1.236151403721777
+    },
+    {
+      "chicken_id": "awka-086",
+      "actual_kg": 1.42,
+      "predicted_kg": 1.2863169762961437
+    },
+    {
+      "chicken_id": "awka-087",
+      "actual_kg": 1.65,
+      "predicted_kg": 1.351270144316401
+    },
+    {
+      "chicken_id": "awka-088",
+      "actual_kg": 1.15,
+      "predicted_kg": 1.3312332864856653
+    },
+    {
+      "chicken_id": "awka-089",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.195319065013543
+    },
+    {
+      "chicken_id": "awka-090",
+      "actual_kg": 1.5,
+      "predicted_kg": 1.2719512626776788
+    },
+    {
+      "chicken_id": "awka-091",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.2708807816877985
+    },
+    {
+      "chicken_id": "awka-092",
+      "actual_kg": 1.25,
+      "predicted_kg": 1.3862357028164767
+    },
+    {
+      "chicken_id": "awka-093",
+      "actual_kg": 1.15,
+      "predicted_kg": 1.2126682174935686
+    },
+    {
+      "chicken_id": "awka-094",
+      "actual_kg": 1.45,
+      "predicted_kg": 1.236151403721777
+    },
+    {
+      "chicken_id": "awka-095",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.4485378887571714
+    },
+    {
+      "chicken_id": "awka-096",
+      "actual_kg": 1.32,
+      "predicted_kg": 0.9655045010484589
+    },
+    {
+      "chicken_id": "awka-097",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.2295250581453745
+    },
+    {
+      "chicken_id": "awka-098",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.2742297041556399
+    },
+    {
+      "chicken_id": "awka-099",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.4091771447945978
+    },
+    {
+      "chicken_id": "awka-100",
+      "actual_kg": 1.5,
+      "predicted_kg": 1.3247880925266615
+    },
+    {
+      "chicken_id": "awka-101",
+      "actual_kg": 1.55,
+      "predicted_kg": 1.4100304619448172
+    },
+    {
+      "chicken_id": "awka-102",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.3127693873623059
+    },
+    {
+      "chicken_id": "awka-103",
+      "actual_kg": 1.25,
+      "predicted_kg": 1.2915980169080281
+    },
+    {
+      "chicken_id": "awka-104",
+      "actual_kg": 1.28,
+      "predicted_kg": 1.2792751643940334
+    },
+    {
+      "chicken_id": "awka-105",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.2563120866540474
+    },
+    {
+      "chicken_id": "awka-106",
+      "actual_kg": 1.65,
+      "predicted_kg": 1.0144129680827203
+    },
+    {
+      "chicken_id": "awka-107",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.2490505406528238
+    },
+    {
+      "chicken_id": "awka-108",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.1230036063581346
+    },
+    {
+      "chicken_id": "awka-109",
+      "actual_kg": 0.8,
+      "predicted_kg": 0.9900435910321531
+    },
+    {
+      "chicken_id": "awka-110",
+      "actual_kg": 0.96,
+      "predicted_kg": 1.1124230708292675
+    },
+    {
+      "chicken_id": "awka-111",
+      "actual_kg": 0.88,
+      "predicted_kg": 0.9993278500820605
+    },
+    {
+      "chicken_id": "awka-112",
+      "actual_kg": 0.68,
+      "predicted_kg": 0.917953507464703
+    },
+    {
+      "chicken_id": "awka-113",
+      "actual_kg": 0.92,
+      "predicted_kg": 1.0712590537323918
+    },
+    {
+      "chicken_id": "awka-114",
+      "actual_kg": 0.78,
+      "predicted_kg": 0.9704126321166361
+    },
+    {
+      "chicken_id": "awka-115",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.0456911635281452
+    },
+    {
+      "chicken_id": "awka-116",
+      "actual_kg": 0.92,
+      "predicted_kg": 1.146993600981217
+    },
+    {
+      "chicken_id": "awka-117",
+      "actual_kg": 0.72,
+      "predicted_kg": 1.284190660630169
+    },
+    {
+      "chicken_id": "awka-118",
+      "actual_kg": 1.02,
+      "predicted_kg": 1.1403592952185717
+    },
+    {
+      "chicken_id": "awka-119",
+      "actual_kg": 0.84,
+      "predicted_kg": 1.1573349686422818
+    },
+    {
+      "chicken_id": "awka-120",
+      "actual_kg": 0.64,
+      "predicted_kg": 1.0652085834071447
+    },
+    {
+      "chicken_id": "awka-121",
+      "actual_kg": 0.8,
+      "predicted_kg": 0.9052641356300776
+    },
+    {
+      "chicken_id": "awka-122",
+      "actual_kg": 1.12,
+      "predicted_kg": 1.1661569175004984
+    },
+    {
+      "chicken_id": "awka-123",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.0927876674542965
+    },
+    {
+      "chicken_id": "awka-124",
+      "actual_kg": 1.25,
+      "predicted_kg": 1.3193382441919055
+    },
+    {
+      "chicken_id": "awka-125",
+      "actual_kg": 1.16,
+      "predicted_kg": 1.2146638754399928
+    },
+    {
+      "chicken_id": "awka-126",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.1386066005324875
+    },
+    {
+      "chicken_id": "awka-127",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.0855676983879328
+    },
+    {
+      "chicken_id": "awka-128",
+      "actual_kg": 0.96,
+      "predicted_kg": 1.1386066005324875
+    },
+    {
+      "chicken_id": "awka-129",
+      "actual_kg": 1.36,
+      "predicted_kg": 1.1091255908356155
+    },
+    {
+      "chicken_id": "awka-130",
+      "actual_kg": 0.6,
+      "predicted_kg": 0.9588281425468789
+    },
+    {
+      "chicken_id": "awka-131",
+      "actual_kg": 0.92,
+      "predicted_kg": 1.0314271706901526
+    },
+    {
+      "chicken_id": "awka-132",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.1533602777357528
+    },
+    {
+      "chicken_id": "awka-133",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.113160280628263
+    },
+    {
+      "chicken_id": "awka-134",
+      "actual_kg": 0.68,
+      "predicted_kg": 0.9293240417449214
+    },
+    {
+      "chicken_id": "awka-135",
+      "actual_kg": 0.72,
+      "predicted_kg": 1.0535589019704965
+    },
+    {
+      "chicken_id": "awka-136",
+      "actual_kg": 1.62,
+      "predicted_kg": 1.247938464676473
+    },
+    {
+      "chicken_id": "awka-137",
+      "actual_kg": 1.57,
+      "predicted_kg": 1.1378606800877786
+    },
+    {
+      "chicken_id": "awka-138",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.353100547130076
+    },
+    {
+      "chicken_id": "awka-139",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.2666573019212617
+    },
+    {
+      "chicken_id": "awka-140",
+      "actual_kg": 1.35,
+      "predicted_kg": 1.213137983599607
+    },
+    {
+      "chicken_id": "awka-141",
+      "actual_kg": 1.42,
+      "predicted_kg": 1.110253549593018
+    },
+    {
+      "chicken_id": "awka-142",
+      "actual_kg": 1.3,
+      "predicted_kg": 1.1720220516837503
+    },
+    {
+      "chicken_id": "awka-143",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.1533602777357528
+    },
+    {
+      "chicken_id": "awka-144",
+      "actual_kg": 1.5,
+      "predicted_kg": 1.2937425872779922
+    },
+    {
+      "chicken_id": "awka-145",
+      "actual_kg": 1.35,
+      "predicted_kg": 1.236151403721777
+    },
+    {
+      "chicken_id": "awka-146",
+      "actual_kg": 1.8,
+      "predicted_kg": 1.3798912418411993
+    },
+    {
+      "chicken_id": "awka-147",
+      "actual_kg": 1.75,
+      "predicted_kg": 1.1951932918355577
+    },
+    {
+      "chicken_id": "awka-148",
+      "actual_kg": 1.6,
+      "predicted_kg": 1.3753387778320885
+    },
+    {
+      "chicken_id": "awka-149",
+      "actual_kg": 1.35,
+      "predicted_kg": 1.2269237975902323
+    },
+    {
+      "chicken_id": "awka-150",
+      "actual_kg": 1.6,
+      "predicted_kg": 1.2107051508455722
+    },
+    {
+      "chicken_id": "awka-151",
+      "actual_kg": 0.92,
+      "predicted_kg": 1.0188671152766264
+    },
+    {
+      "chicken_id": "awka-152",
+      "actual_kg": 0.96,
+      "predicted_kg": 1.0294820492308419
+    },
+    {
+      "chicken_id": "awka-153",
+      "actual_kg": 0.92,
+      "predicted_kg": 1.1921730213713924
+    },
+    {
+      "chicken_id": "awka-154",
+      "actual_kg": 1.24,
+      "predicted_kg": 1.1678507934089124
+    },
+    {
+      "chicken_id": "awka-155",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.0716804400095792
+    },
+    {
+      "chicken_id": "awka-156",
+      "actual_kg": 1.24,
+      "predicted_kg": 1.000015899547
+    },
+    {
+      "chicken_id": "awka-157",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.1213959691086917
+    },
+    {
+      "chicken_id": "awka-158",
+      "actual_kg": 1.24,
+      "predicted_kg": 1.159254025644514
+    },
+    {
+      "chicken_id": "awka-159",
+      "actual_kg": 1.12,
+      "predicted_kg": 1.068371406055127
+    },
+    {
+      "chicken_id": "awka-160",
+      "actual_kg": 1.06,
+      "predicted_kg": 1.2041320882267006
+    },
+    {
+      "chicken_id": "awka-161",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.5407361876810515
+    },
+    {
+      "chicken_id": "awka-162",
+      "actual_kg": 1.16,
+      "predicted_kg": 1.213084065112403
+    },
+    {
+      "chicken_id": "awka-163",
+      "actual_kg": 1.18,
+      "predicted_kg": 1.0939593426650813
+    },
+    {
+      "chicken_id": "awka-164",
+      "actual_kg": 1.02,
+      "predicted_kg": 1.211141539519483
+    },
+    {
+      "chicken_id": "awka-165",
+      "actual_kg": 1.32,
+      "predicted_kg": 1.1325842319166468
+    },
+    {
+      "chicken_id": "awka-166",
+      "actual_kg": 0.6,
+      "predicted_kg": 1.2310747985181227
+    },
+    {
+      "chicken_id": "awka-167",
+      "actual_kg": 0.72,
+      "predicted_kg": 1.0733314622316992
+    },
+    {
+      "chicken_id": "awka-168",
+      "actual_kg": 1.06,
+      "predicted_kg": 1.04068317792463
+    },
+    {
+      "chicken_id": "awka-169",
+      "actual_kg": 0.68,
+      "predicted_kg": 1.1901266061870144
+    },
+    {
+      "chicken_id": "awka-170",
+      "actual_kg": 1.16,
+      "predicted_kg": 1.407244522799664
+    },
+    {
+      "chicken_id": "awka-171",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.2138952367538132
+    },
+    {
+      "chicken_id": "awka-172",
+      "actual_kg": 1.32,
+      "predicted_kg": 1.2310747985181227
+    },
+    {
+      "chicken_id": "awka-173",
+      "actual_kg": 1.02,
+      "predicted_kg": 1.1998287630016786
+    },
+    {
+      "chicken_id": "awka-174",
+      "actual_kg": 1.4,
+      "predicted_kg": 1.2268725929489583
+    },
+    {
+      "chicken_id": "awka-175",
+      "actual_kg": 1.18,
+      "predicted_kg": 1.1429960104239776
+    },
+    {
+      "chicken_id": "awka-176",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.3634043155424693
+    },
+    {
+      "chicken_id": "awka-177",
+      "actual_kg": 0.96,
+      "predicted_kg": 1.3127693873623059
+    },
+    {
+      "chicken_id": "awka-178",
+      "actual_kg": 1.32,
+      "predicted_kg": 1.195319065013543
+    },
+    {
+      "chicken_id": "awka-179",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.1098784732786684
+    },
+    {
+      "chicken_id": "awka-180",
+      "actual_kg": 0.84,
+      "predicted_kg": 1.2852816338360835
+    },
+    {
+      "chicken_id": "awka-181",
+      "actual_kg": 1.14,
+      "predicted_kg": 1.1732700183731501
+    },
+    {
+      "chicken_id": "awka-182",
+      "actual_kg": 0.96,
+      "predicted_kg": 1.1807198140506523
+    },
+    {
+      "chicken_id": "awka-183",
+      "actual_kg": 1.28,
+      "predicted_kg": 1.327005057330824
+    },
+    {
+      "chicken_id": "awka-184",
+      "actual_kg": 0.84,
+      "predicted_kg": 1.2298814761640902
+    },
+    {
+      "chicken_id": "awka-185",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.240615601498864
+    },
+    {
+      "chicken_id": "awka-186",
+      "actual_kg": 1.04,
+      "predicted_kg": 1.1014822019616661
+    },
+    {
+      "chicken_id": "awka-187",
+      "actual_kg": 0.7,
+      "predicted_kg": 1.2507485134025655
+    },
+    {
+      "chicken_id": "awka-188",
+      "actual_kg": 1.2,
+      "predicted_kg": 1.0699612019440286
+    },
+    {
+      "chicken_id": "awka-189",
+      "actual_kg": 0.86,
+      "predicted_kg": 1.1810139145050826
+    },
+    {
+      "chicken_id": "awka-190",
+      "actual_kg": 0.68,
+      "predicted_kg": 1.1415105423643186
+    },
+    {
+      "chicken_id": "awka-191",
+      "actual_kg": 0.6,
+      "predicted_kg": 1.2259286764408204
+    },
+    {
+      "chicken_id": "awka-192",
+      "actual_kg": 1.12,
+      "predicted_kg": 1.007338356035856
+    },
+    {
+      "chicken_id": "awka-193",
+      "actual_kg": 0.96,
+      "predicted_kg": 1.0579257911202942
+    },
+    {
+      "chicken_id": "awka-194",
+      "actual_kg": 0.92,
+      "predicted_kg": 1.0758352495692094
+    },
+    {
+      "chicken_id": "awka-195",
+      "actual_kg": 1.16,
+      "predicted_kg": 1.0781465576303841
+    },
+    {
+      "chicken_id": "awka-196",
+      "actual_kg": 1.25,
+      "predicted_kg": 1.0276863300881753
+    },
+    {
+      "chicken_id": "awka-197",
+      "actual_kg": 1.04,
+      "predicted_kg": 1.3295076325119344
+    },
+    {
+      "chicken_id": "awka-198",
+      "actual_kg": 1.16,
+      "predicted_kg": 1.2155938250497036
+    },
+    {
+      "chicken_id": "awka-199",
+      "actual_kg": 1.14,
+      "predicted_kg": 1.2360518837525176
+    },
+    {
+      "chicken_id": "awka-200",
+      "actual_kg": 1.0,
+      "predicted_kg": 1.0224908660430359
+    }
+  ]
+}

@@ -159,3 +159,118 @@ def detect(image: np.ndarray, params: ScanParams) -> list[dict]:
         return postprocess(output, scale, pad_x, pad_y, width, height, params)
     except Exception as exc:  # noqa: BLE001
         raise DetectorUnavailable("Detection failed.") from exc
+
+
+# --------------------------------------------------------------------------------------------
+# Enhanced (tiled) detection. Runs the SAME model on native-resolution tiles so small birds in a
+# large photo are not shrunk away by the 640 px letterbox. It is a second stage: the standard
+# result is always computed first, and tiling is skipped for ordinary photos.
+# --------------------------------------------------------------------------------------------
+
+def tile_grid(width: int, height: int, tile: int, overlap: float, max_tiles: int):
+    """Overlapping tile origins covering the image. Returns (tiles, tile_size) or (None, tile) if
+    the image would need more than max_tiles even with larger tiles (refused, never truncated)."""
+    def starts(length: int, size: int) -> list[int]:
+        if length <= size:
+            return [0]
+        step = max(1, int(size * (1 - overlap)))
+        xs = list(range(0, length - size, step))
+        return xs + [length - size]
+
+    while True:
+        xs, ys = starts(width, tile), starts(height, tile)
+        if len(xs) * len(ys) <= max_tiles:
+            return [(x, y, min(tile, width - x), min(tile, height - y)) for y in ys for x in xs], tile
+        if tile >= 1280:
+            return None, tile
+        tile = int(tile * 1.25)
+
+
+def _touches_interior_edge(b: dict, tx: int, ty: int, tw: int, th: int, W: int, H: int, m: float = 3.0) -> bool:
+    """True when a box is cut by a tile border that is not the image border (a bird sliced in two)."""
+    return ((b["x1"] <= m and tx > 0) or (b["y1"] <= m and ty > 0)
+            or (b["x2"] >= tw - m and tx + tw < W) or (b["y2"] >= th - m and ty + th < H))
+
+
+def merge_boxes(boxes: list[dict], params: ScanParams) -> list[dict]:
+    """Remove duplicates of the same bird seen by several tiles / the standard pass, without
+    suppressing neighbours: NMS at the configured IoU, then drop boxes mostly inside a stronger one."""
+    if not boxes:
+        return []
+    boxes = sorted(boxes, key=lambda b: -b["confidence"])
+    rects = [[b["x1"], b["y1"], b["x2"] - b["x1"], b["y2"] - b["y1"]] for b in boxes]
+    idx = np.array(cv2.dnn.NMSBoxes(rects, [b["confidence"] for b in boxes], 0.0, float(params.nms_iou))).reshape(-1)
+    kept = [boxes[i] for i in sorted(idx)]
+    return filter_false_positives(kept, 10 ** 9, 10 ** 9, _lenient(params))
+
+
+def _lenient(params: ScanParams) -> ScanParams:
+    from dataclasses import replace
+    return replace(params, min_box_side_fraction=0.0, min_aspect=0.0, max_aspect=1e9)
+
+
+def detect_tiled(image: np.ndarray, params: ScanParams) -> tuple[list[dict], dict]:
+    """Sequential tiled inference, bounded by max_tiles and a time budget."""
+    height, width = image.shape[:2]
+    tiles, size = tile_grid(width, height, params.tile_size, params.tile_overlap, params.max_tiles)
+    info = {"tiles": 0, "tile_size": size, "refused": tiles is None, "timed_out": False}
+    if tiles is None:
+        return [], info
+    session = _get_model()
+    out_boxes: list[dict] = []
+    started = time.monotonic()
+    for tx, ty, tw, th in tiles:
+        if time.monotonic() - started > params.tile_time_budget_s:
+            info["timed_out"] = True
+            break
+        crop = image[ty:ty + th, tx:tx + tw]                         # a view: no copy
+        tensor, scale, pad_x, pad_y = preprocess(crop, _input_size)
+        with _lock:
+            output = session.run(None, {_input_name: tensor})[0]
+        info["tiles"] += 1
+        for b in postprocess(output, scale, pad_x, pad_y, tw, th, params):
+            if (b["x2"] - b["x1"]) * (b["y2"] - b["y1"]) > params.tile_max_box_fraction * tw * th:
+                continue                                              # building-sized box, not a small bird
+            if _touches_interior_edge(b, tx, ty, tw, th, width, height):
+                continue
+            out_boxes.append({"x1": b["x1"] + tx, "y1": b["y1"] + ty, "x2": b["x2"] + tx,
+                              "y2": b["y2"] + ty, "confidence": b["confidence"]})
+    return out_boxes, info
+
+
+def _typical_long_side(boxes: list[dict]) -> float:
+    sides = sorted(max(b["x2"] - b["x1"], b["y2"] - b["y1"]) for b in boxes)
+    return sides[len(sides) // 2]
+
+
+def enhance(image: np.ndarray, standard: list[dict], params: ScanParams,
+            enhanced: bool | None = None) -> tuple[list[dict], dict]:
+    """Decide whether to add tiled detection to an existing standard result.
+
+    enhanced=True forces it (manual request), False forbids it, None lets the image decide. An empty
+    standard result is a reason to look closer on a large photo, not proof that no chickens exist.
+    """
+    info = {"mode": "standard", "tiles": 0, "reason": None}
+    if enhanced is False or (enhanced is None and params.enhanced_detection == "off"):
+        return standard, info
+    height, width = image.shape[:2]
+    long_side = max(height, width)
+    if enhanced is None:
+        if long_side < params.tiling_min_side:
+            return standard, info
+        if standard and _typical_long_side(standard) >= params.small_box_fraction * long_side:
+            return standard, info
+        info["reason"] = "no_detections" if not standard else "small_detections"
+    else:
+        if long_side < params.tile_size * 1.25:
+            info["reason"] = "image_too_small_to_tile"
+            return standard, info
+        info["reason"] = "requested"
+    tiled, tinfo = detect_tiled(image, params)
+    info.update(tiles=tinfo["tiles"], tile_size=tinfo["tile_size"], timed_out=tinfo["timed_out"],
+                refused=tinfo["refused"])
+    if tinfo["refused"] or not tinfo["tiles"]:
+        return standard, info
+    info["mode"] = "enhanced"
+    merged = merge_boxes(standard + tiled, params)
+    return merged[: max(params.max_detections, 200)], info

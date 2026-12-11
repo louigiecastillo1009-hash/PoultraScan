@@ -26,6 +26,7 @@ const STATUS = {
   TOO_CLOSE: { label: 'Too close', tone: 'warn', glyph: '!' },
   TOO_FAR: { label: 'Too far', tone: 'warn', glyph: '!' },
   OBSTRUCTED: { label: 'Obstructed', tone: 'bad', glyph: '✕' },
+  COUNT_ONLY: { label: 'Counting only', tone: 'neutral', glyph: '#' },
 };
 
 export function statusInfo(code) {

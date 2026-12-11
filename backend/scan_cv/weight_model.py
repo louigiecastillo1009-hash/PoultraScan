@@ -79,6 +79,9 @@ def predict_weight(features: dict, model: dict | None = None) -> dict:
     lo, hi = model.get("valid_range", {}).get("length_cm", [0, math.inf])
     if not lo <= length <= hi:
         return _unavailable(model, "OUTSIDE_TRAINED_RANGE")
+    wlo, whi = model.get("valid_range", {}).get("width_cm", [0, math.inf])
+    if not wlo <= width <= whi:
+        return _unavailable(model, "OUTSIDE_TRAINED_RANGE")      # extrapolating width is as unsafe as length
     log_w = (model["intercept"] + model["coef_log_length"] * math.log(length)
              + model["coef_log_width"] * math.log(width))
     return {"weight_kg": round(math.exp(log_w), 3), "method": "calibrated_regression",

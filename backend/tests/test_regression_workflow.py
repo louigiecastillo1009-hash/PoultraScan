@@ -208,3 +208,25 @@ def test_export_import_round_trip_validates_ownership_duplicates_and_pairs(tmp_p
 
         with pytest.raises(research_data.RowError):
             research_data.import_csv(db, 1, "foo,bar\n1,2\n")
+
+
+def test_width_outside_trained_range_is_unavailable_not_extrapolated():
+    from scan_cv.weight_model import predict_weight
+    model = {"version": "t", "intercept": 0.0, "coef_log_length": 1.0, "coef_log_width": 1.0,
+             "valid_range": {"length_cm": [10, 30], "width_cm": [5, 12]}}
+    assert predict_weight({"body_length_cm": 20, "body_width_cm": 9}, model)["weight_kg"] is not None
+    out = predict_weight({"body_length_cm": 20, "body_width_cm": 25}, model)
+    assert out["weight_kg"] is None and out["reason"] == "OUTSIDE_TRAINED_RANGE"
+
+
+def test_registry_lists_candidates_under_their_own_kind(tmp_path):
+    import json
+    import sys
+    sys.path.insert(0, "scripts")
+    from model_registry import listing
+    (tmp_path / "candidates").mkdir()
+    (tmp_path / "candidates" / "weight_model_a.json").write_text(json.dumps({"version": "a"}))
+    (tmp_path / "candidates" / "oil_model_b.json").write_text(json.dumps({"version": "b"}))
+    out = listing(str(tmp_path))
+    assert out["weight"]["candidates"] == ["weight_model_a.json"]
+    assert out["oil"]["candidates"] == ["oil_model_b.json"]

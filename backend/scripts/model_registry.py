@@ -76,7 +76,7 @@ def listing(models_dir=MODELS):
         active = os.path.join(models_dir, name)
         out[kind] = {
             "active": (_read(active).get("version") if os.path.exists(active) else None),
-            "candidates": sorted(os.listdir(os.path.join(models_dir, "candidates")))
+            "candidates": sorted(f for f in os.listdir(os.path.join(models_dir, "candidates")) if f.startswith(kind + "_"))
             if os.path.isdir(os.path.join(models_dir, "candidates")) else [],
             "archived": sorted(f for f in os.listdir(os.path.join(models_dir, "archive")) if f.startswith(kind + "_"))
             if os.path.isdir(os.path.join(models_dir, "archive")) else [],

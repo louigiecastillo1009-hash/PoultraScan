@@ -31,6 +31,8 @@ export function boxToRect(box, rect, mirrored = false) {
 
 /** Accepts backend detections with either box_norm or pixel bounding_box. */
 export function normaliseBox(detection, imageW, imageH) {
+  // Prefer the padded display box (visual only); fall back to the model box.
+  if (detection.display_box_norm) return detection.display_box_norm;
   if (detection.box_norm) return detection.box_norm;
   const b = detection.bounding_box;
   if (!b || !imageW || !imageH) return null;

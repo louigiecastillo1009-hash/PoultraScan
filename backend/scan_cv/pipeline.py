@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .calibration import calibrate
 from .config import ScanParams, load_params
-from .detector import detect
+from .detector import detect, enhance
 from .features import extract_features
 from .quality import decode_image, measure_quality
 from .validation import validate_detections
@@ -25,6 +25,9 @@ def guidance(mode: str, quality: dict, detections: list[dict], calibration: dict
         return {"code": "MULTIPLE_DETECTED",
                 "message": f"{n} chickens detected. Use Multiple Chicken Scan, or frame one chicken.",
                 "can_capture": False}
+    if all(d.get("count_only") for d in detections):
+        return {"code": "COUNT_ONLY", "can_capture": False, "count": n,
+                "message": f"Counted {n} chicken{'s' if n != 1 else ''}. Too small for weight or health checks; move closer for those."}
     if not any(d["valid"] for d in detections):
         first = detections[0]
         return {"code": first["validation_status"], "message": first["message"], "can_capture": False}
@@ -48,13 +51,16 @@ def drop_weak_when_confident(boxes: list[dict], params: ScanParams) -> tuple[lis
     return strong, len(boxes) - len(strong)
 
 
-def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None) -> dict:
+def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
+            enhanced: bool | None = None) -> dict:
     params = params or load_params()
     image = decode_image(image_bytes)
     h, w = image.shape[:2]
     quality = measure_quality(image, params)
     calibration = calibrate(image, params)
     boxes, ignored = detect(image, params), 0
+    # One chicken is the point of a single scan: tiling is for flocks and large photos only.
+    boxes, detection_info = enhance(image, boxes, params, enhanced if mode == MULTIPLE else False)
     if mode == SINGLE:
         boxes, ignored = drop_weak_when_confident(boxes, params)
     detections = validate_detections(boxes, w, h, calibration, params)
@@ -92,6 +98,7 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None) -> 
             mode == MULTIPLE and not detections and quality["ok"]
             and params.allow_legacy_detector_fallback
         ),
+        "detection_mode": detection_info,
         "ignored_low_confidence": ignored,  # single mode: weak boxes beside a confident chicken
         "distance_cm": None,  # never reported: no camera intrinsics to support it
     }

@@ -133,6 +133,11 @@ def main(argv=None):
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--min-chickens", type=int, default=20)
     ap.add_argument("--dataset-version", default=None)
+    ap.add_argument("--source", default=None, help="where the data came from (citation/DOI/licence), recorded in the artifact")
+    ap.add_argument("--limitation", action="append", default=[],
+                    help="known limitation to record in the artifact (repeatable)")
+    ap.add_argument("--measurement-method", default=None,
+                    help="how length/width were obtained, e.g. 'tape measure' (default: marker-calibrated photo)")
     args = ap.parse_args(argv)
 
     (ids, y, length, width), dist, report = load_with_report(args.csv)
@@ -161,6 +166,9 @@ def main(argv=None):
         "dataset_version": args.dataset_version or datetime.date.today().isoformat(),
         "trained_at": datetime.date.today().isoformat(),
         "trained_on": {"chickens": int(n_chickens), "photos": int(len(y))},
+        "dataset_source": args.source,
+        "measurement_method": args.measurement_method or "marker-calibrated photo",
+        "known_limitations": args.limitation,
         "metrics": {"grouped_cv": cv, "distance_consistency": distance_consistency(ids, cv_pred, dist)},
         "actual_vs_predicted_cv": [
             {"chicken_id": str(i), "actual_kg": float(a), "predicted_kg": float(p)}

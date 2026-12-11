@@ -83,3 +83,10 @@ test('detections without a usable box are ignored', () => {
   const { stable, pending } = run([[{ valid: true }], [{ valid: true }]]);
   assert.equal(stable.length + pending, 0);
 });
+
+test('display box is smoothed alongside the model box and does not replace it', () => {
+  const withShown = (x) => det(x, 0.1, 0.3, 0.3, { display_box_norm: { x: x - 0.02, y: 0.08, width: 0.34, height: 0.34 } });
+  const { stable } = run([[withShown(0.1)], [withShown(0.1)]]);
+  assert.equal(stable[0].box_norm.x, 0.1);
+  assert.ok(stable[0].display_box_norm.width > stable[0].box_norm.width);
+});

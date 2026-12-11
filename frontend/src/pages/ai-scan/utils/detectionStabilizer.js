@@ -70,6 +70,8 @@ export function stabilize(state, detections, options = {}) {
     tracks[ti].matched = true;
     usedDetections.add(di);
     tracks[ti].box = blend(tracks[ti].box, usable[di].box_norm, smoothing);
+    const shown = usable[di].display_box_norm;
+    if (shown) tracks[ti].shown = tracks[ti].shown ? blend(tracks[ti].shown, shown, smoothing) : { ...shown };
     tracks[ti].detection = usable[di];
     tracks[ti].hits += 1;
     tracks[ti].misses = 0;
@@ -82,12 +84,12 @@ export function stabilize(state, detections, options = {}) {
   }
   usable.forEach((det, di) => {
     if (usedDetections.has(di)) return;
-    next.push({ id: nextId++, box: { ...det.box_norm }, detection: det, hits: 1, misses: 0, matched: true });
+    next.push({ id: nextId++, box: { ...det.box_norm }, detection: det, shown: det.display_box_norm ? { ...det.display_box_norm } : null, hits: 1, misses: 0, matched: true });
   });
 
   const stable = next
     .filter((t) => t.hits >= confirmHits)
-    .map((t) => ({ ...t.detection, detection_id: t.id, tracking_id: t.id, box_norm: t.box, stable: true }));
+    .map((t) => ({ ...t.detection, detection_id: t.id, tracking_id: t.id, box_norm: t.box, ...(t.shown ? { display_box_norm: t.shown } : {}), stable: true }));
   const pending = next.filter((t) => t.hits < confirmHits).length;
   return { state: { tracks: next.map(({ matched, ...rest }) => rest), nextId }, stable, pending };
 }

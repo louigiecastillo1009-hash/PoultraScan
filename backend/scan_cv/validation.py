@@ -15,6 +15,7 @@ OBSTRUCTED = "OBSTRUCTED"
 INSUFFICIENT_FRAMING = "INSUFFICIENT_FRAMING"
 TOO_CLOSE = "TOO_CLOSE"
 TOO_FAR = "TOO_FAR"
+COUNT_ONLY = "COUNT_ONLY"
 
 MESSAGES = {
     READY: "Ready for analysis.",
@@ -24,6 +25,7 @@ MESSAGES = {
     INSUFFICIENT_FRAMING: "Chicken is framed poorly. Adjust how much of the frame it fills.",
     TOO_CLOSE: "Camera is too close for the calibrated scale. Move your camera farther away.",
     TOO_FAR: "Camera is too far for the calibrated scale. Move your camera closer.",
+    COUNT_ONLY: "Counting only: too small for weight or health checks. Move closer for those.",
 }
 
 
@@ -42,6 +44,21 @@ def _clip(box, width, height):
         "x1": max(0, box["x1"]), "y1": max(0, box["y1"]),
         "x2": min(width, box["x2"]), "y2": min(height, box["y2"]),
     }
+
+
+def display_box(box: dict, others: list[dict], width: int, height: int, pad: float) -> dict:
+    """Expand a box for DRAWING only. Proportional padding, clamped to the image, and reduced
+    (halved, then removed) when it would push the box further into a neighbouring chicken.
+    Measurements, crops and regression keep using the original model box."""
+    bw, bh = box["x2"] - box["x1"], box["y2"] - box["y1"]
+    base = sum(_inter(box, o) for o in others)
+    for factor in (1.0, 0.5, 0.25, 0.0):
+        px, py = bw * pad * factor, bh * pad * factor
+        grown = {"x1": max(0.0, box["x1"] - px), "y1": max(0.0, box["y1"] - py),
+                 "x2": min(float(width), box["x2"] + px), "y2": min(float(height), box["y2"] + py)}
+        if sum(_inter(grown, o) for o in others) <= base * 1.05 + 1e-6:
+            return grown
+    return {k: float(box[k]) for k in ("x1", "y1", "x2", "y2")}
 
 
 def _framing_status(area_frac, params):
@@ -74,8 +91,11 @@ def validate_detections(boxes: list[dict], width: int, height: int,
                 if i != j:
                     covered = max(covered, _inter(box, other) / full)
 
+        short_side = min(clipped["x2"] - clipped["x1"], clipped["y2"] - clipped["y1"])
         if box["confidence"] < params.low_confidence_below:
             status = LOW_CONFIDENCE
+        elif short_side < params.min_analysis_side_px:
+            status = COUNT_ONLY
         elif visible < params.min_body_visibility or touches_edge:
             status = PARTIALLY_VISIBLE
         elif covered > params.max_overlap_fraction:
@@ -89,6 +109,8 @@ def validate_detections(boxes: list[dict], width: int, height: int,
 
         bw = clipped["x2"] - clipped["x1"]
         bh = clipped["y2"] - clipped["y1"]
+        shown = display_box(clipped, [_clip(o, width, height) for j, o in enumerate(boxes) if j != i],
+                            width, height, params.display_padding)
         out.append({
             "detection_id": i + 1,
             "confidence": round(box["confidence"], 4),
@@ -96,6 +118,11 @@ def validate_detections(boxes: list[dict], width: int, height: int,
                              "width": round(bw, 1), "height": round(bh, 1)},
             "box_norm": {"x": round(clipped["x1"] / width, 4), "y": round(clipped["y1"] / height, 4),
                          "width": round(bw / width, 4), "height": round(bh / height, 4)},
+            # Drawing only: padded for visual coverage; confidence and measurements are unchanged.
+            "display_box_norm": {"x": round(shown["x1"] / width, 4), "y": round(shown["y1"] / height, 4),
+                                 "width": round((shown["x2"] - shown["x1"]) / width, 4),
+                                 "height": round((shown["y2"] - shown["y1"]) / height, 4)},
+            "count_only": status == COUNT_ONLY,
             "area_fraction": round(area_frac, 4),
             "body_visibility": round(visible, 3),
             "overlap_fraction": round(covered, 3),

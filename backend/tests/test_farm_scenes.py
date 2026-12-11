@@ -159,7 +159,7 @@ def test_existing_rejections_still_apply_to_scale_photos():
     assert validate([_box(200, 400, 700, 650, conf=0.3)])[0]["validation_status"] == "LOW_CONFIDENCE"
     assert validate([_box(200, 400, 700, 650), _box(250, 420, 720, 660)])[0]["validation_status"] == "OBSTRUCTED"
     assert validate([_box(-300, 400, 300, 650)])[0]["validation_status"] == "PARTIALLY_VISIBLE"
-    assert validate([_box(450, 450, 480, 480)])[0]["validation_status"] == "INSUFFICIENT_FRAMING"
+    assert validate([_box(450, 450, 480, 480)])[0]["validation_status"] == "COUNT_ONLY"  # 30 px: countable, not assessable
 
 
 # ---- end to end: the scale value never becomes the weight by itself ------------------------
