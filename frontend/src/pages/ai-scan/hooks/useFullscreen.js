@@ -18,13 +18,15 @@ export function useFullscreen(ref) {
   const [soft, setSoft] = useState(false);
 
   useEffect(() => {
+    // React clears ref.current BEFORE this cleanup runs, so keep the element itself.
+    const el = ref.current;
     const sync = () => setNative(Boolean(ref.current) && fullscreenElement() === ref.current);
     document.addEventListener('fullscreenchange', sync);
     document.addEventListener('webkitfullscreenchange', sync);
     return () => {
       document.removeEventListener('fullscreenchange', sync);
       document.removeEventListener('webkitfullscreenchange', sync);
-      if (ref.current && fullscreenElement() === ref.current) {
+      if (el && fullscreenElement() === el) {
         const exit = document.exitFullscreen || document.webkitExitFullscreen;
         exit?.call(document)?.catch?.(() => {});
       }

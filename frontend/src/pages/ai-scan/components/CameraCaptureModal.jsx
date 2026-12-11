@@ -16,6 +16,7 @@ import { useLiveValidation } from '../hooks/useLiveValidation';
 import { useVerificationView } from '../hooks/useVerificationView';
 import { PHASE, present, TONE } from '../utils/verificationMachine';
 import { defaultFill } from '../utils/cropInfo';
+import { acquireScrollLock } from '../../../utils/scrollLock';
 import { SCAN_MODES } from '../utils/scanStatus';
 import CameraDetectionOverlay from './CameraDetectionOverlay';
 
@@ -59,12 +60,12 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
 
   // The page behind the camera must not scroll or show through while it is open.
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previous;
-    };
+    return acquireScrollLock();
   }, []);
+
+  // Cancelling or leaving mid-validation must stop the request and never deliver a late photo.
+  const snapAbort = useRef(null);
+  useEffect(() => () => snapAbort.current?.abort(), []);
 
   // Follows the real viewport (rotation, split screen), never forces an orientation.
   useEffect(() => {
@@ -169,6 +170,8 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
     capturing.current = true; // block rapid repeated submissions
     setCapturing(true);
     setCaptureError(null);
+    const controller = new AbortController();
+    snapAbort.current = controller;
 
     try {
       const canvas = document.createElement('canvas');
@@ -183,14 +186,15 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
       let verdict;
       for (let attemptNo = 0; ; attemptNo += 1) {
         try {
-          verdict = await validateScanImage({ image: file, mode, timeoutMs: 30000, final: true });
+          verdict = await validateScanImage({ image: file, mode, timeoutMs: 30000, final: true, signal: controller.signal });
           break;
         } catch (validationError) {
           // The validator handles one frame at a time; a short wait clears a "busy" answer.
-          if (attemptNo >= 2 || validationError.status !== 429) throw validationError;
+          if (controller.signal.aborted || attemptNo >= 2 || validationError.status !== 429) throw validationError;
           await new Promise((resolve) => setTimeout(resolve, 800));
         }
       }
+      if (controller.signal.aborted) return; // closed while checking: drop the photo
       if (!verdict.accepted) {
         setCaptureError(verdict.guidance?.message || 'Please take a clearer photo.');
         return;
@@ -198,14 +202,17 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
       streamRef.current?.getTracks().forEach((track) => track.stop());
       onCapture(file, verdict);
     } catch (err) {
-      setCaptureError(err?.message || 'Could not validate the photo. Please try again.');
+      if (controller.signal.aborted) return;
+      setCaptureError(err?.kind === 'timeout' ? 'The check is taking too long. Please try again.' : err?.message || "Couldn't capture the photo. Please try again.");
     } finally {
       capturing.current = false;
-      setCapturing(false);
+      if (snapAbort.current === controller) snapAbort.current = null;
+      if (!controller.signal.aborted) setCapturing(false);
     }
   };
 
   const handleClose = () => {
+    snapAbort.current?.abort();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     onClose();
   };

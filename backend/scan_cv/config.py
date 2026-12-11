@@ -51,7 +51,10 @@ class ScanParams:
     # --- framing (image-space only; NOT physical distance) ---
     min_box_area_fraction: float = 0.04   # bird smaller than this share of frame => frame too far
     max_box_area_fraction: float = 0.85   # larger => frame too close
-    edge_margin_fraction: float = 0.01    # box touching the frame edge => partially visible
+    # Chicken fills the picture => "too close" (checked before "cut off"). EXPERIMENTAL; tune on farm photos.
+    too_close_area_fraction: float = 0.60        # box covers more than this share of the frame
+    too_close_edge_area_fraction: float = 0.40   # ...or more than this while reaching two borders
+    edge_margin_fraction: float = 0.01   # box touching the frame edge => partially visible
     min_body_visibility: float = 0.80     # visible fraction of the box inside the frame
     max_overlap_iou: float = 0.30         # box overlap above this => obstructed
     max_overlap_fraction: float = 0.35    # share of a box covered by another bird

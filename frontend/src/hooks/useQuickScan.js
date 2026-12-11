@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
+import { createLatestRun } from '../pages/ai-scan/utils/latestRun';
 import { presentChicken } from '../pages/ai-scan/components/resultPresentation';
 import { createScanSession } from '../pages/ai-scan/api/scanSession'; // adjust path
 import { countChickens } from '../pages/ai-scan/api/detection'; // adjust path
@@ -40,6 +41,8 @@ function summarize(predictionData) {
 
 export function useQuickScan(farmId) {
   const submitting = useRef(false);
+  // Closing/resetting the modal makes any scan still running stale, so its late answer is ignored.
+  const latest = useRef(createLatestRun());
   const [status, setStatus] = useState('idle'); // idle | processing | done | error
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState(null);
@@ -49,16 +52,20 @@ export function useQuickScan(farmId) {
   const runQuickScan = useCallback(async (file, scanType) => {
     if (submitting.current) return;
     submitting.current = true;
+    const current = latest.current.start();
     setStatus('processing');
     setError(null);
     setSummary(null);
 
     try {
       const sessionResult = await createScanSession({ farmId, scanType });
+      if (!current()) return;
       const scanSessionId = sessionResult.session.id;
 
       const detectionResult = await countChickens({ scanSessionId, imageFile: file });
+      if (!current()) return;
       const predictionResult = await predictDisease({ scanSessionId, imageType: DEFAULT_IMAGE_TYPE });
+      if (!current()) return;
 
       // Save under the SAME cache key AiScan.jsx reads on mount, so tapping
       // "More Info" lands on /scan with the result already there — no re-scan.
@@ -69,19 +76,23 @@ export function useQuickScan(farmId) {
         predictionData: predictionResult,
       });
 
+      if (!current()) return;
       const quickSummary = summarize(predictionResult);
       setSummary(quickSummary);
       setStatus('done');
       return quickSummary;
     } catch (err) {
+      if (!current()) return;
       setError(err.message || 'Scan failed. Try again.');
       setStatus('error');
     } finally {
-      submitting.current = false;
+      if (current()) submitting.current = false;
     }
   }, [farmId, saveCache]);
 
   const reset = useCallback(() => {
+    latest.current.start();
+    submitting.current = false;
     setStatus('idle');
     setSummary(null);
     setError(null);

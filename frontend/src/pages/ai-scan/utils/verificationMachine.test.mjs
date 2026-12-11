@@ -10,7 +10,7 @@ test('the required instructions for each situation', () => {
   assert.equal(classify({ code: 'NO_CHICKEN' }).text, 'Position the chicken inside the frame.');
   assert.equal(classify({ code: 'TOO_FAR' }).text, 'Move closer.');
   assert.equal(classify({ code: 'TOO_CLOSE' }).text, 'Move farther away.');
-  assert.equal(classify({ code: 'PARTIALLY_VISIBLE' }).text, 'Keep the whole chicken inside the frame.');
+  assert.equal(classify({ code: 'PARTIALLY_VISIBLE' }).text, 'Keep the whole chicken visible.');
   assert.equal(classify({ code: 'IMPROVE_LIGHTING', message: 'Find a brighter area.' }).text, 'Find a brighter area.');
   assert.equal(classify({ code: 'HOLD_STEADY' }).text, 'Hold the camera steady.');
   assert.equal(classify({ code: 'MULTIPLE_DETECTED' }).text, 'Keep only one chicken in the frame.');
@@ -20,7 +20,7 @@ test('the required instructions for each situation', () => {
 test('framing hints say closer / farther from the picture, never a distance', () => {
   assert.equal(classify({ code: 'INSUFFICIENT_FRAMING', framing: 'small' }).text, 'Move closer.');
   assert.equal(classify({ code: 'INSUFFICIENT_FRAMING', framing: 'large' }).text, 'Move farther away.');
-  assert.equal(classify({ code: 'INSUFFICIENT_FRAMING' }).text, 'Keep the whole chicken inside the frame.');
+  assert.equal(classify({ code: 'INSUFFICIENT_FRAMING' }).text, 'Keep the whole chicken visible.');
   for (const code of ['TOO_FAR', 'TOO_CLOSE', 'INSUFFICIENT_FRAMING', 'COUNT_ONLY']) {
     assert.doesNotMatch(classify({ code, framing: 'small' }).text, /\d|cm|metre|meter/i);
   }
@@ -62,7 +62,7 @@ test('ready needs consecutive good checks: Just right, then Ready to capture', (
   assert.equal(v.text, 'Move closer.');             // first ready check is not enough
   v = step(v, READY);
   assert.equal(v.phase, PHASE.STABILIZING);
-  assert.equal(v.text, 'Just right. Hold steady.');
+  assert.equal(v.text, 'Just right — Ready to capture.');
   assert.equal(v.tone, TONE.OK);
   assert.equal(v.canCapture, false);               // not yet
   v = step(v, READY);

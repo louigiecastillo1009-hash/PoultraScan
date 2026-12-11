@@ -12,32 +12,57 @@ from .features import extract_features
 from .quality import decode_image, measure_quality
 from .recognition import Evidence, local_verdict, settle
 from .validation import validate_detections
-from utils.user_messages import SCAN_MESSAGES
+from utils.user_messages import SCAN_MESSAGES, UPLOAD_MESSAGES
 from .weight_model import predict_weight
 
 SINGLE, MULTIPLE = "single", "multiple"
 
 
+# Which failing detection to explain first when there are several: a bird that is cut off matters more
+# than ordinary "closer / farther" feedback, which matters more than a weak detection.
+_PRIORITY = {"PARTIALLY_VISIBLE": 0, "OBSTRUCTED": 1, "INSUFFICIENT_FRAMING": 2, "TOO_CLOSE": 2,
+             "TOO_FAR": 2, "LOW_CONFIDENCE": 3, "COUNT_ONLY": 4}
+
+
+def _upload_text(code: str, fallback: str) -> str:
+    return UPLOAD_MESSAGES.get(code, fallback)
+
+
 def guidance(mode: str, quality: dict, detections: list[dict], calibration: dict) -> dict:
-    """One actionable instruction plus whether capture is allowed."""
+    """One actionable instruction plus whether capture is allowed.
+
+    `message` is worded for the live camera, `upload_message` for a photo already taken. `severity` is
+    "ok" | "blocking" so the app can tell a problem from a pass; `framing` ("small" | "large" | "cut")
+    says WHICH framing problem it is, so the app never has to guess from a generic code.
+    """
     n = len(detections)
+
+    def block(code, message, upload_key=None, **extra):
+        return {"code": code, "message": message, "upload_message": _upload_text(upload_key or code, message),
+                "can_capture": False, "severity": "blocking", **extra}
+
     if "BLURRY" in quality["issues"]:
-        return {"code": "HOLD_STEADY", "message": SCAN_MESSAGES["BLURRY"], "can_capture": False}
+        return block("HOLD_STEADY", SCAN_MESSAGES["BLURRY"], "BLURRY")
     if "TOO_DARK" in quality["issues"]:
-        return {"code": "IMPROVE_LIGHTING", "message": SCAN_MESSAGES["LIGHTING"], "can_capture": False}
+        return block("IMPROVE_LIGHTING", SCAN_MESSAGES["LIGHTING"], "LIGHTING")
     if "TOO_BRIGHT" in quality["issues"]:
-        return {"code": "IMPROVE_LIGHTING", "message": SCAN_MESSAGES["TOO_BRIGHT"], "can_capture": False}
+        return block("IMPROVE_LIGHTING", SCAN_MESSAGES["TOO_BRIGHT"], "TOO_BRIGHT")
     if n == 0:
-        return {"code": "NO_CHICKEN", "message": SCAN_MESSAGES["NO_CHICKEN"], "can_capture": False}
+        return block("NO_CHICKEN", SCAN_MESSAGES["NO_CHICKEN"])
     if mode == SINGLE and n > 1:
-        return {"code": "MULTIPLE_DETECTED", "message": SCAN_MESSAGES["MULTIPLE_SINGLE"], "can_capture": False}
+        return block("MULTIPLE_DETECTED", SCAN_MESSAGES["MULTIPLE_SINGLE"], "MULTIPLE_SINGLE")
     if all(d.get("count_only") for d in detections):
-        return {"code": "COUNT_ONLY", "can_capture": False, "count": n,
-                "message": f"Counted {n} chicken{'s' if n != 1 else ''}. Move closer for weight and health checks."}
+        return block("COUNT_ONLY", f"Counted {n} chicken{'s' if n != 1 else ''}. Move closer for weight and health checks.",
+                     "COUNT_ONLY", count=n, framing="small")
     if not any(d["valid"] for d in detections):
-        first = detections[0]
-        return {"code": first["validation_status"], "message": first["message"], "can_capture": False}
-    result = {"code": "READY", "message": SCAN_MESSAGES["READY"], "can_capture": True}
+        failing = sorted(detections, key=lambda d: (_PRIORITY.get(d["validation_status"], 9), -(d.get("confidence") or 0)))
+        first = failing[0]
+        others = sorted({d["validation_status"] for d in failing[1:]} - {first["validation_status"]})
+        return block(first["validation_status"], first["message"], framing=first.get("framing"),
+                     upload_message=first.get("upload_message") or _upload_text(first["validation_status"], first["message"]),
+                     details=others)
+    result = {"code": "READY", "message": SCAN_MESSAGES["READY"], "upload_message": UPLOAD_MESSAGES["READY"],
+              "can_capture": True, "severity": "ok"}
     if not calibration.get("available"):
         result["note"] = "Place the measurement marker beside the chicken for a measured weight."
     return result
@@ -184,7 +209,8 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         accepted = False
     guide = guidance(mode, quality, detections, calibration)
     if verdict == "UNCONFIRMED" and quality["ok"]:
-        guide = {"code": "UNCONFIRMED", "message": SCAN_MESSAGES["UNCONFIRMED"], "can_capture": False}
+        guide = {"code": "UNCONFIRMED", "message": SCAN_MESSAGES["UNCONFIRMED"],
+                 "upload_message": UPLOAD_MESSAGES["UNCONFIRMED"], "can_capture": False, "severity": "blocking"}
     return {
         "mode": mode, "image_width": w, "image_height": h,
         "total_detected": len(detections),

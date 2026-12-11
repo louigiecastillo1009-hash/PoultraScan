@@ -104,9 +104,9 @@ PRELIMINARY_NOTE = " This is a quick estimate, not a veterinary or food-safety c
 SCAN_MESSAGES = {
     "READY": "Ready to scan.",
     "LOW_CONFIDENCE": "Keep the whole chicken clearly in view.",
-    "PARTIALLY_VISIBLE": "Keep the whole chicken inside the frame.",
+    "PARTIALLY_VISIBLE": "Keep the whole chicken visible.",
     "OBSTRUCTED": "Chickens are overlapping. Separate them and try again.",
-    "INSUFFICIENT_FRAMING": "Keep the whole chicken inside the frame.",
+    "INSUFFICIENT_FRAMING": "Keep the whole chicken visible.",
     "TOO_CLOSE": "Move farther away.",
     "TOO_FAR": "Move closer.",
     "COUNT_ONLY": "Move closer for weight and health checks.",
@@ -115,11 +115,27 @@ SCAN_MESSAGES = {
     "MULTIPLE": "More than one chicken detected.",
     "MULTIPLE_SINGLE": "Keep only one chicken in the frame.",
     "SEARCHING": "Position the chicken inside the frame.",
-    "JUST_RIGHT": "Just right. Hold steady.",
+    "JUST_RIGHT": "Just right — Ready to capture.",
     "READY_TO_CAPTURE": "Ready to capture.",
     "BLURRY": "Hold the camera steady.",
     "LIGHTING": "Find a brighter area.",
     "TOO_BRIGHT": "Too much light. Move out of direct sun or glare.",
+}
+
+# Same checks, worded for a photo that is already taken (upload): the person cannot move the camera.
+UPLOAD_MESSAGES = {
+    "READY": "Photo looks good — Ready to scan.",
+    "TOO_FAR": "Upload a photo taken closer to the chicken.",
+    "TOO_CLOSE": "Upload a photo taken farther away.",
+    "PARTIALLY_VISIBLE": "Upload a photo showing the whole chicken.",
+    "INSUFFICIENT_FRAMING": "Upload a photo showing the whole chicken.",
+    "LOW_CONFIDENCE": "Upload a clearer photo of the whole chicken.",
+    "COUNT_ONLY": "Upload a photo taken closer to the chicken.",
+    "BLURRY": "Upload a sharper photo.",
+    "LIGHTING": "Upload a brighter photo.",
+    "TOO_BRIGHT": "Upload a photo without strong glare.",
+    "UNCONFIRMED": "We couldn't clearly identify the chicken. Upload a clearer photo of the chicken.",
+    "MULTIPLE_SINGLE": "Upload a photo with only one chicken.",
 }
 
 # --------------------------------------------------------------------------- errors

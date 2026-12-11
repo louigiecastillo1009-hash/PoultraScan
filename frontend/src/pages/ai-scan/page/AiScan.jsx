@@ -94,7 +94,8 @@ export default function AiScan() {
       if (!current()) return false;
       setValidation(verdict);
       if (!verdict.accepted && !verdict.legacy_fallback) {
-        setErrorMsg(verdict.guidance?.message || 'This photo didn’t pass the check.');
+        // A photo can't be re-aimed, so show the upload wording ("Upload a photo taken closer…").
+        setErrorMsg(verdict.guidance?.upload_message || verdict.guidance?.message || 'This photo didn’t pass the check.');
         return false;
       }
       return true;

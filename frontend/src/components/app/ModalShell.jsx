@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { FiX } from 'react-icons/fi';
 
+import { acquireScrollLock } from '../../utils/scrollLock';
+
 const sizes = {
   sm: 'sm:max-w-md',
   md: 'sm:max-w-lg',
@@ -25,8 +27,7 @@ export default function ModalShell({
   useEffect(() => {
     if (!open) return undefined;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScroll = acquireScrollLock();
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') onClose?.();
@@ -34,7 +35,7 @@ export default function ModalShell({
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      releaseScroll();
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [open, onClose]);

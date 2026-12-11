@@ -6,7 +6,7 @@ TOO_CLOSE / TOO_FAR are emitted only from a calibrated scale window.
 """
 from __future__ import annotations
 
-from utils.user_messages import SCAN_MESSAGES
+from utils.user_messages import SCAN_MESSAGES, UPLOAD_MESSAGES
 
 from .config import ScanParams
 
@@ -58,7 +58,7 @@ def _framing_status(area_frac, params):
     """Image-space only (never a physical distance). Returns (status, 'small'|'large'|None)."""
     if area_frac < params.min_box_area_fraction:
         return INSUFFICIENT_FRAMING, "small"
-    if area_frac > params.max_box_area_fraction:
+    if area_frac > min(params.max_box_area_fraction, params.too_close_area_fraction):
         return INSUFFICIENT_FRAMING, "large"
     return READY, None
 
@@ -85,6 +85,15 @@ def validate_detections(boxes: list[dict], width: int, height: int,
                 if i != j:
                     covered = max(covered, _inter(box, other) / full)
 
+        edges_touched = sum((
+            box["x1"] <= margin_x, box["y1"] <= margin_y,
+            box["x2"] >= width - margin_x, box["y2"] >= height - margin_y,
+        ))
+        # The chicken fills the picture: a box this large that also reaches the border is "too close",
+        # not "cut off". Only a box that is NOT filling the frame yet reaches a border is a cut-off bird.
+        fills_frame = (area_frac > params.too_close_area_fraction
+                       or (edges_touched >= 2 and area_frac > params.too_close_edge_area_fraction))
+
         short_side = min(clipped["x2"] - clipped["x1"], clipped["y2"] - clipped["y1"])
         framing = None
         if box["confidence"] < params.low_confidence_below:
@@ -92,8 +101,10 @@ def validate_detections(boxes: list[dict], width: int, height: int,
         elif short_side < params.min_analysis_side_px:
             status = COUNT_ONLY
             framing = "small"
+        elif fills_frame:
+            status, framing = INSUFFICIENT_FRAMING, "large"
         elif visible < params.min_body_visibility or touches_edge:
-            status = PARTIALLY_VISIBLE
+            status, framing = PARTIALLY_VISIBLE, "cut"
         elif covered > params.max_overlap_fraction:
             status = OBSTRUCTED
         elif px_per_cm is not None and params.max_px_per_cm is not None and px_per_cm > params.max_px_per_cm:
@@ -129,5 +140,8 @@ def validate_detections(boxes: list[dict], width: int, height: int,
             "message": (MESSAGES["TOO_FAR"] if status == INSUFFICIENT_FRAMING and framing == "small"
                         else MESSAGES["TOO_CLOSE"] if status == INSUFFICIENT_FRAMING and framing == "large"
                         else MESSAGES[status]),
+            "upload_message": (UPLOAD_MESSAGES["TOO_FAR"] if status == INSUFFICIENT_FRAMING and framing == "small"
+                               else UPLOAD_MESSAGES["TOO_CLOSE"] if status == INSUFFICIENT_FRAMING and framing == "large"
+                               else UPLOAD_MESSAGES.get(status, MESSAGES[status])),
         })
     return out
