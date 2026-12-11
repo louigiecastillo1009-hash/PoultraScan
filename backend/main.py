@@ -31,7 +31,7 @@ from fastapi.middleware.cors import CORSMiddleware
 def _maybe_warm_detector():
     """Opt-in (SCAN_PRELOAD_MODEL=true): load YOLO in a background thread after startup.
 
-    Off by default: the loaded model costs ~360 MB of RAM (measured), which can exceed a small
+    Off by default: the loaded model costs ~50 MB of RAM with the ONNX detector (measured), which can exceed a small
     instance. When on, startup is not delayed and the first scan skips the ~6 s model load.
     """
     if os.getenv("SCAN_PRELOAD_MODEL", "").lower() not in ("1", "true", "yes"):

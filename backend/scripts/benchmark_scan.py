@@ -86,7 +86,7 @@ def bench_cv(args):
 def bench_imports(_args):
     import subprocess
     results = {}
-    for mod in ("numpy", "cv2", "ultralytics", "google.genai", "httpx", "sqlalchemy", "fastapi",
+    for mod in ("numpy", "cv2", "onnxruntime", "google.genai", "httpx", "sqlalchemy", "fastapi",
                 "rapidfuzz", "services.knowledge_loader", "scan_cv.pipeline"):
         code = f"import time;t=time.perf_counter();import {mod};print(round(time.perf_counter()-t,3))"
         run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=ROOT)

@@ -1,0 +1,8 @@
+# Development / model export only. NOT installed on Render.
+-r requirements.txt
+onnx==1.23.2
+torch==2.12.1
+torchvision==0.27.1
+ultralytics==8.4.87
+ultralytics-thop==2.0.20
+polars==1.42.1
