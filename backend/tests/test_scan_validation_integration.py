@@ -119,9 +119,17 @@ def test_uncalibrated_valid_chicken_keeps_labeled_legacy_estimate_when_enabled(e
     from services.ai_prediction_service import AIPredictionService
     db, _ = env
     monkeypatch.setenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true")
+    monkeypatch.setattr("services.ai_prediction_service.observe_chickens",
+                        lambda crops: ([{"chicken_visible": True, "image_quality": {"usable": True},
+                                         "regions": {r: "VISIBLE" for r in ["head", "eyes", "comb", "wattles", "beak",
+                                                     "nostrils", "feathers", "wings", "skin", "legs", "feet", "posture"]},
+                                         "observations": [], "visual_weight_kg": 2.1} for _ in crops],
+                                        {"requests": 1, "prompt_tokens": 0, "output_tokens": 0,
+                                         "providers": ["mock"], "failed": False}))
     monkeypatch.setattr("services.detection_service.analyze", lambda *_: _result([_det(1)]))
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     c = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
+    assert c["effective_weight"] == 2.1
     assert c["weight_method"] == "legacy_visual" and c["weight_experimental"] is True
     assert c["weight_verified"] is False
     assert c["oil"]["method"] == "assumption" and c["oil"]["validated"] is False

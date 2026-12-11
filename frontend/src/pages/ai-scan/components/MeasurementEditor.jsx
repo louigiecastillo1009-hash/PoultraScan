@@ -12,6 +12,11 @@ export default function MeasurementEditor({ chicken, onSaved }) {
   const [oil, setOil] = useState(chicken.measured_oil_ml ?? '');
   const [fatG, setFatG] = useState(chicken.measured_fat_weight_g ?? '');
   const [oilG, setOilG] = useState(chicken.measured_oil_weight_g ?? '');
+  const [distance, setDistance] = useState(chicken.camera_distance_cm ?? '');
+  const [birdTag, setBirdTag] = useState(chicken.bird_tag ?? '');
+  const [breed, setBreed] = useState(chicken.breed ?? '');
+  const [age, setAge] = useState(chicken.age_days ?? '');
+  const [notes, setNotes] = useState(chicken.research_notes ?? '');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   // A weight AI read off a scale display in the photo. It is only a suggestion: it becomes the
@@ -36,6 +41,11 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             measured_oil_ml: oil === '' ? null : Number(oil),
             measured_fat_weight_g: fatG === '' ? null : Number(fatG),
             measured_oil_weight_g: oilG === '' ? null : Number(oilG),
+            camera_distance_cm: distance === '' ? null : Number(distance),
+            bird_tag: birdTag.trim() || null,
+            breed: breed.trim() || null,
+            age_days: age === '' ? null : Number(age),
+            research_notes: notes.trim() || null,
           }),
         }
       );
@@ -169,6 +179,46 @@ export default function MeasurementEditor({ chicken, onSaved }) {
           />
         </label>
       </div>
+      <details className="mt-3">
+        <summary className="cursor-pointer text-[10px] font-bold uppercase tracking-[0.12em] text-olive">
+          Research details (optional)
+        </summary>
+        <p className="mt-1 text-[10.5px] text-muted">
+          Use the same bird ID for photos of the same chicken so the regression is tested on birds it has not seen.
+        </p>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <label className="text-[11px] text-soft">
+            Bird ID
+            <input type="text" maxLength={64} value={birdTag} disabled={busy} placeholder="e.g. A-07"
+              onChange={(event) => setBirdTag(event.target.value)}
+              className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]" />
+          </label>
+          <label className="text-[11px] text-soft">
+            Camera distance (cm)
+            <input type="number" min="10" max="5000" step="1" value={distance} disabled={busy} placeholder="e.g. 100"
+              onChange={(event) => setDistance(event.target.value)}
+              className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]" />
+          </label>
+          <label className="text-[11px] text-soft">
+            Breed
+            <input type="text" maxLength={64} value={breed} disabled={busy}
+              onChange={(event) => setBreed(event.target.value)}
+              className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]" />
+          </label>
+          <label className="text-[11px] text-soft">
+            Age (days)
+            <input type="number" min="0" max="3650" step="1" value={age} disabled={busy}
+              onChange={(event) => setAge(event.target.value)}
+              className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]" />
+          </label>
+        </div>
+        <label className="mt-2 block text-[11px] text-soft">
+          Notes
+          <input type="text" maxLength={500} value={notes} disabled={busy}
+            onChange={(event) => setNotes(event.target.value)}
+            className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]" />
+        </label>
+      </details>
       {chicken.oil_yield_percent != null && (
         <p className="mt-1 text-[11px] font-semibold text-sage-dark">
           Calculated oil yield: {chicken.oil_yield_percent}%

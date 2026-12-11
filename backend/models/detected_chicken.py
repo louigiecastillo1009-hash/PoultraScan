@@ -55,6 +55,11 @@ class DetectedChicken(Base):
     # always calculated from these, never stored or inferred.
     measured_fat_weight_g = Column(DECIMAL(10, 3))
     measured_oil_weight_g = Column(DECIMAL(10, 3))
+    camera_distance_cm = Column(Float)
+    bird_tag = Column(String(64))
+    breed = Column(String(64))
+    age_days = Column(Integer)
+    research_notes = Column(String(500))
     weight_method = Column(String(32))
     weight_model_version = Column(String(50))
 

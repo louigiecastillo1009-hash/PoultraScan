@@ -23,6 +23,7 @@ from routes.chicken_image_route import router as chicken_image_router
 
 from routes.detection_route import router as detection_router
 from routes.scan_validation_route import router as scan_validation_router
+from routes.research_route import router as research_router
 from routes.ai_status_route import router as ai_status_router
 from routes.journal_entry_route import router as journal_entry_router
 from routes.feedback_route import router as feedback_router
@@ -35,6 +36,8 @@ def _log_model_status():
         info = model_diagnostics()
         weight = "ready" if info["weight_model"]["configured"] else "NOT CONFIGURED (WEIGHT_MODEL_NOT_CONFIGURED)"
         oil = "ready" if info["oil_model"]["configured"] else "not configured (assumption-based estimate only)"
+        if info["weight_model"]["problems"]:
+            weight = "REJECTED (WEIGHT_MODEL_INVALID): " + "; ".join(info["weight_model"]["problems"])
         detector = "present" if info["detector_file_present"] else "MISSING"
         print(f"[MODELS] weight_model={weight} oil_model={oil} detector_file={detector}", flush=True)
     except Exception as exc:  # noqa: BLE001 - diagnostics must never stop the API
@@ -108,6 +111,7 @@ app.include_router(ai_prediction_router)
 app.include_router(chicken_image_router)
 app.include_router(detection_router)
 app.include_router(scan_validation_router)
+app.include_router(research_router)
 app.include_router(ai_status_router)
 app.include_router(journal_entry_router)
 app.include_router(feedback_router)

@@ -226,6 +226,8 @@ class AIPredictionService:
             "measured_weight_kg": float(chicken.measured_weight_kg) if chicken.measured_weight_kg is not None else None,
             "measured_height_cm": float(chicken.measured_height_cm) if chicken.measured_height_cm is not None else None,
             "measured_oil_ml": float(chicken.measured_oil_ml) if chicken.measured_oil_ml is not None else None,
+            "camera_distance_cm": chicken.camera_distance_cm, "bird_tag": chicken.bird_tag, "breed": chicken.breed,
+            "age_days": chicken.age_days, "research_notes": chicken.research_notes,
             "measured_fat_weight_g": float(chicken.measured_fat_weight_g) if chicken.measured_fat_weight_g is not None else None,
             "measured_oil_weight_g": float(chicken.measured_oil_weight_g) if chicken.measured_oil_weight_g is not None else None,
             "oil_yield_percent": AIPredictionService._oil_yield(chicken),
@@ -776,17 +778,12 @@ class AIPredictionService:
         insights_list = [None] * len(classifications)
         insights_exhausted = False
         if os.getenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true").lower() not in ("0", "false", "no", "off"):
-            idx = [
-                i for i, (c, ch) in enumerate(zip(classifications, detected_chickens))
-                if c["disease_name"] != AIPredictionService.CANNOT_ASSESS and c["model_used"] != "n/a"
-                and ch.validation_status in (None, "READY")
-            ]
-            items = [{"disease": classifications[i]["disease_name"], "confidence": 0,
-                      "image_bytes": crops[i]} for i in idx]
-            if items:
-                got, insights_exhausted = AIPredictionService._get_insights_with_fallback(items)
-                for i, ins in zip(idx, got):
-                    insights_list[i] = ins
+            # Reuses the guess from the SAME observation request: no extra vision call, no extra tokens.
+            for i, (c, ch) in enumerate(zip(classifications, detected_chickens)):
+                guess = (c.get("screening") or {}).get("visual_weight_kg")
+                if (guess and c["disease_name"] != AIPredictionService.CANNOT_ASSESS and c["model_used"] != "n/a"
+                        and ch.validation_status in (None, "READY")):
+                    insights_list[i] = {"estimated_weight": guess, "weight_confidence": None}
 
         quota_exhausted = obs_meta["failed"] or insights_exhausted
 

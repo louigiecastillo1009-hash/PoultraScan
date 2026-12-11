@@ -99,6 +99,29 @@ def preprocess(image: np.ndarray, size: int) -> tuple[np.ndarray, float, float, 
     return tensor, scale, pad_x, pad_y
 
 
+def filter_false_positives(boxes: list[dict], width: int, height: int, params: ScanParams) -> list[dict]:
+    """Drop boxes that cannot be a whole chicken. `boxes` must be sorted best-first."""
+    min_side = params.min_box_side_fraction * min(width, height)
+    kept: list[dict] = []
+    for b in boxes:
+        w, h = b["x2"] - b["x1"], b["y2"] - b["y1"]
+        if w < min_side or h < min_side:
+            continue
+        if not (params.min_aspect <= w / h <= params.max_aspect):
+            continue
+        area = w * h
+        nested = False
+        for k in kept:
+            iw = min(b["x2"], k["x2"]) - max(b["x1"], k["x1"])
+            ih = min(b["y2"], k["y2"]) - max(b["y1"], k["y1"])
+            if iw > 0 and ih > 0 and (iw * ih) / area >= params.containment_suppress:
+                nested = True   # a part of an already accepted, more confident bird
+                break
+        if not nested:
+            kept.append(b)
+    return kept
+
+
 def postprocess(output: np.ndarray, scale: float, pad_x: float, pad_y: float, width: int, height: int,
                 params: ScanParams) -> list[dict]:
     """output: (1, 5, N) = cx, cy, w, h, score in letterboxed pixels."""
@@ -121,6 +144,7 @@ def postprocess(output: np.ndarray, scale: float, pad_x: float, pad_y: float, wi
     boxes = [{"x1": float(x1[i]), "y1": float(y1[i]), "x2": float(x2[i]), "y2": float(y2[i]),
               "confidence": float(score[i])} for i in idx]
     boxes.sort(key=lambda b: -b["confidence"])
+    boxes = filter_false_positives(boxes, width, height, params)
     return boxes[: params.max_detections]
 
 

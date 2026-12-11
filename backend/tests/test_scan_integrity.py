@@ -188,18 +188,12 @@ def test_quota_retry_replaces_previous_rows(tmp_path, monkeypatch):
 
         # Free quota restored: retry must replace, not append.
         monkeypatch.setattr("services.ai_prediction_service.observe_chickens",
-                            lambda crops: ([healthy_observation() for _ in crops], dict(META)))
-        monkeypatch.setenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true")  # explicit opt-in to the old guess
-        monkeypatch.setattr(
-            "services.ai_prediction_service.get_disease_insights_batch",
-            lambda items: [{"estimated_weight": 2.0, "estimated_oil_ml": 300.0,
-                            "weight_confidence": 60.0, "market_ready": True, "tips": "ok"} for _ in items],
-        )
+                            lambda crops: ([{**healthy_observation(), "visual_weight_kg": 2.0} for _ in crops],
+                                           dict(META)))
 
         second = AIPredictionService.predict(db, 1, "FRONT")
         assert second["chickens"][0]["disease"] == "No visible abnormalities in assessed regions"
         assert second["chickens"][0]["estimated_weight"] == 2.0
-        assert second["chickens"][0]["weight_confidence"] == 60.0
         assert db.query(AIPrediction).count() == 1
         assert db.query(ChickenImage).count() == 1
         assert db.query(ScanSummary).count() == 1

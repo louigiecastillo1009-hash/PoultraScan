@@ -18,6 +18,15 @@ def absolute_percentage_error(predicted: float, actual: float) -> float:
     return abs(predicted - actual) / abs(actual) * 100.0
 
 
+def scanner_accuracy_score(mape_pct: float) -> float:
+    """Research-defined Scanner Accuracy Score (%) = 100 - MAPE.
+
+    This is NOT classification accuracy and NOT a model confidence. It is only meaningful for
+    independently weighed birds, and it can be negative when the error exceeds 100%.
+    """
+    return 100.0 - float(mape_pct)
+
+
 def regression_metrics(actual, predicted) -> dict:
     pairs = _pairs(actual, predicted)
     n = len(pairs)
@@ -29,6 +38,7 @@ def regression_metrics(actual, predicted) -> dict:
         "n": n,
         "mae": sum(abs(e) for e in errs) / n,
         "mape_pct": sum(absolute_percentage_error(p, a) for a, p in pairs) / n,
+        "scanner_accuracy_score_pct": scanner_accuracy_score(sum(absolute_percentage_error(p, a) for a, p in pairs) / n),
         "rmse": math.sqrt(ss_res / n),
         "r2": (1 - ss_res / ss_tot) if ss_tot > 0 else None,  # undefined for constant actuals
     }

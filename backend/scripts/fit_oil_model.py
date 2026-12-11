@@ -1,6 +1,8 @@
 """Fit extracted-oil regression from REAL extraction data.
 
-CSV columns (one row per photo/measurement): chicken_id, live_weight_kg, initial_fat_g, extracted_oil_g
+CSV columns (one row per measurement): chicken_id, live_weight_kg (or actual_weight_kg), initial_fat_g,
+extracted_oil_g. The file from GET /api/research/measurements.csv works once extractions are filled in.
+Total live weight is NOT fat weight: initial_fat_g is the weighed fat removed from the bird.
 Fits  oil_g = intercept + slope * live_weight_kg  (linear baseline) and reports
 grouped K-fold metrics (MAE, MAPE, RMSE, R2), split BY chicken so one bird never
 sits in both train and test. Also reports the mean measured oil yield (oil/fat x 100).
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime
 import json
 import os
 import sys
@@ -29,7 +32,7 @@ def load(path):
     with open(path, newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
             try:
-                weight = float(row["live_weight_kg"])
+                weight = float(row.get("live_weight_kg") or row["actual_weight_kg"])
                 f, o = float(row["initial_fat_g"]), float(row["extracted_oil_g"])
                 oil_yield_percent(o, f)  # rejects physically impossible rows
             except (KeyError, ValueError, OilMeasurementError):
@@ -62,6 +65,7 @@ def main(argv=None):
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "models", "oil_model.json"))
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--min-chickens", type=int, default=20)
+    ap.add_argument("--dataset-version", default=None)
     args = ap.parse_args(argv)
     ids, w, fat, oil = load(args.csv)
     n = len(np.unique(ids))
@@ -72,15 +76,25 @@ def main(argv=None):
     slope, intercept = fit(w, oil)
     model = {
         "version": f"linear-oil-{n}birds", "experimental": True,
+        "regression_type": "simple linear regression",
+        "equation": "extracted_oil_g = intercept_g + slope_g_per_kg * live_weight_kg",
+        "feature_names": ["live_weight_kg"], "feature_units": {"live_weight_kg": "kg", "output": "g"},
+        "dataset_version": args.dataset_version or datetime.date.today().isoformat(),
+        "trained_at": datetime.date.today().isoformat(),
         "slope_g_per_kg": slope, "intercept_g": intercept,
         "valid_range": {"weight_kg": [float(w.min()), float(w.max())]},
         "trained_on": {"chickens": int(n), "rows": int(len(w))},
         "metrics": {"grouped_cv": cv,
                     "mean_measured_oil_yield_pct": float(np.mean([oil_yield_percent(o, f) for o, f in zip(oil, fat)]))},
     }
+    from services.oil_estimator import model_problems
+    problems = model_problems(model)
+    print(json.dumps(model["metrics"], indent=2))
+    if problems:
+        print("NOT activated - the artifact would be rejected at load time: " + "; ".join(problems), file=sys.stderr)
+        return 3
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(model, fh, indent=2)
-    print(json.dumps(model["metrics"], indent=2))
     return 0
 
 

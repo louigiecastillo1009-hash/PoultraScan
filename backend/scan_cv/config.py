@@ -18,10 +18,16 @@ from dataclasses import dataclass, fields, asdict
 @dataclass(frozen=True)
 class ScanParams:
     # --- detection ---
-    min_confidence: float = 0.40          # minimum YOLO confidence to count a bird
+    min_confidence: float = 0.50          # minimum YOLO confidence to count a bird
     low_confidence_below: float = 0.55    # detections under this are "low confidence"
     nms_iou: float = 0.5
     max_detections: int = 50
+    # Sanity filters that drop boxes which cannot be a whole chicken (shadows, feeders,
+    # fence posts, a bird's head/leg picked up separately, ...).
+    min_box_side_fraction: float = 0.03   # shorter box side vs. the image's shorter side
+    min_aspect: float = 0.25              # width / height outside this range => not a bird
+    max_aspect: float = 4.0
+    containment_suppress: float = 0.85    # box this fraction inside a bigger, stronger box => drop
     inference_size: int = 640
     # --- framing (image-space only; NOT physical distance) ---
     min_box_area_fraction: float = 0.04   # bird smaller than this share of frame => frame too far

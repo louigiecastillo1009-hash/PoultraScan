@@ -75,6 +75,9 @@ screen, "analog" for a dial with a needle). Transcribe a value ONLY for a digita
 clearly legible (legible=true, value, unit kg/g/lb/oz). Never read a needle position or printed dial numbers:
 for an analog dial always use legible=false and value=null. Never guess digits.
 
+visual_weight_kg: your rough visual guess of this bird's live weight in kg, or null if the whole bird is not
+clearly visible. It is an unvalidated estimate and is shown to the user as such.
+
 Respond ONLY with a JSON array of exactly {count} objects, no markdown:
 [{{"image_id":"image_1","chicken_visible":true,
 "image_quality":{{"usable":true,"blurry":false,"issues":[],"note":""}},
@@ -82,6 +85,7 @@ Respond ONLY with a JSON array of exactly {count} objects, no markdown:
 "scene":{{"posture":"standing|sitting|resting|crouching|unknown","on_scale":false,"scale_visible":false,
 "people_visible":false,"complex_background":false,"partly_obstructed":false}},
 "scale_reading":{{"visible":false,"display_type":"unknown","legible":false,"value":null,"unit":null}},
+"visual_weight_kg":null,
 "observations":[{{"region":"eyes","symptom":"EYE_DISCHARGE","status":"OBSERVED","evidence":"<=20 words of what you see"}}]}}]
 """
 

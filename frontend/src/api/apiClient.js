@@ -92,6 +92,24 @@ export async function apiRequest(path, options = {}) {
   }
 }
 
+/** Download the research measurements CSV (your own scans) for building the regression datasets. */
+export async function downloadResearchCsv() {
+  const token = getAuthToken();
+  const res = await fetch(`${BASE_URL}/api/research/measurements.csv`, {
+    credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error("Could not download the measurements file. Try again.");
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "poultry_scan_measurements.csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 async function send(path, options, isFormData, signal, wasTimeout, callerSignal) {
   const token = getAuthToken();
   let res;

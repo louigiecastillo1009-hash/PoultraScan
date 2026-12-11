@@ -57,6 +57,15 @@ BILLING_ENABLED = os.getenv("GEMINI_BILLING_ENABLED", "false").strip().lower() i
 MIN_REALISTIC_COUNT = 0
 MAX_REALISTIC_COUNT = 500
 
+# Precision filters for model-drawn boxes (Gemini sometimes boxes people, other
+# animals, feeders or shadows). Boxes failing any of these are dropped.
+MIN_DETECTION_CONFIDENCE = float(os.getenv("GEMINI_MIN_DETECTION_CONFIDENCE", "60"))
+MIN_BOX_SIDE_FRACTION = 0.03     # vs. the image's shorter side
+MIN_ASPECT, MAX_ASPECT = 0.25, 4.0
+MAX_BOX_AREA_FRACTION = 0.95
+DUPLICATE_IOU = 0.5
+CONTAINMENT = 0.85
+
 DEFAULT_IMAGE_QUALITY_MESSAGE = (
     "No chicken detected or the image is too blurry. "
     "Please align the camera on the chicken and hold steady, then try again."
@@ -77,6 +86,15 @@ look carefully at the photo and identify every individual live chicken/rooster
 visible in the frame, including partially visible ones at the edges, and birds
 that are close together or overlapping — look carefully at heads, tails, and
 leg positions to separate individual birds in crowded areas.
+
+STRICT RULES — count ONLY real, live chickens/roosters/hens/chicks:
+- Do NOT box people, hands, dogs, cats, ducks, geese, turkeys, pigeons, other birds,
+  eggs, toys, drawings, posters, screens, cages, feeders, drinkers, shadows,
+  fences, or any other object.
+- Each box must tightly surround ONE whole bird (head to tail). Never box only a
+  head, wing, or leg, and never draw one box around several birds.
+- If you are not sure it is a chicken, leave it out. Missing a doubtful object is
+  better than boxing something that is not a chicken.
 
 For EACH chicken you identify, provide a bounding box and a confidence score.
 
@@ -179,6 +197,45 @@ def _convert_box_2d_to_pixel_box(box_2d: list, image_width: int, image_height: i
     }
 
 
+def _iou_and_containment(a: dict, b: dict) -> tuple[float, float]:
+    """For center-format boxes: (IoU, share of the smaller box inside the other)."""
+    ax1, ay1, ax2, ay2 = a["x"] - a["width"] / 2, a["y"] - a["height"] / 2, a["x"] + a["width"] / 2, a["y"] + a["height"] / 2
+    bx1, by1, bx2, by2 = b["x"] - b["width"] / 2, b["y"] - b["height"] / 2, b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+    iw, ih = min(ax2, bx2) - max(ax1, bx1), min(ay2, by2) - max(ay1, by1)
+    if iw <= 0 or ih <= 0:
+        return 0.0, 0.0
+    inter = iw * ih
+    area_a, area_b = a["width"] * a["height"], b["width"] * b["height"]
+    union = area_a + area_b - inter
+    return (inter / union if union else 0.0), inter / max(min(area_a, area_b), 1e-9)
+
+
+def _filter_implausible(detections: list[dict], image_width: int, image_height: int) -> list[dict]:
+    """Drops low-confidence, oddly shaped, tiny/huge, duplicate and nested boxes."""
+    min_side = MIN_BOX_SIDE_FRACTION * min(image_width, image_height)
+    frame_area = float(image_width * image_height)
+    kept: list[dict] = []
+    for det in sorted(detections, key=lambda d: -d["confidence"]):
+        w, h = det["width"], det["height"]
+        if det["confidence"] < MIN_DETECTION_CONFIDENCE:
+            continue
+        if w < min_side or h < min_side or h <= 0:
+            continue
+        if not (MIN_ASPECT <= w / h <= MAX_ASPECT):
+            continue
+        if frame_area and (w * h) / frame_area > MAX_BOX_AREA_FRACTION:
+            continue
+        duplicate = False
+        for k in kept:
+            iou, contained = _iou_and_containment(det, k)
+            if iou >= DUPLICATE_IOU or contained >= CONTAINMENT:
+                duplicate = True
+                break
+        if not duplicate:
+            kept.append(det)
+    return kept
+
+
 def _sanitize_detections(raw_detections: list, image_width: int, image_height: int) -> list[dict]:
     """Converts and validates each raw Gemini detection into a clean dict."""
     cleaned = []
@@ -199,6 +256,11 @@ def _sanitize_detections(raw_detections: list, image_width: int, image_height: i
             "confidence": _sanitize_confidence(det.get("confidence", 0)),
             **pixel_box
         })
+
+    before = len(cleaned)
+    cleaned = _filter_implausible(cleaned, image_width, image_height)
+    if len(cleaned) != before:
+        print(f"[COUNT DEBUG] Dropped {before - len(cleaned)} implausible detection(s).")
 
     if len(cleaned) > MAX_REALISTIC_COUNT:
         print(f"[COUNT DEBUG] UNREALISTIC detection count: {len(cleaned)}. Truncating.")

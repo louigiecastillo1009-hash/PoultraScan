@@ -120,6 +120,12 @@ class MeasurementSchema(BaseModel):
     # Experimental oil measurements (grams). Yield % is computed, never submitted.
     measured_fat_weight_g: Optional[float] = Field(default=None, gt=0, le=99999, allow_inf_nan=False)
     measured_oil_weight_g: Optional[float] = Field(default=None, ge=0, le=99999, allow_inf_nan=False)
+    # Optional research context for building the regression dataset.
+    camera_distance_cm: Optional[float] = Field(default=None, ge=10, le=5000, allow_inf_nan=False)
+    bird_tag: Optional[str] = Field(default=None, max_length=64)   # same physical bird across photos
+    breed: Optional[str] = Field(default=None, max_length=64)
+    age_days: Optional[int] = Field(default=None, ge=0, le=3650)
+    research_notes: Optional[str] = Field(default=None, max_length=500)
 
     @model_validator(mode="after")
     def _oil_not_above_fat(self):

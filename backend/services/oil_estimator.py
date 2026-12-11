@@ -71,12 +71,49 @@ def measured_yield_or_none(extracted_oil_g, initial_fat_g) -> float | None:
     return round(oil_yield_percent(extracted_oil_g, initial_fat_g), 2)
 
 
+MIN_TRAINING_CHICKENS = 20
+_problems: list[str] = []
+
+
+def model_problems(model) -> list[str]:
+    """Why an oil_model.json must NOT be activated (empty list = valid and supported)."""
+    if not isinstance(model, dict):
+        return ["not a JSON object"]
+    problems = []
+    for key in ("slope_g_per_kg", "intercept_g"):
+        value = model.get(key)
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
+            problems.append(f"{key} missing or not a finite number")
+    rng = (model.get("valid_range") or {}).get("weight_kg")
+    if not (isinstance(rng, (list, tuple)) and len(rng) == 2 and all(isinstance(v, (int, float)) for v in rng)
+            and 0 < rng[0] < rng[1]):
+        problems.append("valid_range.weight_kg must be [low, high] with 0 < low < high")
+    chickens = (model.get("trained_on") or {}).get("chickens")
+    if not isinstance(chickens, int) or chickens < MIN_TRAINING_CHICKENS:
+        problems.append(f"trained on fewer than {MIN_TRAINING_CHICKENS} distinct chickens")
+    r2 = (((model.get("metrics") or {}).get("grouped_cv")) or {}).get("r2")
+    if not isinstance(r2, (int, float)) or not math.isfinite(r2) or r2 <= 0:
+        problems.append("held-out R2 missing or not above 0")
+    return problems
+
+
+def last_problems() -> list[str]:
+    return list(_problems)
+
+
 def load_model(path: str = MODEL_FILE) -> dict | None:
+    """The active oil regression, or None. A malformed or unsupported artifact is never activated."""
+    _problems.clear()
     try:
         with open(path, "r", encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, json.JSONDecodeError):
+            candidate = json.load(fh)
+    except OSError:
         return None
+    except ValueError:
+        _problems.append("file could not be read as JSON")
+        return None
+    _problems.extend(model_problems(candidate))
+    return None if _problems else candidate
 
 
 def estimate_oil(weight_kg, weight_error_kg: float | None = None, model: dict | None = None) -> dict:

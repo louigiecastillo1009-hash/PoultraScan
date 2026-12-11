@@ -95,3 +95,42 @@ def test_the_application_path_never_imports_pytorch_or_ultralytics():
     out = subprocess.run([sys.executable, "-c", code], cwd=BACKEND, capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr[-500:]
     assert out.stdout.strip().endswith("IMPORTED:")
+
+
+def _box(x1, y1, x2, y2, c=0.9):
+    return {"x1": x1, "y1": y1, "x2": x2, "y2": y2, "confidence": c}
+
+
+def test_false_positive_filter_drops_tiny_oddly_shaped_and_nested_boxes():
+    from scan_cv.detector import filter_false_positives
+    boxes = [
+        _box(100, 100, 300, 300, 0.9),    # real bird
+        _box(150, 150, 250, 250, 0.8),    # nested inside the real bird (e.g. a head)
+        _box(10, 10, 20, 20, 0.85),       # tiny speck
+        _box(400, 100, 440, 500, 0.8),    # tall thin post (aspect 0.1)
+        _box(400, 400, 600, 600, 0.7),    # second real bird
+    ]
+    kept = filter_false_positives(boxes, 640, 640, PARAMS)
+    assert [(b["x1"], b["y1"]) for b in kept] == [(100, 100), (400, 400)]
+
+
+def test_min_confidence_default_is_strict():
+    assert PARAMS.min_confidence >= 0.5
+
+
+def test_gemini_filter_drops_low_confidence_nested_and_odd_boxes():
+    from utils.gemini_image_counter import _filter_implausible
+
+    def d(x, y, w, h, c):
+        return {"x": x, "y": y, "width": w, "height": h, "confidence": c}
+
+    dets = [
+        d(300, 300, 200, 200, 90),   # real
+        d(300, 300, 100, 100, 85),   # nested inside it
+        d(700, 300, 200, 200, 40),   # low confidence (e.g. another animal)
+        d(500, 500, 10, 10, 95),     # tiny
+        d(800, 800, 20, 300, 90),    # thin post
+        d(700, 700, 180, 180, 75),   # real, second
+    ]
+    kept = _filter_implausible(dets, 1000, 1000)
+    assert [(k["x"], k["y"]) for k in kept] == [(300, 300), (700, 700)]

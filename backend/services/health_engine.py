@@ -177,6 +177,7 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
 
     report = _report(kb, status, reasons, visible_regions, not_assessed, observations, uncertain,
                      contradictions, associations, reported, missing, quality)
+    report["visual_weight_kg"] = obs.visual_weight_kg
     report["region_findings"] = region_findings
     report["assessment_scope"] = "PARTIAL" if not_assessed else "FULL"
     report["scene"] = scene_report(obs.scene, hidden_regions)

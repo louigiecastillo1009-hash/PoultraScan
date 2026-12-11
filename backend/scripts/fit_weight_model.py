@@ -1,11 +1,14 @@
 """Fit and evaluate the calibrated weight model from REAL labeled data.
 
-Input CSV columns (one row per photo; a chicken may have several photos at
-different distances/angles):
-    chicken_id, actual_weight_kg, body_length_cm, body_width_cm
-Take lengths/widths from /api/scan/validate output (features.body_length_cm,
-features.body_width_cm) on photos that include the calibration marker, and
-actual_weight_kg from a weighing scale.
+Input CSV (one row per photo; a chicken may have several photos at different distances):
+    required: chicken_id, actual_weight_kg, body_length_cm, body_width_cm
+    optional: camera_distance_cm, calibration_method, detected_chicken_id
+The file exported by GET /api/research/measurements.csv works as-is once actual_weight_kg
+has been filled in from a weighing scale. Lengths/widths come from photos that include the
+calibration marker (rows whose calibration_method is "none" are skipped).
+
+Rows are validated before fitting: positive numbers, plausible units (a weight above 15 kg or a
+length outside 5-120 cm is rejected as a probable unit mistake), and duplicate rows dropped.
 
 Usage:
     python scripts/fit_weight_model.py data.csv [--out models/weight_model.json]
@@ -19,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime
 import json
 import math
 import os
@@ -29,19 +33,48 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
-def load(path):
-    ids, y, length, width = [], [], [], []
+MAX_WEIGHT_KG, LENGTH_RANGE_CM, WIDTH_RANGE_CM = 15.0, (5.0, 120.0), (3.0, 80.0)
+
+
+def load_with_report(path):
+    """Validated rows plus a report of what was dropped and why (nothing is silently ignored)."""
+    ids, y, length, width, dist = [], [], [], [], []
+    report = {"rows": 0, "kept": 0, "skipped": {}}
+    seen = set()
+
+    def skip(reason):
+        report["skipped"][reason] = report["skipped"].get(reason, 0) + 1
+
     with open(path, newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
+            report["rows"] += 1
+            if (row.get("calibration_method") or "marker").strip().lower() == "none":
+                skip("no calibration marker"); continue
             try:
-                vals = (float(row["actual_weight_kg"]), float(row["body_length_cm"]), float(row["body_width_cm"]))
-            except (KeyError, ValueError):
-                continue
-            if min(vals) <= 0:
-                continue
-            ids.append(row["chicken_id"])
-            y.append(vals[0]); length.append(vals[1]); width.append(vals[2])
-    return np.array(ids), np.array(y), np.array(length), np.array(width)
+                w, ln, wd = (float(row["actual_weight_kg"]), float(row["body_length_cm"]), float(row["body_width_cm"]))
+            except (KeyError, ValueError, TypeError):
+                skip("missing or non-numeric weight/length/width"); continue
+            if not all(math.isfinite(v) and v > 0 for v in (w, ln, wd)):
+                skip("non-positive value"); continue
+            if w > MAX_WEIGHT_KG:
+                skip(f"weight above {MAX_WEIGHT_KG:g} kg (grams entered as kg?)"); continue
+            if not LENGTH_RANGE_CM[0] <= ln <= LENGTH_RANGE_CM[1] or not WIDTH_RANGE_CM[0] <= wd <= WIDTH_RANGE_CM[1]:
+                skip("length/width outside plausible cm range (mm or px entered?)"); continue
+            key = (row.get("detected_chicken_id") or "", row["chicken_id"], round(w, 3), round(ln, 2), round(wd, 2))
+            if key in seen:
+                skip("duplicate row"); continue
+            seen.add(key)
+            ids.append(row["chicken_id"]); y.append(w); length.append(ln); width.append(wd)
+            try:
+                dist.append(float(row.get("camera_distance_cm") or "nan"))
+            except ValueError:
+                dist.append(float("nan"))
+    report["kept"] = len(y)
+    return (np.array(ids), np.array(y), np.array(length), np.array(width)), np.array(dist), report
+
+
+def load(path):
+    return load_with_report(path)[0]
 
 
 def design(length, width):
@@ -60,7 +93,23 @@ def predict(coef, length, width):
 def metrics(actual, pred):
     from services.eval_metrics import regression_metrics
     m = regression_metrics(list(actual), list(pred))
-    return {"mae_kg": m["mae"], "mape_pct": m["mape_pct"], "rmse_kg": m["rmse"], "r2": m["r2"], "n_photos": m["n"]}
+    return {"mae_kg": m["mae"], "mape_pct": m["mape_pct"], "rmse_kg": m["rmse"], "r2": m["r2"],
+            "scanner_accuracy_score_pct": m["scanner_accuracy_score_pct"], "n_photos": m["n"]}
+
+
+def distance_consistency(ids, pred, dist):
+    """Spread of predictions for the SAME bird photographed at different distances (held-out predictions).
+
+    Returns the mean coefficient of variation (%) over birds with 2+ photos taken at distances that
+    differ by at least 10 cm, or None when the data has no such birds. Lower is better.
+    """
+    cvs = []
+    for bird in np.unique(ids):
+        mask = (ids == bird) & ~np.isnan(dist)
+        if mask.sum() >= 2 and np.ptp(dist[mask]) >= 10:
+            p = pred[mask]
+            cvs.append(float(np.std(p) / np.mean(p) * 100))
+    return {"birds": len(cvs), "mean_cv_pct": float(np.mean(cvs))} if cvs else None
 
 
 def grouped_cv(ids, y, length, width, folds, seed=0):
@@ -82,9 +131,11 @@ def main(argv=None):
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "models", "weight_model.json"))
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--min-chickens", type=int, default=20)
+    ap.add_argument("--dataset-version", default=None)
     args = ap.parse_args(argv)
 
-    ids, y, length, width = load(args.csv)
+    (ids, y, length, width), dist, report = load_with_report(args.csv)
+    print("Rows read: %d, kept: %d, skipped: %s" % (report["rows"], report["kept"], report["skipped"] or "none"))
     n_chickens = len(np.unique(ids))
     if n_chickens < args.min_chickens:
         print(f"Refusing to fit: {n_chickens} distinct chickens < required {args.min_chickens}. "
@@ -97,18 +148,32 @@ def main(argv=None):
     model = {
         "version": f"loglinear-{n_chickens}birds",
         "experimental": True,
+        "regression_type": "multiple linear regression on log-transformed features",
+        "equation": "ln(weight_kg) = intercept + coef_log_length*ln(length_cm) + coef_log_width*ln(width_cm)",
+        "feature_names": ["body_length_cm", "body_width_cm"],
+        "feature_units": {"body_length_cm": "cm", "body_width_cm": "cm", "output": "kg"},
         "intercept": float(coef[0]), "coef_log_length": float(coef[1]), "coef_log_width": float(coef[2]),
-        "valid_range": {"length_cm": [float(length.min()), float(length.max())]},
+        "valid_range": {"length_cm": [float(length.min()), float(length.max())],
+                        "width_cm": [float(width.min()), float(width.max())]},
+        "calibration_requirements": "Lengths and widths must be measured in cm from a photo containing the "
+                                    "known-size calibration marker; raw pixel sizes must never be used.",
+        "dataset_version": args.dataset_version or datetime.date.today().isoformat(),
+        "trained_at": datetime.date.today().isoformat(),
         "trained_on": {"chickens": int(n_chickens), "photos": int(len(y))},
-        "metrics": {"grouped_cv": cv},
+        "metrics": {"grouped_cv": cv, "distance_consistency": distance_consistency(ids, cv_pred, dist)},
         "actual_vs_predicted_cv": [
             {"chicken_id": str(i), "actual_kg": float(a), "predicted_kg": float(p)}
             for i, a, p in zip(ids, y, cv_pred)
         ],
     }
+    from scan_cv.weight_model import model_problems
+    problems = model_problems(model)
+    print(json.dumps(model["metrics"], indent=2))
+    if problems:
+        print("NOT activated - the artifact would be rejected at load time: " + "; ".join(problems), file=sys.stderr)
+        return 3
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(model, fh, indent=2)
-    print(json.dumps(model["metrics"], indent=2))
     print(f"Wrote {os.path.abspath(args.out)}")
     return 0
 

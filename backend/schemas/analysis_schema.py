@@ -129,7 +129,18 @@ class ChickenObservation(BaseModel):
     regions: dict[str, Visibility] = Field(default_factory=dict)
     scene: SceneContext = Field(default_factory=SceneContext)
     scale_reading: Optional[ScaleReading] = None
+    # Rough visual weight guess (kg). Unvalidated: only ever a labelled fallback, never a measurement.
+    visual_weight_kg: Optional[float] = None
     observations: list[Observation] = Field(default_factory=list, max_length=40)
+
+    @field_validator("visual_weight_kg", mode="before")
+    @classmethod
+    def _visual_weight(cls, value):
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return None
+        return round(number, 2) if 0.05 <= number <= 15.0 else None
 
     @field_validator("regions", mode="before")
     @classmethod

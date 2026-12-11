@@ -59,11 +59,20 @@ def model_diagnostics() -> dict:
     from scan_cv.weight_model import MODEL_FILE
     oil_file = os.path.join(os.path.dirname(MODEL_FILE), "oil_model.json")
     weight = load_model()
+    from scan_cv.weight_model import last_problems
+    from services import oil_estimator
+    rejected = last_problems()
+    oil = oil_estimator.load_model()
     return {
         "weight_model": {"configured": weight is not None, "version": (weight or {}).get("version"),
-                         "failure_code": None if weight else "WEIGHT_MODEL_NOT_CONFIGURED",
+                         "failure_code": None if weight else ("WEIGHT_MODEL_INVALID" if rejected
+                                                              else "WEIGHT_MODEL_NOT_CONFIGURED"),
+                         "problems": rejected,
+                         "metrics": (weight or {}).get("metrics"),
                          "needs": None if weight else "models/weight_model.json fitted from real scale-weighed "
                                   "birds with calibration markers (scripts/fit_weight_model.py)."},
-        "oil_model": {"configured": os.path.exists(oil_file)},
+        "oil_model": {"configured": oil is not None, "version": (oil or {}).get("version"),
+                      "file_present": os.path.exists(oil_file),
+                      "problems": oil_estimator.last_problems()},
         "detector_file_present": os.path.exists(detector.MODEL_PATH),
     }
