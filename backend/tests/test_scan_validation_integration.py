@@ -325,3 +325,46 @@ def test_historical_mistral_scan_records_stay_readable(env, monkeypatch):
     assert {"provider": "mistral", "model": "mistral-small-2603", "stage": "evidence_verification",
             "outcome": "completed"} in stages
     assert history["market_status"] == "PENDING_HEALTH_REVIEW"       # readiness still computed
+
+
+def test_a_failure_while_saving_one_chicken_leaves_no_partial_rows(env, monkeypatch):
+    from models.ai_prediction import AIPrediction
+    from models.chicken_image import ChickenImage
+    from services.ai_prediction_service import AIPredictionService
+    from services.detection_service import DetectionService
+    db, _ = env
+    monkeypatch.setattr("services.detection_service.analyze",
+                        lambda *_: _result([_det(1, weight=1.5), _det(2, weight=2.0), _det(3, weight=2.5)]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="multiple")
+    real, calls = AIPredictionService._save_image_to_disk, []
+
+    def flaky(image_bytes):
+        calls.append(1)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        return real(image_bytes)
+    monkeypatch.setattr(AIPredictionService, "_save_image_to_disk", staticmethod(flaky))
+    with pytest.raises(OSError):
+        AIPredictionService.predict(db, 1, "FRONT")
+    assert db.query(AIPrediction).count() == 0 and db.query(ChickenImage).count() == 0
+
+    monkeypatch.setattr(AIPredictionService, "_save_image_to_disk", staticmethod(real))
+    ok = AIPredictionService.predict(db, 1, "FRONT")                 # a retry works cleanly
+    assert ok["total_chickens"] == 3 and db.query(AIPrediction).count() == 3
+
+
+def test_scan_reports_real_stage_timings_and_decodes_each_photo_once(env, monkeypatch):
+    import services.ai_prediction_service as svc
+    from services.detection_service import DetectionService
+    db, _ = env
+    monkeypatch.setattr("services.detection_service.analyze",
+                        lambda *_: _result([_det(i, weight=2.0) for i in range(1, 5)]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="multiple")
+    decodes = []
+    real = svc.decode_photo
+    monkeypatch.setattr(svc, "decode_photo", lambda b: decodes.append(1) or real(b))
+    result = svc.AIPredictionService.predict(db, 1, "FRONT")
+    assert len(decodes) == 1                                  # 4 chickens, one source photo, one decode
+    timings = result["token_usage"]["timings_ms"]
+    assert {"crop_ms", "observation_ms", "review_ms", "persist_ms", "total_ms"} <= set(timings)
+    assert all(isinstance(v, int) and v >= 0 for v in timings.values())

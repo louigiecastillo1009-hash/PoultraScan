@@ -28,11 +28,32 @@ from routes.journal_entry_route import router as journal_entry_router
 from routes.feedback_route import router as feedback_router
 from fastapi.middleware.cors import CORSMiddleware
 
+def _maybe_warm_detector():
+    """Opt-in (SCAN_PRELOAD_MODEL=true): load YOLO in a background thread after startup.
+
+    Off by default: the loaded model costs ~360 MB of RAM (measured), which can exceed a small
+    instance. When on, startup is not delayed and the first scan skips the ~6 s model load.
+    """
+    if os.getenv("SCAN_PRELOAD_MODEL", "").lower() not in ("1", "true", "yes"):
+        return
+
+    def warm():
+        try:
+            from scan_cv.detector import _get_model
+            _get_model()
+        except Exception as exc:  # noqa: BLE001 - never block or crash the API over a warm-up
+            print(f"[WARMUP] detector not preloaded: {type(exc).__name__}")
+
+    import threading
+    threading.Thread(target=warm, name="detector-warmup", daemon=True).start()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Apply any pending Alembic migrations before the API starts serving,
     # so newly added models always have their tables in the database.
     ensure_migrated()
+    _maybe_warm_detector()
     yield
 
 

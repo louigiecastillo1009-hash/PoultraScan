@@ -13,6 +13,7 @@ import os
 
 from pydantic import ValidationError
 
+from ai.parallel import map_bounded
 from schemas.analysis_schema import ChickenObservation
 from services.knowledge_loader import load_knowledge
 from utils.scan_result_validation import ordered_image_results
@@ -148,6 +149,13 @@ def _observe_fallback(chunk: list[bytes]) -> tuple[list, dict]:
     raise HealthObservationError(f"No vision fallback succeeded ({type(last_error).__name__ if last_error else 'none'}).")
 
 
+def _parallel_limit() -> int:
+    try:
+        return max(1, int(os.getenv("AI_MAX_PARALLEL", "3")))
+    except ValueError:
+        return 3
+
+
 def observe_chickens(crops: list[bytes]) -> tuple[list[ChickenObservation | None], dict]:
     """Returns (observations aligned to crops, usage meta). Failed items are None.
 
@@ -156,17 +164,22 @@ def observe_chickens(crops: list[bytes]) -> tuple[list[ChickenObservation | None
     """
     results: list = []
     meta = {"requests": 0, "prompt_tokens": 0, "output_tokens": 0, "providers": [], "failed": False}
-    for start in range(0, len(crops), MAX_PER_CALL):
-        chunk = crops[start:start + MAX_PER_CALL]
+    def observe_chunk(chunk):
         try:
-            items, usage = _observe_gemini(chunk)
+            return _observe_gemini(chunk), False
         except HealthObservationError:
             try:
-                items, usage = _observe_fallback(chunk)
+                return _observe_fallback(chunk), False
             except Exception as exc:  # noqa: BLE001 - includes OpenRouterVisionError / missing key
                 logger.warning("observation fallback failed: %s", type(exc).__name__)
-                items, usage = [None] * len(chunk), None
-                meta["failed"] = True
+                return ([None] * len(chunk), None), True
+
+    chunks = [crops[s:s + MAX_PER_CALL] for s in range(0, len(crops), MAX_PER_CALL)]
+    # Chunks hold different chickens, so they are independent: run them concurrently (bounded).
+    for chunk_result, failed in map_bounded(observe_chunk, chunks, _parallel_limit()):
+        items, usage = chunk_result
+        if failed:
+            meta["failed"] = True
         results.extend(items)
         if usage:
             meta["requests"] += usage.get("requests", 1)

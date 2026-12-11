@@ -32,10 +32,19 @@ class ScanBudget:
         self.requests = 0
         self.started = time.monotonic()
         self.attempts: list[dict] = []   # usage trace, one entry per provider request
+        self._lock = threading.Lock()    # chunks of one stage may run concurrently
 
     def allows(self) -> bool:
         return (self.requests < self.settings.max_requests_per_scan
                 and time.monotonic() - self.started < self.settings.scan_time_budget_s)
+
+    def reserve(self) -> bool:
+        """Atomically check the limits and take one request slot."""
+        with self._lock:
+            if not self.allows():
+                return False
+            self.requests += 1
+            return True
 
     def summary(self) -> dict:
         by_task: dict[str, dict] = {}
@@ -151,8 +160,10 @@ class Orchestrator:
                 self._cool(provider.name, max(exc.retry_after or 0, self.settings.cooldown_s))
                 skipped_providers.add(provider.name)
                 continue
+            if not budget.reserve():
+                last = "budget_exhausted"
+                break
             attempts += 1
-            budget.requests += 1
             entry = {"task": task, "provider": provider.name, "model": model, "outcome": "ok",
                      "prompt_tokens": None, "output_tokens": None, "duration_ms": 0}
             try:
@@ -182,7 +193,8 @@ class Orchestrator:
         return TaskResult(False, reason=last, attempts=attempts)
 
     def _record(self, budget: ScanBudget, entry: dict):
-        budget.attempts.append(entry)
+        with budget._lock:
+            budget.attempts.append(entry)
         with self._lock:
             s = self.stats.setdefault(entry["provider"], {
                 "requests": 0, "ok": 0, "failures": {}, "prompt_tokens": 0, "output_tokens": 0,

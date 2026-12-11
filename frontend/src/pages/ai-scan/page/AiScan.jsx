@@ -50,6 +50,8 @@ export default function AiScan() {
   const [angle, setAngle] = useState('FRONT');
   const [photos, setPhotos] = useState([]);
   const [busy, setBusy] = useState(false);
+  // Which real request is in flight: 'detecting' (validate + detect + weight) or 'analyzing' (health review).
+  const [phase, setPhase] = useState(null);
   const [providerNotice, setProviderNotice] = useState(null);
   const [stageNotice, setStageNotice] = useState(null);
   const submitting = useRef(false);
@@ -140,6 +142,7 @@ export default function AiScan() {
       });
       const detected = [];
       const failures = [];
+      setPhase('detecting');
       for (const photo of photos) {
         try {
           const result = await runDetection({ scanSessionId: session.id, imageFile: photo.file, angle: photo.angle, mode: scanMode });
@@ -149,6 +152,7 @@ export default function AiScan() {
         }
       }
       if (!detected.length) throw new Error(failures.join(' '));
+      setPhase('analyzing');
       const predictionData = await runPrediction({ scanSessionId: session.id, imageType: DEFAULT_IMAGE_TYPE, reportedSymptoms });
       // Results are independent observations, never a deduplicated flock count.
       // Boxes belong to the previewed photo only, so they stay aligned.
@@ -170,6 +174,7 @@ export default function AiScan() {
     } finally {
       submitting.current = false;
       setBusy(false);
+      setPhase(null);
     }
   };
 
@@ -191,11 +196,13 @@ export default function AiScan() {
       const sessionResult = await createScanSession({ farmId, scanType });
       const newScanSessionId = sessionResult.session.id;
 
+      setPhase('detecting');
       const detectionResult = await runDetection({
         scanSessionId: newScanSessionId,
         imageFile: file,
         mode: scanMode,
       });
+      setPhase('analyzing');
       const predictionResult = await runPrediction({
         scanSessionId: newScanSessionId,
         imageType: DEFAULT_IMAGE_TYPE,
@@ -227,6 +234,7 @@ export default function AiScan() {
     } finally {
       submitting.current = false;
       setBusy(false);
+      setPhase(null);
     }
   };
 
@@ -364,6 +372,7 @@ export default function AiScan() {
             uploadInputRef={uploadInputRef}
             onFileSelected={handleFileSelected}
             isProcessing={isProcessing}
+            phase={phase}
             previewUrl={previewUrl}
             allowMultiple={multiAngle}
             errorMsg={errorMsg}

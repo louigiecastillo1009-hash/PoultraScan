@@ -1,0 +1,14 @@
+{
+  "import_seconds_fresh_process": {
+    "numpy": 0.187,
+    "cv2": 0.22,
+    "ultralytics": 3.789,
+    "google.genai": 4.001,
+    "httpx": 0.57,
+    "sqlalchemy": 0.658,
+    "fastapi": 0.826,
+    "rapidfuzz": 0.081,
+    "services.knowledge_loader": 0.395,
+    "scan_cv.pipeline": 0.299
+  }
+}

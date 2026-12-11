@@ -90,6 +90,7 @@ class Settings:
     max_visual_rechecks: int = 2
     chunk_size: int = 6                 # chickens per review request
     scan_time_budget_s: float = 45.0
+    max_parallel: int = 3               # concurrent independent provider calls per scan
     cooldown_s: int = 60
     long_cooldown_s: int = 3600         # payment/auth failures: retrying every scan only wastes requests
     model_cooldown_s: int = 86400       # deprecated / unknown / paid-only model: skip for a day
@@ -147,6 +148,7 @@ def load_settings() -> Settings:
         max_visual_rechecks=_int("AI_MAX_VISUAL_RECHECKS", 2),
         chunk_size=max(1, _int("AI_REVIEW_CHUNK_SIZE", 6)),
         scan_time_budget_s=float(_int("AI_SCAN_TIME_BUDGET_S", 45)),
+        max_parallel=max(1, _int("AI_MAX_PARALLEL", 3)),
         cooldown_s=_int("AI_PROVIDER_COOLDOWN_S", 60),
         long_cooldown_s=_int("AI_PROVIDER_LONG_COOLDOWN_S", 3600),
         model_cooldown_s=_int("AI_MODEL_COOLDOWN_S", 86400),

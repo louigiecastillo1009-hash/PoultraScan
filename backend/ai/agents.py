@@ -23,6 +23,7 @@ from enum import Enum
 from pydantic import BaseModel, ConfigDict, Field
 
 from ai.orchestrator import Orchestrator, ScanBudget, get_orchestrator
+from ai.parallel import map_bounded
 from services.health_engine import screen_chicken
 from services.knowledge_loader import KnowledgeBase, load_knowledge
 from services.symptom_matcher import normalize_symptom
@@ -301,11 +302,14 @@ def review_screenings(items: list[ReviewItem], *, scan_id=None, orchestrator: Or
         reasoner = set()
         todo = [it for it in items if _needs_reasoning(it.screening) and _symptoms_for_review(it.screening)]
         failed_reasoning = set()
-        for chunk in _chunks(todo, orch.settings.chunk_size):
+        def reason(chunk):
             allowed = {it.index: {o["symptom_id"] for o in _symptoms_for_review(it.screening)} for it in chunk}
             system, user = reasoning_prompt([_context(it, kb) for it in chunk])
-            res = orch.run_json("health_reasoning", system=system, user=user, budget=budget,
-                                validate=make_review_parser(allowed))
+            return orch.run_json("health_reasoning", system=system, user=user, budget=budget,
+                                 validate=make_review_parser(allowed))
+
+        reasoning_chunks = list(_chunks(todo, orch.settings.chunk_size))   # independent -> concurrent
+        for chunk, res in zip(reasoning_chunks, map_bounded(reason, reasoning_chunks, orch.settings.max_parallel)):
             for it in chunk:
                 if res.ok and it.index in res.value:
                     reasoning[it.index] = res.value[it.index]
@@ -325,13 +329,18 @@ def review_screenings(items: list[ReviewItem], *, scan_id=None, orchestrator: Or
                    and it.weight_kg is not None and it.weight_kg >= MARKET_TARGET_KG)]
         verification: dict[int, ChickenReview] = {}
         verifier = set()
-        for chunk in _chunks(verify, orch.settings.chunk_size):
+        avoid_reasoner = frozenset(reasoner)
+
+        def verify_chunk(chunk):
             allowed = {it.index: {o["symptom_id"] for o in _symptoms_for_review(it.screening)} for it in chunk}
             text_only = not orch.can_run("evidence_verification", vision=True)
             system, user = verification_prompt([_context(it, kb) for it in chunk],
                                                {i: reasoning[i] for i in allowed if i in reasoning}, text_only)
-            res = orch.run_json("evidence_verification", system=system, user=user, budget=budget,
-                                validate=make_review_parser(allowed), avoid=frozenset(reasoner))
+            return orch.run_json("evidence_verification", system=system, user=user, budget=budget,
+                                 validate=make_review_parser(allowed), avoid=avoid_reasoner)
+
+        verify_chunks = list(_chunks(verify, orch.settings.chunk_size))
+        for chunk, res in zip(verify_chunks, map_bounded(verify_chunk, verify_chunks, orch.settings.max_parallel)):
             for it in chunk:
                 if res.ok and it.index in res.value:
                     verification[it.index] = res.value[it.index]

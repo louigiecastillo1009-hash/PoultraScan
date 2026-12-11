@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { MdPhotoCamera, MdUpload } from 'react-icons/md';
 
 import { Button, Notice } from '../../../components/index';
@@ -5,17 +6,35 @@ import { PoultryScanLoader } from '../../../components/ui';
 import AccuracyNotice from './AccuracyNotice';
 import CameraDetectionOverlay from './CameraDetectionOverlay';
 
+// Labels describe the request that is actually running; no percentages or time estimates.
+const PHASE_LABELS = {
+  detecting: 'Checking the image and detecting chickens...',
+  analyzing: 'Checking health, weight and market readiness...',
+};
+const SLOW_AFTER_MS = 20000;
+
 export default function ScanningView({
   onCapture,
   onUpload,
   uploadInputRef,
   onFileSelected,
   isProcessing,
+  phase = null,
   previewUrl,
   errorMsg,
   allowMultiple = false,
   validation = null,
 }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!isProcessing) {
+      setSlow(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [isProcessing]);
+
   return (
     <div className="mx-auto w-full max-w-3xl">
       <input
@@ -82,9 +101,14 @@ export default function ScanningView({
             <div className="absolute inset-0 z-10 flex items-center justify-center bg-ink/75 backdrop-blur-sm">
               <PoultryScanLoader
                 size={56}
-                label={previewUrl ? 'Processing...' : 'Analyzing...'}
-                labelClassName="text-cream"
+                label={PHASE_LABELS[phase] ?? (previewUrl ? 'Processing...' : 'Analyzing...')}
+                labelClassName="text-cream text-center"
               />
+              {slow && (
+                <p className="absolute bottom-3 left-3 right-3 text-center text-xs text-cream/80">
+                  Still working. Health checks take longer with several chickens or a slow connection.
+                </p>
+              )}
             </div>
           )}
         </div>

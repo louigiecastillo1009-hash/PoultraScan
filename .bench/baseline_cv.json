@@ -1,0 +1,45 @@
+{
+  "images": 10,
+  "rss_mb_before_model": 23.7,
+  "cold_first_analyze_s": 6.671,
+  "rss_mb_after_model": 386.0,
+  "warm_analyze_s": {
+    "n": 10,
+    "mean": 0.206,
+    "p50": 0.113,
+    "p95": 0.464,
+    "max": 0.464
+  },
+  "warm_stage_s": {
+    "decode": {
+      "n": 10,
+      "mean": 0.027,
+      "p50": 0.004,
+      "p95": 0.119,
+      "max": 0.119
+    },
+    "quality": {
+      "n": 10,
+      "mean": 0.007,
+      "p50": 0.004,
+      "p95": 0.022,
+      "max": 0.022
+    },
+    "calibrate": {
+      "n": 10,
+      "mean": 0.091,
+      "p50": 0.011,
+      "p95": 0.309,
+      "max": 0.309
+    },
+    "detect": {
+      "n": 10,
+      "mean": 0.126,
+      "p50": 0.103,
+      "p95": 0.257,
+      "max": 0.257
+    }
+  },
+  "rss_mb_after_runs": 537.5,
+  "inference_size": 640
+}

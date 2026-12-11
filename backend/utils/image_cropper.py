@@ -21,8 +21,16 @@ CROP_PADDING_RATIO = 0.10  # 10% padding on each side of the box
 CROP_MAX_PIXELS = int(os.getenv("CROP_MAX_PIXELS", "768") or "0")
 
 
-def crop_chicken_image(image_bytes: bytes, x: float, y: float, width: float, height: float) -> bytes:
+def decode_photo(image_bytes: bytes) -> Image.Image:
+    """Decode a source photo once so several chickens can be cropped from it."""
     image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    image.load()
+    return image
+
+
+def crop_chicken_image(image_bytes, x: float, y: float, width: float, height: float) -> bytes:
+    """`image_bytes` may be raw bytes or an already decoded image from decode_photo()."""
+    image = image_bytes if isinstance(image_bytes, Image.Image) else decode_photo(image_bytes)
     img_w, img_h = image.size
 
     pad_x = width * CROP_PADDING_RATIO

@@ -14,7 +14,7 @@ from models.farm import Farm
 from models.scan_photo import ScanPhoto
 from utils.image_compression import compress_image
 from utils.image_converter import convert_to_jpeg
-from utils.image_cropper import crop_chicken_image
+from utils.image_cropper import crop_chicken_image, decode_photo
 from utils.image_storage import save_compressed_image, UPLOAD_DIR
 from utils.gemini_client import get_disease_insights_batch, GeminiInsightsError
 from utils.gemini_disease_classifier import (
@@ -29,6 +29,7 @@ from utils.openrouter_vision import (
 )
 from utils.market_readiness import SCREENING_STATUSES, assess_market_readiness, decide_market_readiness
 import json
+import logging
 from ai.agents import ReviewItem, review_screenings
 from services.health_engine import screen_chicken, legacy_disease_label, summarize_screening
 from services.oil_estimator import estimate_oil, measured_yield_or_none, OilMeasurementError
@@ -39,6 +40,8 @@ from services.scan_summary_service import ScanSummaryService
 from services.notification_service import NotificationService
 from schemas.notification_schema import CreateNotificationSchema
 from models.scan_session import ScanSession, ScanStatus
+
+logger = logging.getLogger("poultry.scan")
 
 MAX_FILE_SIZE_MB = 10
 UPLOAD_DIR = os.path.join("static", "uploads", "chicken_images")
@@ -446,8 +449,7 @@ class AIPredictionService:
             image_url=image_url
         )
         db.add(chicken_image)
-        db.commit()
-        db.refresh(chicken_image)
+        db.flush()          # id needed below; committed once for the whole scan by predict()
 
         if cannot_assess:
             # Bad framing or unavailable provider — never fabricate weight
@@ -524,8 +526,8 @@ class AIPredictionService:
         )
 
         db.add(ai_prediction)
-        db.commit()
-        db.refresh(ai_prediction)
+        db.flush()
+        db.refresh(ai_prediction)   # loads server-side defaults (created_at) inside the transaction
 
         return {
             "detected_chicken_id": detected_chicken.id,
@@ -581,6 +583,11 @@ class AIPredictionService:
     def predict(db: Session, scan_session_id: int, image_type: str, file: UploadFile = None,
                 reported_symptoms: list[str] | None = None):
         start_time = time.time()
+        timings: dict[str, int] = {}
+
+        def lap(name, since):
+            timings[name] = int((time.perf_counter() - since) * 1000)
+            return time.perf_counter()
 
         photos = (
             db.query(ScanPhoto)
@@ -641,11 +648,13 @@ class AIPredictionService:
             ).delete(synchronize_session=False)
             db.commit()
 
+        mark = time.perf_counter()
         if photos:
             # Multi-angle / saved-photo path: every detection is linked to
             # the ScanPhoto it came from, so each chicken is cropped from
             # the correct image. The frontend does NOT need to re-upload.
             photo_by_id = {photo.id: photo for photo in photos}
+            decoded = {}   # one file read + one decode per source photo, however many chickens it holds
             crops = []
             angles = []
             for chicken in detected_chickens:
@@ -663,11 +672,12 @@ class AIPredictionService:
                         status.HTTP_400_BAD_REQUEST,
                         "Saved scan photos are no longer available on the server. Please run the scan again."
                     )
-                with open(photo_path, "rb") as f:
-                    photo_bytes = f.read()
+                if photo.id not in decoded:
+                    with open(photo_path, "rb") as f:
+                        decoded[photo.id] = decode_photo(f.read())
                 crops.append(
                     crop_chicken_image(
-                        photo_bytes,
+                        decoded[photo.id],
                         chicken.bounding_box_x, chicken.bounding_box_y,
                         chicken.bounding_box_width, chicken.bounding_box_height,
                     )
@@ -698,9 +708,12 @@ class AIPredictionService:
         # ONE vision request (per chunk of 4 crops) extracts structured per-region
         # observations. Matching, verification, weight and oil are deterministic local
         # code; the model supplies no diagnosis, probability, weight or oil value.
+        mark = lap("crop_ms", mark)
         observations, obs_meta = observe_chickens(crops)
+        mark = lap("observation_ms", mark)
         reported = AIPredictionService._clean_reported(reported_symptoms)
         screenings = [screen_chicken(observation, reported) for observation in observations]
+        mark = lap("knowledge_screening_ms", mark)
 
         # Conditional review: only flagged/uncertain chickens reach Groq, and only disputed or
         # market-relevant ones reach the verifier. Straightforward scans make zero extra requests.
@@ -721,6 +734,7 @@ class AIPredictionService:
         except Exception as exc:  # noqa: BLE001 - the review layer must never break a scan
             print(f"[AI REVIEW WARNING] review skipped: {type(exc).__name__}")
             review_usage = {"requests": 0, "by_task": {}, "error": type(exc).__name__}
+        mark = lap("review_ms", mark)
         obs_meta = {**obs_meta, "review": review_usage}
 
         classifications = []
@@ -757,15 +771,20 @@ class AIPredictionService:
         # Everything past this point is DB writes — no additional vision
         # quota is used no matter how many chickens.
         chickens_result = []
-        for chicken, crop_bytes, classification, insights, angle in zip(
-            detected_chickens, crops, classifications, insights_list, angles
-        ):
-            chickens_result.append(
-                AIPredictionService._finalize_single_chicken(
-                    db, chicken, crop_bytes, classification, insights, angle, start_time
+        try:
+            for chicken, crop_bytes, classification, insights, angle in zip(
+                detected_chickens, crops, classifications, insights_list, angles
+            ):
+                chickens_result.append(
+                    AIPredictionService._finalize_single_chicken(
+                        db, chicken, crop_bytes, classification, insights, angle, start_time
+                    )
                 )
-            )
-
+            db.commit()
+        except Exception:
+            db.rollback()   # all-or-nothing: a retry must not find half a scan
+            raise   # one transaction for every chicken's crop + prediction rows
+        mark = lap("persist_ms", mark)
         total_weight = round(sum(c["effective_weight"] or 0 for c in chickens_result), 2)
         aggregate = AIPredictionService._aggregate(chickens_result, skipped)
         total_oil_ml = round(sum(c["effective_oil_ml"] or 0 for c in chickens_result), 2)
@@ -808,6 +827,12 @@ class AIPredictionService:
             # never turn a successful scan into a 500 for the user.
             print(f"[SUMMARY WARNING] Could not generate scan summary: {e}")
 
+        lap("finalize_ms", mark)
+        timings["total_ms"] = int((time.time() - start_time) * 1000)
+        obs_meta = {**obs_meta, "timings_ms": timings}
+        logger.info("scan=%s chickens=%d requests=%s providers=%s review_requests=%s timings_ms=%s",
+                    scan_session_id, len(chickens_result), obs_meta.get("requests"),
+                    obs_meta.get("providers"), (obs_meta.get("review") or {}).get("requests"), timings)
         return {
             "chickens": chickens_result,
             "quota_exhausted": quota_exhausted,

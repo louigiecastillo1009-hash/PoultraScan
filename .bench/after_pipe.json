@@ -1,0 +1,86 @@
+{
+  "assumed_provider_latency_s": {
+    "gemini_observation": 3.0,
+    "groq": 1.5,
+    "cloudflare": 1.2
+  },
+  "simulated_db_rtt_ms": 0.0,
+  "scenarios": {
+    "1 chicken, clean": {
+      "predict_wall_s": {
+        "n": 2,
+        "mean": 3.07,
+        "p50": 3.055,
+        "p95": 3.086,
+        "max": 3.086
+      },
+      "db_statements_per_scan": 20,
+      "db_commits_per_scan": 3,
+      "provider_requests_per_scan": {
+        "gemini": 1,
+        "groq": 0,
+        "cloudflare": 0
+      },
+      "final_statuses": [
+        "NO_VISIBLE_ABNORMALITIES"
+      ]
+    },
+    "4 chickens, clean": {
+      "predict_wall_s": {
+        "n": 2,
+        "mean": 3.056,
+        "p50": 3.053,
+        "p95": 3.059,
+        "max": 3.059
+      },
+      "db_statements_per_scan": 29,
+      "db_commits_per_scan": 3,
+      "provider_requests_per_scan": {
+        "gemini": 1,
+        "groq": 0,
+        "cloudflare": 0
+      },
+      "final_statuses": [
+        "NO_VISIBLE_ABNORMALITIES"
+      ]
+    },
+    "1 chicken, flagged": {
+      "predict_wall_s": {
+        "n": 2,
+        "mean": 5.732,
+        "p50": 5.73,
+        "p95": 5.734,
+        "max": 5.734
+      },
+      "db_statements_per_scan": 20,
+      "db_commits_per_scan": 3,
+      "provider_requests_per_scan": {
+        "gemini": 1,
+        "groq": 1,
+        "cloudflare": 1
+      },
+      "final_statuses": [
+        "INSUFFICIENT_VISUAL_EVIDENCE"
+      ]
+    },
+    "8 chickens, flagged": {
+      "predict_wall_s": {
+        "n": 2,
+        "mean": 5.775,
+        "p50": 5.767,
+        "p95": 5.783,
+        "max": 5.783
+      },
+      "db_statements_per_scan": 41,
+      "db_commits_per_scan": 3,
+      "provider_requests_per_scan": {
+        "gemini": 2,
+        "groq": 2,
+        "cloudflare": 2
+      },
+      "final_statuses": [
+        "INSUFFICIENT_VISUAL_EVIDENCE"
+      ]
+    }
+  }
+}
