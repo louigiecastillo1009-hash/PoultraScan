@@ -84,13 +84,19 @@ class AIPredictionService:
         oil = measured_oil if measured_oil is not None else estimated_oil
         oil_g = getattr(prediction, "estimated_oil_g", None) if prediction is not None else None
         oil_method = getattr(prediction, "oil_method", None) if prediction is not None else None
-        if oil is None and oil_g is None and weight is not None:
-            # The weight arrived after the scan (user scale weight): derive the estimate now, from the
-            # same deterministic function, instead of leaving oil "unavailable" until a rescan.
-            derived = estimate_oil(float(weight))
+        if measured_oil is None and weight is not None and (method == "user_measured" or (oil is None and oil_g is None)):
+            # The weight arrived after the scan (user scale weight): derive the oil prediction from THAT
+            # weight now, with the same deterministic function. The oil stored at scan time was computed
+            # from the earlier weight and must not outlive the correction; no rescan is needed.
+            derived = estimate_oil(float(weight), 0.0 if method == "user_measured" else None)
             oil, oil_g, oil_method = derived["estimated_oil_ml"], derived["estimated_oil_g"], derived["method"]
             estimated_oil = oil if oil is not None else estimated_oil
+        from services.accuracy import weight_errors
         return {
+            # The scanner's own predictions are kept apart from the actual weight, so accuracy can be judged.
+            "predicted_weight_kg": float(calibrated) if calibrated is not None else None,
+            "ai_visual_weight_kg": float(estimated_weight) if estimated_weight else None,
+            "weight_prediction_error": weight_errors(measured_weight, calibrated, estimated_weight),
             "estimated_oil_g": float(oil_g) if oil_g is not None else None,
             "oil_method": "user_measured" if measured_oil is not None else oil_method,
             "effective_weight": float(weight) if weight is not None else None,
@@ -578,6 +584,9 @@ class AIPredictionService:
             "oil": oil_est,
             "estimated_oil_g": oil_est["estimated_oil_g"],
             "oil_method": oil_est["method"],
+            "predicted_weight_kg": weight_info["predicted_weight_kg"],
+            "ai_visual_weight_kg": weight_info["ai_visual_weight_kg"],
+            "weight_prediction_error": weight_info["weight_prediction_error"],
             "weight_source": weight_info["weight_source"],
             "weight_method": weight_info["weight_method"],
             "weight_verified": weight_info["weight_verified"],

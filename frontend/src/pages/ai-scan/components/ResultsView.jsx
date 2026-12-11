@@ -50,8 +50,8 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
     );
   }, []);
 
-  const [view, setView] = useState(() => {
   const [exportError, setExportError] = useState('');
+  const [view, setView] = useState(() => {
     try {
       return localStorage.getItem(VIEW_STORAGE_KEY) || 'card';
     } catch {

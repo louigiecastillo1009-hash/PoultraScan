@@ -41,10 +41,22 @@ fewer than 20.
 
 ```
 cd backend
-python scripts/fit_weight_model.py measurements.csv            # writes models/weight_model.json
-python scripts/fit_oil_model.py    measurements.csv            # writes models/oil_model.json
-python scripts/evaluate_scanner.py measurements.csv            # AI vs regression vs actual
+python scripts/fit_weight_model.py measurements.csv     # writes a CANDIDATE in models/candidates/
+python scripts/fit_oil_model.py    measurements.csv     # writes a CANDIDATE in models/candidates/
+python scripts/evaluate_scanner.py measurements.csv     # AI vs regression vs actual
+python scripts/model_registry.py approve weight models/candidates/<file>.json   # review metrics, then approve
+python scripts/model_registry.py approve oil    models/candidates/<file>.json
+python scripts/model_registry.py rollback weight        # restore the previous approved model
 ```
+
+Approval re-runs the server's own validation, archives the model it replaces in `models/archive/`,
+and activates the candidate. Scans never train or switch models; they only read the active files.
+`GET /api/research/accuracy` reports MAE, MAPE, R2 and the Scanner Accuracy Score for your own
+weighed birds, using the ORIGINAL predictions (stored separately from the actual weight).
+
+The 20-bird minimum is an implementation choice, not a figure from the project research: it is the
+smallest sample for which a held-out, by-bird evaluation is not dominated by chance. More birds
+across the weight range you care about is better; do not lower the minimum to activate a model.
 
 * Evaluation is grouped K-fold **by bird**, so photos of one bird are never in both train and test.
 * The fitter prints which rows it dropped and why.

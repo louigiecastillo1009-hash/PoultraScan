@@ -128,7 +128,8 @@ def grouped_cv(ids, y, length, width, folds, seed=0):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("csv")
-    ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "models", "weight_model.json"))
+    ap.add_argument("--out", default=None,
+                    help="default: models/candidates/weight_model_<version>.json (approve it with scripts/model_registry.py)")
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--min-chickens", type=int, default=20)
     ap.add_argument("--dataset-version", default=None)
@@ -172,8 +173,12 @@ def main(argv=None):
     if problems:
         print("NOT activated - the artifact would be rejected at load time: " + "; ".join(problems), file=sys.stderr)
         return 3
-    with open(args.out, "w", encoding="utf-8") as fh:
+    out = args.out or os.path.join(os.path.dirname(__file__), "..", "models", "candidates",
+                                   f"weight_model_{model['version']}_{model['dataset_version']}.json")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
         json.dump(model, fh, indent=2)
+    args.out = out
     print(f"Wrote {os.path.abspath(args.out)}")
     return 0
 

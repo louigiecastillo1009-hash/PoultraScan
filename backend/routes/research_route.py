@@ -24,3 +24,15 @@ def import_measurements(csv_text: str = Body(..., media_type="text/csv", max_len
         return research_data.import_csv(db, user_id, csv_text)
     except research_data.RowError as error:
         raise HTTPException(422, str(error))
+
+
+@router.get("/accuracy")
+def scanner_accuracy(user_id: int = Depends(get_current_user_id), db: Session = Depends(get_db)):
+    """Error of the scanner's ORIGINAL predictions against actual scale weights, from your own scans."""
+    from services import accuracy
+    rows = research_data.export_rows(db, user_id)
+    result = accuracy.evaluate(rows)
+    result["chickens_with_actual_weight"] = sum(1 for r in rows if r.get("actual_weight_kg"))
+    result["note"] = ("Scanner Accuracy Score = 100 - MAPE (research-defined; not classification accuracy). "
+                      "Meaningful only for independently weighed birds; small samples are not evidence.")
+    return result

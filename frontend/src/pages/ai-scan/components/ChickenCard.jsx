@@ -140,6 +140,17 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
                     ? `Measured from the calibration marker scale${chicken.weight_model_version ? ` (model ${chicken.weight_model_version})` : ''}. Experimental and unverified; check with a scale.`
                   : 'Estimated by AI from the photo, not measured or validated. Enter the scale weight for an accurate value; it replaces this estimate and updates oil and market readiness.'}
             </p>
+            {weightIsUser && chicken.weight_prediction_error && (
+              <p className="mt-1 text-[10.5px] text-muted">
+                Scanner prediction kept for comparison:
+                {chicken.weight_prediction_error.regression
+                  ? ` regression ${chicken.weight_prediction_error.regression.predicted_kg} kg (${chicken.weight_prediction_error.regression.percentage_error}% off)`
+                  : ''}
+                {chicken.weight_prediction_error.ai_visual
+                  ? ` AI estimate ${chicken.weight_prediction_error.ai_visual.predicted_kg} kg (${chicken.weight_prediction_error.ai_visual.percentage_error}% off)`
+                  : ''}.
+              </p>
+            )}
           </div>
           <div className="border-l border-ink/10 pl-4">
             <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
