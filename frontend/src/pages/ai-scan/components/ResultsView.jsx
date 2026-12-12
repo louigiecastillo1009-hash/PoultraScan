@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { boxToRect, clampToRect, contentRect, detectionToNorm } from '../utils/overlayGeometry';
-import { MdFileDownload, MdHistory, MdPhotoCamera, MdRefresh } from 'react-icons/md';
-import { downloadResearchCsv } from '../../../api/apiClient';
+import { MdHistory, MdPhotoCamera, MdRefresh } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
 
 import { Badge, Button, SectionHeading, Surface } from '../../../components/index';
@@ -9,6 +8,7 @@ import {
   ChickenCard,
   ChickenList,
   ChickenTable,
+  ResearchApproval,
   ScanValidationSummary,
   TotalsFooter,
   ViewModeToggle,
@@ -50,7 +50,6 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
     );
   }, []);
 
-  const [exportError, setExportError] = useState('');
   const [view, setView] = useState(() => {
     try {
       return localStorage.getItem(VIEW_STORAGE_KEY) || 'card';
@@ -172,15 +171,6 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
               <span className="hidden text-[11px] font-medium text-muted sm:inline">
                 {marketReadyCount} of {chickens.length} market ready
               </span>
-              <button
-                type="button"
-                onClick={() => { setExportError(''); downloadResearchCsv().catch((error) => setExportError(error.message)); }}
-                title="Download your scan measurements as CSV to record scale weights and build the regression model"
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-sage-dark underline"
-              >
-                <MdFileDownload aria-hidden="true" /> Research CSV
-              </button>
-              {exportError && <span role="alert" className="text-[11px] text-critical">{exportError}</span>}
               <ViewModeToggle value={view} onChange={setView} />
             </div>
           }
@@ -217,6 +207,8 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
           )}
         </div>
       </section>
+
+      <ResearchApproval chickens={chickens} />
 
       <ScanValidationSummary predictionData={predictionData} />
 

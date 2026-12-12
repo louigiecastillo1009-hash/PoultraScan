@@ -76,8 +76,25 @@ WEIGHT_OIL_REASONS = {
                              "Place the printed marker beside the chicken and scan again."),
     "OUTSIDE_TRAINED_RANGE": ("This chicken is outside the size range the weight estimate works for.",
                               SCALE_ACTION),
+    # Specific, recoverable capture problems (each says what to do; none is a generic "better scan" message).
+    "BLURRY": ("The photo is too blurry to estimate the weight.",
+               "Hold the camera steady, or wait for the chicken to settle, and scan again."),
+    "POOR_LIGHTING": ("The lighting is too poor to estimate the weight.",
+                      "Find a brighter area without glare and scan again."),
+    "IMAGE_UNUSABLE": ("This photo isn't clear enough to estimate the weight.",
+                       "Take a clearer photo with the whole chicken in view."),
+    "TOO_CLOSE": ("The camera was too close to estimate the weight.", "Move farther away so the whole chicken fits."),
+    "TOO_FAR": ("The camera was too far to estimate the weight.", "Move closer so the chicken fills more of the photo."),
+    "PARTLY_VISIBLE": ("Part of the chicken was out of view.", "Keep the whole chicken inside the frame and scan again."),
+    "OBSTRUCTED": ("Another chicken or object was blocking the view.", "Separate the chickens and scan again."),
     "WEIGHT_UNAVAILABLE": ("Chicken weight is needed to estimate oil.",
                            "Enter the chicken's weight to get an oil estimate."),
+}
+
+# Optional tips shown alongside a result (they never block it).
+WEIGHT_HINTS = {
+    "SCALE_UNREADABLE": ("The weighing scale display couldn't be read.",
+                         "For an exact weight, retake with the scale's display facing the camera and in focus."),
 }
 
 WEIGHT_METHOD_TEXT = {

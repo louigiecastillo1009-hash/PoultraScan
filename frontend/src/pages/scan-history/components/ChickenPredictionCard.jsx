@@ -61,9 +61,9 @@ export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
             <DetailStat
               icon={MdScale}
-              label={chicken.weight_source === 'user' ? 'Weight (measured)' : 'Weight (estimated)'}
+              label={['user', 'scale'].includes(chicken.weight_source) ? 'Weight (measured)' : 'Weight (estimated)'}
               value={chicken.display_weight != null
-                ? `${chicken.weight_source === 'user' ? '' : '~'}${chicken.display_weight} kg`
+                ? `${['user', 'scale'].includes(chicken.weight_source) ? '' : '~'}${chicken.display_weight} kg`
                 : 'No estimate'}
             />
             <DetailStat

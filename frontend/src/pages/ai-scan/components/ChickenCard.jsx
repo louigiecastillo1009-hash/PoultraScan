@@ -26,11 +26,14 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
         : 'No specific condition identified in this photo';
 
   const weightIsUser = chicken.weight_source === 'user';
+  // The backend picked this weight (services.weight_selection); the card only displays it.
+  const weightIsScale = chicken.weight_source === 'scale';
+  const weightIsMeasured = weightIsUser || weightIsScale;
   const oilIsUser = chicken.oil_source === 'user';
   const weightValue =
     chicken.display_weight == null
       ? 'Enter weight'
-      : `${weightIsUser ? '' : '~'}${chicken.display_weight}`;
+      : `${weightIsMeasured ? '' : '~'}${chicken.display_weight}`;
   const oilInGrams = chicken.display_oil_ml == null && chicken.estimated_oil_g != null;
   const oilValue =
     chicken.display_oil_ml == null && !oilInGrams
@@ -116,7 +119,9 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
         <div className="grid grid-cols-2 gap-4 border-y border-ink/10 py-4">
           <div>
             <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
-              {weightIsUser
+              {weightIsScale
+                ? 'Weight'
+                : weightIsUser
                 ? 'Actual weight'
                 : chicken.weight_method === 'calibrated_regression'
                   ? 'Calibrated est. (experimental)'
@@ -133,12 +138,19 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
                 ? (chicken.weight_status?.reasons?.[0]
                   ? `${chicken.weight_status.reasons[0].message} ${chicken.weight_status.reasons[0].action}`
                   : 'Weight could not be estimated from this photo. Add your own scale reading.')
+                : weightIsScale
+                  ? 'Scale reading'
                 : weightIsUser
                   ? 'You entered this; it replaces the AI estimate in totals.'
                   : chicken.weight_method === 'calibrated_regression'
                     ? `Measured from the calibration marker scale${chicken.weight_model_version ? ` (model ${chicken.weight_model_version})` : ''}. Experimental and unverified; check with a scale.`
                   : 'Estimated by AI from the photo, not measured or validated. Enter the scale weight for an accurate value; it replaces this estimate and updates oil and market readiness.'}
             </p>
+            {chicken.weight_status?.hints?.[0] && (
+              <p className="mt-1 text-[10.5px] text-muted">
+                {`${chicken.weight_status.hints[0].message} ${chicken.weight_status.hints[0].action}`}
+              </p>
+            )}
             {weightIsUser && chicken.weight_prediction_error && (
               <p className="mt-1 text-[10.5px] text-muted">
                 Scanner prediction kept for comparison:

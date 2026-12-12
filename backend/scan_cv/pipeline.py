@@ -8,6 +8,7 @@ from . import gate, segmentation
 from .calibration import calibrate
 from .config import ScanParams, load_params
 from .detector import detect, enhance
+from .enrich import enrich_detections
 from .features import extract_features
 from .quality import decode_image, measure_quality
 from .recognition import Evidence, local_verdict, settle
@@ -171,6 +172,7 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
     if recognition and recognition["verdict"] == "CONFIRMED" and not detections:
         detections = [whole_photo_detection(w, h)]   # the vision check saw a chicken the detector could not box
 
+    enrichment = None
     for d in detections:
         if d.get("box_source") == "photo":
             # Whole-photo region from the vision check: recognised, but nothing here can be measured.
@@ -199,6 +201,10 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
     # features for the backend; the boxes the app draws are untouched.
     if verifier is not None and params.segmentation and detections and quality["ok"]             and not (recognition and recognition["verdict"] != "CONFIRMED"):
         attach_segmentation(image, boxes, detections, calibration)
+        try:                                          # optional geometry / depth / landmark evidence
+            enrichment = enrich_detections(image, detections, calibration)
+        except Exception:                             # never let an optional component break the scan
+            enrichment = {"error": True}
 
     if mode == SINGLE:
         accepted = quality["ok"] and len(detections) == 1 and detections[0]["valid"]
@@ -220,6 +226,7 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         "detections": detections, "quality": quality, "calibration": calibration,
         "guidance": guide, "accepted": accepted,
         "recognition": recognition,
+        "enrichment": enrichment,
         # Superseded by the recognition check on final photos; still honoured for plain live frames.
         "legacy_fallback": bool(
             verifier is None and mode == MULTIPLE and not detections and quality["ok"]

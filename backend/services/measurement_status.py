@@ -6,7 +6,7 @@ goes to logs; the messages here are what a farmer sees. Nothing here produces a 
 from __future__ import annotations
 
 from scan_cv.weight_model import load_model
-from utils.user_messages import SCALE_ACTION, WEIGHT_OIL_REASONS  # noqa: F401
+from utils.user_messages import SCALE_ACTION, WEIGHT_HINTS, WEIGHT_OIL_REASONS  # noqa: F401
 
 _REASONS = WEIGHT_OIL_REASONS   # wording lives in utils/user_messages.py
 
@@ -16,12 +16,22 @@ def _reason(code: str) -> dict:
     return {"code": code, "message": message, "action": action}
 
 
-def weight_status(chicken, effective_weight) -> dict:
+_VALIDATION_TO_CODE = {"TOO_CLOSE": "TOO_CLOSE", "TOO_FAR": "TOO_FAR", "PARTIALLY_VISIBLE": "PARTLY_VISIBLE",
+                       "INSUFFICIENT_FRAMING": "PARTLY_VISIBLE", "OBSTRUCTED": "OBSTRUCTED"}
+
+
+def weight_status(chicken, effective_weight, note: str | None = None, hints: list[str] | None = None) -> dict:
+    """``note`` = a specific capture-problem code found while preparing the estimate (see weight_evidence.assess);
+    ``hints`` = optional tips that never block a result. Missing optional components are never a reason."""
+    extra = {"hints": [dict(zip(("message", "action"), WEIGHT_HINTS[h]), code=h) for h in (hints or []) if h in WEIGHT_HINTS]}
+    extra = extra if extra["hints"] else {}
     if effective_weight is not None:
-        return {"available": True, "reasons": []}
+        return {"available": True, "reasons": [], **extra}
     codes = []
-    if getattr(chicken, "weight_eligibility", None) == "INELIGIBLE":
-        codes.append("DETECTION_NOT_READY")
+    if note in _REASONS:
+        codes.append(note)
+    elif getattr(chicken, "weight_eligibility", None) == "INELIGIBLE":
+        codes.append(_VALIDATION_TO_CODE.get(getattr(chicken, "validation_status", None), "DETECTION_NOT_READY"))
     else:
         model = load_model()
         if model is None:
@@ -30,7 +40,7 @@ def weight_status(chicken, effective_weight) -> dict:
             codes.append("CALIBRATION_REQUIRED")
         if model is not None and not codes:
             codes.append("OUTSIDE_TRAINED_RANGE")
-    return {"available": False, "reasons": [_reason(c) for c in codes]}
+    return {"available": False, "reasons": [_reason(c) for c in codes], **extra}
 
 
 def oil_status(effective_weight, oil_estimate: dict) -> dict:

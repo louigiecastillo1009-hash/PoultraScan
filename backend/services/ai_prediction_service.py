@@ -52,6 +52,13 @@ UPLOAD_DIR = os.path.join("static", "uploads", "chicken_images")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
+def ai_weight_enabled() -> bool:
+    """EXPERIMENTAL_AI_WEIGHT_ENABLED=false switches the unvalidated visual weight guess OFF (strict measurement
+    mode): the scan then reports weight as unavailable instead of an AI number. Default true keeps today's behaviour."""
+    import os
+    return os.getenv("EXPERIMENTAL_AI_WEIGHT_ENABLED", "true").strip().lower() in ("1", "true", "yes", "on")
+
+
 class AIPredictionService:
     @staticmethod
     def assessment_status(disease, model):
@@ -65,32 +72,32 @@ class AIPredictionService:
         return "ASSESSED"
 
     @staticmethod
-    def _effective_values(chicken, prediction=None):
-        """User correction wins; the original AI estimate stays intact."""
+    def _effective_values(chicken, prediction=None, screening=None):
+        """The ONE weight every dependent value uses (services.weight_selection). Typed weight > recognised
+        scale reading > calibrated regression > experimental AI estimate. The AI estimate stays stored."""
+        from services.weight_selection import select_weight, verified_scale
         measured_weight = chicken.measured_weight_kg
         measured_oil = chicken.measured_oil_ml
         estimated_weight = prediction.estimated_weight if prediction is not None else None
         estimated_oil = prediction.estimated_oil_ml if prediction is not None else None
+        if screening is None:
+            try:
+                screening = json.loads(getattr(prediction, "health_screening", None) or "null")
+            except (TypeError, ValueError):
+                screening = None
+        scale = verified_scale(screening)
 
-        # Precedence: scale-measured (user) > calibrated regression > legacy
-        # visual AI guess. A generative AI value never overrides a measurement.
         calibrated = getattr(chicken, "calibrated_weight_kg", None)
-        if measured_weight is not None:
-            weight, source, method = measured_weight, "user", "user_measured"
-        elif calibrated is not None:
-            weight, source, method = calibrated, "calibrated", "calibrated_regression"
-        elif estimated_weight is not None:
-            weight, source, method = estimated_weight, "ai", "legacy_visual"
-        else:
-            weight, source, method = None, None, None
+        chosen = select_weight(measured_weight, scale, calibrated, estimated_weight, ai_weight_enabled())
+        weight, source, method = chosen["weight"], chosen["source"], chosen["method"]
         oil = measured_oil if measured_oil is not None else estimated_oil
         oil_g = getattr(prediction, "estimated_oil_g", None) if prediction is not None else None
         oil_method = getattr(prediction, "oil_method", None) if prediction is not None else None
-        if measured_oil is None and weight is not None and (method == "user_measured" or (oil is None and oil_g is None)):
-            # The weight arrived after the scan (user scale weight): derive the oil prediction from THAT
-            # weight now, with the same deterministic function. The oil stored at scan time was computed
-            # from the earlier weight and must not outlive the correction; no rescan is needed.
-            derived = estimate_oil(float(weight), 0.0 if method == "user_measured" else None)
+        if measured_oil is None and weight is not None and (method in ("user_measured", "scale_reading")
+                                                           or (oil is None and oil_g is None)):
+            # The weight arrived after the AI estimate (scale reading / user weight): derive the oil prediction
+            # from THAT weight with the same deterministic function. Never keep oil computed from an earlier guess.
+            derived = estimate_oil(float(weight), 0.0 if method in ("user_measured", "scale_reading") else None)
             oil, oil_g, oil_method = derived["estimated_oil_ml"], derived["estimated_oil_g"], derived["method"]
             estimated_oil = oil if oil is not None else estimated_oil
         from services.accuracy import weight_errors
@@ -103,15 +110,33 @@ class AIPredictionService:
             "oil_method": "user_measured" if measured_oil is not None else oil_method,
             "effective_weight": float(weight) if weight is not None else None,
             "effective_oil_ml": float(oil) if oil is not None else None,
-            "weight_status": weight_status(chicken, float(weight) if weight is not None else None),
+            "weight_status": weight_status(chicken, float(weight) if weight is not None else None,
+                                           **AIPredictionService._status_extras(prediction)),
             "oil_status": oil_status(weight, {"estimated_oil_g": oil_g, "estimated_oil_ml": oil}),
             "weight_source": source,
             "weight_method": method,
             # Only a scale reading is verified; calibrated/legacy are estimates.
-            "weight_verified": method == "user_measured",
+            "weight_verified": method in ("user_measured", "scale_reading"),
+            # Scale evidence behind the selected weight (None unless the scale was selected): lets the UI say
+            # "Scale reading" and lets research know how strongly it was checked. Never a claim of lab accuracy.
+            "scale_evidence": ({k: scale[k] for k in ("display_type", "approximate", "verification", "dual_verified")}
+                               if method == "scale_reading" else None),
+            # How the experimental AI estimate was supported (None for every other source).
+            "weight_basis": __import__("services.weight_evidence", fromlist=["weight_basis"]).weight_basis(chicken)
+                            if method == "legacy_visual" else None,
             "weight_experimental": method in ("calibrated_regression", "legacy_visual"),
             "oil_source": "user" if measured_oil is not None else ("ai" if estimated_oil is not None else None),
         }
+
+    @staticmethod
+    def _status_extras(prediction) -> dict:
+        """Specific capture-problem note and optional hints saved with a prediction's screening (older rows: none)."""
+        try:
+            data = json.loads(getattr(prediction, "health_screening", None) or "null") or {}
+        except (TypeError, ValueError):
+            return {}
+        from services.weight_evidence import hints
+        return {"note": data.get("visual_weight_note"), "hints": hints(data)}
 
     @staticmethod
     def _mask_json(chicken) -> dict:
@@ -135,6 +160,9 @@ class AIPredictionService:
             parts.append("no marker scale, so no physical size is known")
         if seg.get("touches_edge"):
             parts.append("part of the bird touches the photo edge")
+        from services.weight_evidence import depth_note
+        if depth_note(seg):
+            parts.append(depth_note(seg))
         return "; ".join(parts)
 
     @staticmethod
@@ -208,6 +236,9 @@ class AIPredictionService:
                                               side_scale_px_per_cm=getattr(chicken, "scale_px_per_cm", None),
                                               top_scale_px_per_cm=top.get("scale_px_per_cm"))
                 info["consistency"] = consistency(side_seg, top_seg, top.get("user_confirmed"))
+                from scan_cv.geometry import fuse_views
+                info["geometry"] = fuse_views((data.get("geometry") or None), (top.get("geometry") or None),
+                                              same_session=top.get("user_confirmed") is not False)
             screening["scan_info"] = info
 
     @staticmethod
@@ -646,14 +677,15 @@ class AIPredictionService:
         measured_weight = detected_chicken.measured_weight_kg
         measured_oil = detected_chicken.measured_oil_ml
         weight_info = AIPredictionService._effective_values(
-            detected_chicken, type("P", (), {"estimated_weight": estimated_weight, "estimated_oil_ml": estimated_oil})()
+            detected_chicken, type("P", (), {"estimated_weight": estimated_weight, "estimated_oil_ml": estimated_oil})(),
+            screening=screening,
         )
         effective_weight = weight_info["effective_weight"]
         weight_error = None
         if weight_info["weight_method"] == "calibrated_regression":
             from scan_cv.weight_model import load_model as _load_weight_model
             weight_error = (((_load_weight_model() or {}).get("metrics") or {}).get("grouped_cv") or {}).get("mae_kg")
-        elif weight_info["weight_method"] == "user_measured":
+        elif weight_info["weight_method"] in ("user_measured", "scale_reading"):
             weight_error = 0.0
         oil_est = estimate_oil(effective_weight, weight_error)
         estimated_oil = oil_est["estimated_oil_ml"]
@@ -729,9 +761,14 @@ class AIPredictionService:
             "weight_prediction_error": weight_info["weight_prediction_error"],
             "weight_source": weight_info["weight_source"],
             "weight_method": weight_info["weight_method"],
+            "weight_basis": weight_info["weight_basis"],
             "weight_verified": weight_info["weight_verified"],
+            "scale_evidence": weight_info["scale_evidence"],
             "weight_caveat": AIPredictionService._weight_caveat(screening),
-            "weight_status": weight_status(detected_chicken, effective_weight),
+            "weight_status": weight_status(
+                detected_chicken, effective_weight,
+                note=(screening or {}).get("visual_weight_note"),
+                hints=__import__("services.weight_evidence", fromlist=["hints"]).hints(screening)),
             "oil_status": oil_status(effective_weight, oil_est),
             "weight_experimental": weight_info["weight_experimental"],
             **AIPredictionService._validation_fields(detected_chicken),
@@ -921,6 +958,12 @@ class AIPredictionService:
         scale_usage = AIPredictionService._attach_scale_readings(screenings, detected_chickens, raw_photos)
         obs_meta = {**obs_meta, "scale": scale_usage}
         mark = lap("scale_ms", mark)
+        from services.weight_evidence import assess, run_dual_vision
+        obs_meta = {**obs_meta, "dual_vision": run_dual_vision(screenings, observations, crops, scan_session_id)}
+        mark = lap("dual_vision_ms", mark)
+        from services.weight_selection import mark_scale_applied
+        for screening in screenings:
+            mark_scale_applied(screening)      # after every read/verification step: a reading that passed IS the weight
 
         classifications = []
         for screening in screenings:
@@ -944,7 +987,11 @@ class AIPredictionService:
                 guess = (c.get("screening") or {}).get("visual_weight_kg")
                 if (guess and c["disease_name"] != AIPredictionService.CANNOT_ASSESS and c["model_used"] != "n/a"
                         and ch.validation_status in (None, "READY", "AI_CONFIRMED")):
-                    insights_list[i] = {"estimated_weight": guess, "weight_confidence": None}
+                    evidence = assess(ch, c.get("screening"))
+                    if evidence["sufficient"]:
+                        insights_list[i] = {"estimated_weight": guess, "weight_confidence": None}
+                    elif c.get("screening") is not None:        # ask for a better scan rather than show a number
+                        c["screening"]["visual_weight_note"] = evidence["reason"]
 
         quota_exhausted = obs_meta["failed"] or insights_exhausted
 
@@ -979,6 +1026,11 @@ class AIPredictionService:
 
             farm = db.query(Farm).filter(Farm.id == session.farm_id).first()
             if farm:
+                try:   # automatic research collection: eligible scale-labelled chickens become PENDING samples
+                    from services import research_collection
+                    research_collection.sync(db, farm.user_id)
+                except Exception:  # noqa: BLE001 - dataset growth must never affect a scan
+                    db.rollback()
                 diseased = [c for c in chickens_result if c["healthy"] is False]
 
                 NotificationService.create(

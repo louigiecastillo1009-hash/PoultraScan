@@ -52,6 +52,10 @@ class ChickenPredictionSchema(BaseModel):
     # Provenance of the weight value (user_measured > calibrated_regression > legacy_visual).
     weight_method: Optional[str] = None
     weight_verified: bool = False
+    # Present only when the recognised scale reading is the selected weight (how strongly it was checked).
+    scale_evidence: Optional[dict[str, Any]] = None
+    # For the experimental AI estimate: "feature_assisted" (reliable software outline) or "image_only".
+    weight_basis: Optional[str] = None
     weight_caveat: Optional[str] = None
     weight_status: Optional[dict[str, Any]] = None
     oil_status: Optional[dict[str, Any]] = None

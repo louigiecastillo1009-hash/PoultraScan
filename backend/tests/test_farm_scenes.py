@@ -184,12 +184,16 @@ def test_scale_value_is_not_used_for_weight_or_readiness_until_the_user_confirms
     chicken = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
 
     assert chicken["health_screening"]["scale_reading"]["suggested_weight_kg"] == 2.6
-    assert chicken["effective_weight"] == 1.9 and chicken["weight_source"] == "calibrated"   # unchanged
-    assert chicken["weight_verified"] is False and chicken["measured_weight_kg"] is None
+    # A reading that passed the automatic checks IS the weight (no confirmation); the calibrated 1.9 kg stays
+    # stored as the independent prediction and never replaces it.
+    assert chicken["effective_weight"] == 2.6 and chicken["weight_source"] == "scale"
+    assert chicken["predicted_weight_kg"] == 1.9
+    assert chicken["weight_verified"] is True and chicken["measured_weight_kg"] is None
+    assert chicken["health_screening"]["scale_reading"]["applied"] is True
     assert chicken["weight_caveat"] and chicken["screening_status"] == "NO_VISIBLE_ABNORMALITIES"
     assert {"legs", "feet"} <= set(chicken["health_screening"]["not_assessed_regions"])
 
-    # The user confirms the displayed value through the existing measurement endpoint.
+    # Typing a weight remains an optional explicit override through the existing measurement endpoint.
     monkeypatch.setattr(AIPredictionService, "require_owned_session", staticmethod(lambda *a: None))
     saved = AIPredictionService.save_measurements(
         db, chicken["detected_chicken_id"], 1, MeasurementSchema(measured_weight_kg=2.6))

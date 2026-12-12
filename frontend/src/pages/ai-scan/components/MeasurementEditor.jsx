@@ -23,7 +23,10 @@ export default function MeasurementEditor({ chicken, onSaved }) {
   // chicken's weight only when the user reviews it and presses Save.
   const scale = chicken.health_screening?.scale_reading;
   const scaleNote = ['ANALOG_DETECTED', 'NOT_LEGIBLE', 'AMBIGUOUS', 'MULTIPLE_CHICKENS'].includes(scale?.status) ? scale.note : null;
-  const suggestedKg = scale?.status === 'SUGGESTED' && chicken.weight_source !== 'user'
+  // A reading that passed the backend's automatic checks is already the chicken's weight: nothing to confirm.
+  // Only an unselected suggestion (e.g. legacy scans) still offers the confirm button.
+  const scaleSelected = chicken.weight_source === 'scale';
+  const suggestedKg = scale?.status === 'SUGGESTED' && chicken.weight_source !== 'user' && !scaleSelected
     ? scale.suggested_weight_kg
     : null;
 
@@ -80,7 +83,9 @@ export default function MeasurementEditor({ chicken, onSaved }) {
         >
           {chicken.weight_source === 'user' || chicken.oil_source === 'user'
             ? 'Edit actual measurements'
-            : 'Add actual measurements'}
+            : scaleSelected
+              ? 'Oil experiment & research details'
+              : 'Add actual measurements'}
         </button>
         {suggestedKg != null && (
           <div className="rounded-xl border border-sage/40 bg-sage/10 p-2.5" role="group" aria-label="Scale reading">

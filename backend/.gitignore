@@ -109,3 +109,7 @@ research_local/
 
 # Optional MobileSAM masks (43 MB). Not needed on small hosts: segmentation falls back to GrabCut.
 models/segmentation/*.onnx
+
+# Private client photographs and everything derived from them (labels, crops, masks, features, results). Never commit.
+dataset/
+datasets/

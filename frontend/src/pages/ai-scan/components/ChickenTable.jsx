@@ -67,7 +67,7 @@ export default function ChickenTable({ chickens }) {
                     <td className={`${td} text-[#4C4E3E] whitespace-nowrap`}>
                       {chicken.display_weight == null
                         ? 'Enter weight'
-                        : `${chicken.weight_source === 'user' ? '' : '~'}${chicken.display_weight} kg`}
+                        : `${['user', 'scale'].includes(chicken.weight_source) ? '' : '~'}${chicken.display_weight} kg`}
                     </td>
                     <td className={`${td} text-[#4C4E3E] whitespace-nowrap`}>
                       {chicken.display_oil_ml == null

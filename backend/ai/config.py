@@ -10,7 +10,7 @@ import os
 from dataclasses import dataclass, field
 
 TASKS = ("visual_observation", "health_reasoning", "evidence_verification",
-         "visual_verification", "advanced_analysis")
+         "visual_verification", "advanced_analysis", "dual_vision")
 
 # Task -> ordered provider preference. Python-only tasks (weight, oil, market
 # readiness) deliberately have no entry: they have no generative-AI fallback.
@@ -20,6 +20,8 @@ DEFAULT_ROUTES = {
     "evidence_verification": ["cloudflare", "groq", "openrouter", "gemini"],
     "visual_verification": ["openrouter", "cloudflare"],
     "advanced_analysis": ["openrouter", "cloudflare", "groq", "gemini"],
+    # Independent evidence check: ONLY the dedicated vision key (never key 1, never a silent substitute).
+    "dual_vision": ["openrouter_vision"],
 }
 
 DEFAULT_OPENROUTER_MODELS = "google/gemma-4-31b-it:free,inclusionai/ling-3.2-flash:free"
@@ -135,9 +137,21 @@ def load_settings() -> Settings:
             timeout_s=float(_int("OPENROUTER_TIMEOUT_S", 30)),
             base_url="https://openrouter.ai/api/v1/chat/completions", json_mode=False),
     }
+    # Dedicated second OpenRouter key, used ONLY for secondary vision verification. It never serves
+    # text tasks and key 1 never serves it as a hidden substitute. Off unless DUAL_VISION_ENABLED.
+    # Both keys may share one account-level free quota, so this does not double the allowance.
+    vision_models = [m for m in _csv("OPENROUTER_VISION_MODEL")
+                     if m.endswith(":free") or not _flag("OPENROUTER_VISION_FREE_ONLY", True)]
+    providers["openrouter_vision"] = ProviderConfig(
+        "openrouter_vision", _flag("DUAL_VISION_ENABLED", False), _env("OPENROUTER_VISION_API_KEY"),
+        models=(), vision_models=tuple(vision_models),   # no text models: cannot be picked for text tasks
+        timeout_s=float(_int("OPENROUTER_VISION_TIMEOUT_S", 30)),
+        base_url="https://openrouter.ai/api/v1/chat/completions", json_mode=False)
     routes = {}
     for task, default in DEFAULT_ROUTES.items():
         override = _csv(f"AI_ROUTE_{task.upper()}")
+        if task == "dual_vision" and not providers["openrouter_vision"].usable:
+            default = []
         routes[task] = [p for p in (override or default) if p in providers]  # unknown (e.g. old mistral) dropped
     return Settings(
         providers=providers,
@@ -157,6 +171,8 @@ def load_settings() -> Settings:
             "evidence_verification": _int("AI_MAX_TOKENS_VERIFICATION", 1000),
             "advanced_analysis": _int("AI_MAX_TOKENS_ADVANCED", 1000),
             "visual_verification": _int("AI_MAX_TOKENS_VISUAL", 600),
+            # Reasoning vision models spend ~1.2k tokens thinking before answering; 600 returns an empty reply.
+            "dual_vision": _int("AI_MAX_TOKENS_DUAL_VISION", 2500),
             "visual_observation": _int("AI_MAX_TOKENS_OBSERVATION", 1800),
         },
     )

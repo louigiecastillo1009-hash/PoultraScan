@@ -25,6 +25,7 @@ from models.ai_prediction import AIPrediction
 from models.scan_summary import ScanSummary
 from models.notification import Notification
 from models.activity_log import ActivityLog
+from models.research_sample import ResearchSample  # noqa: F401
 from models.journal_entry import JournalEntry
 
 

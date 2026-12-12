@@ -103,10 +103,9 @@ def test_sitting_bird_on_a_scale_without_a_marker_gets_reasons_and_a_confirmable
     DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="single")
     chicken = AIPredictionService.predict(db, 1, "FRONT")["chickens"][0]
 
-    assert chicken["effective_weight"] is None and chicken["estimated_oil_ml"] is None   # nothing invented
-    assert chicken["weight_status"]["available"] is False
-    assert "MODEL_NOT_TRAINED" in codes(chicken["weight_status"])
-    assert codes(chicken["oil_status"]) == ["WEIGHT_UNAVAILABLE"]
+    # No regression model and no AI guess, but a readable scale: the reading IS the weight, no confirmation needed.
+    assert chicken["effective_weight"] == 2.45 and chicken["weight_source"] == "scale"
+    assert chicken["weight_status"]["available"] is True and chicken["oil_status"]["available"] is True
     assert chicken["health_screening"]["scale_reading"]["suggested_weight_kg"] == 2.45
     assert chicken["screening_status"] == "NO_VISIBLE_ABNORMALITIES" and chicken["healthy"] is not False
     assert {"legs", "feet"} <= set(chicken["health_screening"]["not_assessed_regions"])

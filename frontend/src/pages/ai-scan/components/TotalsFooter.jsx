@@ -15,7 +15,7 @@ export default function TotalsFooter({
   const hasOil = chickens.some((chicken) => chicken.display_oil_ml != null);
   const someWeightMissing = hasWeight && chickens.some((chicken) => chicken.display_weight == null);
   const weightIsAllUser = chickens.every(
-    (chicken) => chicken.display_weight == null || chicken.weight_source === 'user'
+    (chicken) => chicken.display_weight == null || ['user', 'scale'].includes(chicken.weight_source)
   );
   const oilIsAllUser = chickens.every(
     (chicken) => chicken.display_oil_ml == null || chicken.oil_source === 'user'

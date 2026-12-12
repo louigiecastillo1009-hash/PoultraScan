@@ -59,7 +59,7 @@ export default function ChickenList({ chickens }) {
                   <span>
                     {chicken.display_weight == null
                       ? 'Weight estimate unavailable'
-                      : `${chicken.weight_source === 'user' ? 'Actual' : 'Est.'} ${chicken.display_weight} kg`}
+                      : `${['user', 'scale'].includes(chicken.weight_source) ? 'Actual' : 'Est.'} ${chicken.display_weight} kg`}
                   </span>
                   <span className="h-1 w-1 rounded-full bg-line-strong" />
                   <span>

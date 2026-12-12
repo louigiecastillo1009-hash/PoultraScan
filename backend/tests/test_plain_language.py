@@ -30,7 +30,7 @@ def test_every_status_has_a_label_and_codes_are_unchanged():
     assert STATUS_LABELS[ScreeningStatus.NO_VISIBLE_ABNORMALITIES] == "No visible health issues detected"
     assert set(MESSAGES) >= {"READY", "TOO_CLOSE", "TOO_FAR", "COUNT_ONLY", "PARTIALLY_VISIBLE"}
     assert set(_REASONS) == {"DETECTION_NOT_READY", "MODEL_NOT_TRAINED", "CALIBRATION_REQUIRED",
-                             "OUTSIDE_TRAINED_RANGE", "WEIGHT_UNAVAILABLE"}
+                             "OUTSIDE_TRAINED_RANGE", "WEIGHT_UNAVAILABLE", "BLURRY", "POOR_LIGHTING", "IMAGE_UNUSABLE", "TOO_CLOSE", "TOO_FAR", "PARTLY_VISIBLE", "OBSTRUCTED"}
 
 
 def test_required_farmer_phrases():

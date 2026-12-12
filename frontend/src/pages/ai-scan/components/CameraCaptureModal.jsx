@@ -20,6 +20,7 @@ import { defaultFill } from '../utils/cropInfo';
 import { acquireScrollLock } from '../../../utils/scrollLock';
 import { SCAN_MODES } from '../utils/scanStatus';
 import CameraDetectionOverlay from './CameraDetectionOverlay';
+import { ANALYSIS_WIDTH, captureBestFrame } from '../../../utils/frameQuality.js';
 
 function cameraErrorMessage(err) {
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -79,6 +80,11 @@ const TONE_STYLE = {
   [TONE.OK]: { corner: 'border-[#3FBF6B]', pill: 'bg-success text-white', glyph: '✓ ' },
   [TONE.BAD]: { corner: 'border-[#E5574B]', pill: 'bg-[#C8372D] text-white', glyph: '✕ ' },
 };
+
+// Multi-frame capture (best of a short burst). Off unless VITE_MULTI_FRAME_SCAN=true; Photo Upload never uses it.
+const MULTI_FRAME_SCAN = import.meta.env.VITE_MULTI_FRAME_SCAN === 'true';
+const MULTI_FRAME_COUNT = Math.min(6, Math.max(2, Number(import.meta.env.VITE_MULTI_FRAME_COUNT) || 4));
+const MULTI_FRAME_INTERVAL_MS = Math.min(600, Math.max(100, Number(import.meta.env.VITE_MULTI_FRAME_INTERVAL_MS) || 300));
 
 export default function CameraCaptureModal({ onCapture, onClose, onUpload = null, mode = 'multiple' }) {
   const videoRef = useRef(null);
@@ -252,8 +258,34 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
       const canvas = document.createElement('canvas');
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      const ctx = canvas.getContext('2d');
+      const encodeFull = () => {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      };
+      let blob;
+      if (MULTI_FRAME_SCAN) {
+        // A short, bounded burst: score small frames, keep only the best full-size JPEG, then re-validate it below.
+        const small = document.createElement('canvas');
+        small.width = ANALYSIS_WIDTH;
+        small.height = Math.max(1, Math.round((ANALYSIS_WIDTH * video.videoHeight) / video.videoWidth));
+        const sctx = small.getContext('2d', { willReadFrequently: true });
+        const burst = await captureBestFrame({
+          grab: () => {
+            sctx.drawImage(video, 0, 0, small.width, small.height);
+            return sctx.getImageData(0, 0, small.width, small.height);
+          },
+          encode: encodeFull,
+          frames: MULTI_FRAME_COUNT,
+          intervalMs: MULTI_FRAME_INTERVAL_MS,
+          signal: controller.signal,
+        });
+        blob = burst.blob;
+        small.width = 0; // release the scoring canvas
+      } else {
+        blob = await encodeFull();
+      }
+      if (controller.signal.aborted) return;
       if (!blob) throw new Error("Couldn't capture the photo. Please try again.");
       const file = new File([blob], `capture-${Date.now()}.jpg`, { type: 'image/jpeg' });
 

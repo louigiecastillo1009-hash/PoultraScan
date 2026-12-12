@@ -98,6 +98,8 @@ class DetectionService:
                            "width": box["width"], "height": box["height"]},
             "scale_px_per_cm": calibration.get("px_per_cm") if calibration.get("available") else None,
             "user_confirmed": same_chicken,
+            "geometry": (detection.get("features") or {}).get("geometry"),
+            "depth": (detection.get("features") or {}).get("depth"),
         }
         chicken.mask_features = json.dumps(features, separators=(",", ":"))
         db.commit()
@@ -247,7 +249,13 @@ class DetectionService:
                 detected_chicken.weight_method = weight["method"] if has_weight else None
                 detected_chicken.weight_model_version = weight["model_version"] if has_weight else None
                 if check.get("segmentation"):
-                    detected_chicken.mask_features = json.dumps(check["segmentation"], separators=(",", ":"))
+                    stored = dict(check["segmentation"])
+                    # Optional evidence (geometry / relative depth / landmarks) rides along with the mask JSON:
+                    # no schema change, and readers that only know the mask keys are unaffected.
+                    for extra in ("geometry", "depth", "landmarks"):
+                        if (feats or {}).get(extra) is not None:
+                            stored[extra] = feats[extra]
+                    detected_chicken.mask_features = json.dumps(stored, separators=(",", ":"))
             db.add(detected_chicken)
 
             detections.append({
