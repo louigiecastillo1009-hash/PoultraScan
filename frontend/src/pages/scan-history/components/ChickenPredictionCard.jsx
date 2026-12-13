@@ -10,12 +10,16 @@ import {
 import { Badge } from '../../../components/index';
 import { thumbnailSrc } from '../../../utils/thumbnailSrc';
 import DetailStat from './DetailStat';
-import SeverityBadge from './SeverityBadge';
 import { presentChicken } from '../../ai-scan/components/resultPresentation';
 import MeasurementEditor from '../../ai-scan/components/MeasurementEditor';
+import ResearchDetails from '../../ai-scan/components/ResearchDetails';
+import { fatView, healthState, oilView } from '../../../utils/scanPresentation';
 
 export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
   chicken = presentChicken(chicken);
+  const health = healthState(chicken);
+  const oil = oilView(chicken);
+  const fat = fatView(chicken);
   const [expanded, setExpanded] = useState(false);
   const src = thumbnailSrc(chicken.image_url);
 
@@ -36,16 +40,15 @@ export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-[12.5px] font-semibold text-ink">
-              Chicken #{chicken.tracking_id ?? chicken.detected_chicken_id}
+              Chicken {chicken.tracking_id ?? chicken.detected_chicken_id}
             </p>
-            <Badge tone={chicken.healthy == null ? 'neutral' : chicken.healthy ? 'success' : 'danger'} size="sm">
-              {chicken.disease}
+            <Badge tone={health.key === 'clear' ? 'success' : health.key === 'concern' ? 'danger' : 'neutral'} size="sm">
+              {health.label}
             </Badge>
-            <SeverityBadge severity={chicken.severity} />
           </div>
           <p className="mt-0.5 text-[10.5px] text-muted">
-            {chicken.breed || 'Breed unknown'} ·{' '}
-            {chicken.confidence != null ? `${chicken.confidence}% confidence` : '--'}
+            {[chicken.breed, chicken.confidence != null ? `${chicken.confidence}% confidence` : null]
+              .filter(Boolean).join(' · ') || health.detail || ''}
           </p>
         </div>
         <MdChevronRight
@@ -66,18 +69,14 @@ export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
                 ? `${['user', 'scale'].includes(chicken.weight_source) ? '' : '~'}${chicken.display_weight} kg`
                 : 'No estimate'}
             />
+            {fat && <DetailStat icon={MdOpacity} label="Fat (estimated)" value={`~${fat.value} g`} />}
             <DetailStat
               icon={MdOpacity}
-              label={chicken.oil_source === 'user' ? 'Oil (measured)' : 'Oil (estimated)'}
-              value={chicken.display_oil_ml != null
-                ? (chicken.oil_is_research && chicken.oil_source !== 'user'
-                  ? `~${Number(chicken.display_oil_ml).toFixed(1)} mL`
-                  : `${chicken.oil_source === 'user' ? '' : '~'}${Math.round(chicken.display_oil_ml)} mL`)
-                : (chicken.oil_unavailable_message ? 'Unavailable for this weight' : 'Not estimated')}
+              label={oil.kind === 'measured' ? 'Oil (measured)' : oil.kind === 'experimental' ? 'Oil (experimental)' : 'Oil (estimated)'}
+              value={oil.kind === 'unavailable'
+                ? (chicken.oil_unavailable_message ? 'Unavailable for this weight' : 'Not estimated')
+                : `${oil.kind === 'measured' ? '' : '~'}${oil.value} mL`}
             />
-            {chicken.oil_is_research && chicken.display_fat_g != null && chicken.oil_source !== 'user' && (
-              <DetailStat icon={MdOpacity} label="Fat (estimated)" value={`~${Math.round(chicken.display_fat_g)} g`} />
-            )}
             <DetailStat
               icon={MdHealthAndSafety}
               label="Market Ready"
@@ -108,6 +107,8 @@ export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
               <p className="text-[12px] leading-relaxed text-soft">{chicken.care_tips}</p>
             </div>
           )}
+
+          <ResearchDetails chicken={chicken} />
 
           <MeasurementEditor chicken={chicken} onSaved={onMeasurementSaved} />
         </div>

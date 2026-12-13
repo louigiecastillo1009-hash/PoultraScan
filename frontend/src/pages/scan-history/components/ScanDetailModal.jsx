@@ -50,7 +50,7 @@ export default function ScanDetailModal({ scan, onClose }) {
     ? `${chickens.filter((chicken) => chicken.market_ready).length}/${chickens.length}`
     : scan.total_detected
       ? `${scan.market_ready_count ?? 0}/${scan.total_detected}`
-      : '--';
+      : 'Not recorded';
 
   const { date, time } = formatDateTime(scan.started_at);
   const { date: finishedDate, time: finishedTime } = formatDateTime(scan.finished_at);
@@ -108,7 +108,7 @@ export default function ScanDetailModal({ scan, onClose }) {
               Finished
             </p>
             <p className="text-[12.5px] font-semibold text-ink">
-              {scan.finished_at ? finishedDate : '--'}
+              {scan.finished_at ? finishedDate : 'Not finished'}
             </p>
             <p className="text-[10.5px] text-muted">
               {scan.finished_at ? finishedTime : 'In progress'}
@@ -120,24 +120,24 @@ export default function ScanDetailModal({ scan, onClose }) {
           <DetailStat
             icon={MdOutlinePets}
             label="Detected"
-            value={scan.total_detected ?? '--'}
+            value={scan.total_detected ?? 'Not recorded'}
           />
           <DetailStat
             icon={MdCheckCircle}
             label="Healthy"
-            value={scan.healthy_count ?? '--'}
+            value={scan.healthy_count ?? 'Not recorded'}
             tone="good"
           />
           <DetailStat
             icon={MdErrorOutline}
             label="Not Healthy"
-            value={scan.diseased_count ?? '--'}
+            value={scan.diseased_count ?? 'Not recorded'}
             tone={diseasedTone}
           />
           <DetailStat
             icon={MdScale}
             label="Avg. Weight"
-            value={scan.average_weight != null ? `${scan.average_weight} kg` : '--'}
+            value={scan.average_weight != null ? `${scan.average_weight} kg` : 'Not recorded'}
           />
           <DetailStat
             icon={MdOpacity}
@@ -145,7 +145,7 @@ export default function ScanDetailModal({ scan, onClose }) {
             value={
               scan.estimated_total_oil_ml != null
                 ? `~${Math.round(scan.estimated_total_oil_ml)} mL`
-                : '--'
+                : 'Not recorded'
             }
           />
           <DetailStat

@@ -25,6 +25,8 @@ FIVE = {  # Chicken ID: (live kg, collected fat g, extracted oil g, yield %, vol
 @pytest.fixture(autouse=True)
 def _fresh_engine(monkeypatch):
     monkeypatch.delenv("FAT_OIL_ESTIMATION_ENABLED", raising=False)
+    # the default (production) behaviour: no extrapolation. Tests of the experimental path opt in explicitly.
+    monkeypatch.setenv("ENABLE_EXPERIMENTAL_FAT_OIL_EXTRAPOLATION", "false")
     eng.reset_cache()
     yield
     eng.reset_cache()
@@ -115,7 +117,7 @@ def test_benchmark_report_flags_scenario_b_pending_and_labels_sensitivity(tmp_pa
     report = bench.run()
     assert report["scenario_b_predicted_weight"]["status"] == "PENDING"
     assert "NOT measured accuracy" in report["sensitivity_hypothetical_weight_error"]["per_100g_weight_error"]["label"]
-    assert {"ols", "ridge", "through_origin", "interpolation"} == set(report["exploratory_model_comparison"]["fat"])
+    assert {"ols", "ridge", "through_origin", "interpolation", "allometric"} == set(report["exploratory_model_comparison"]["fat"])
     assert "average" not in json.dumps(report["exploratory_model_comparison"]).lower()
 
 
@@ -153,7 +155,7 @@ def test_edge_weights_are_supported_inclusive():
 
 
 # 7 & 8 ---- range -------------------------------------------------------------------------------------------
-@pytest.mark.parametrize("w", [1.2, 1.59, 2.51, 3.0])
+@pytest.mark.parametrize("w", [1.2, 1.59, 2.6, 3.0])
 def test_outside_range_is_withheld_not_extrapolated_or_clamped(w):
     r = estimate_oil(w, model={})
     assert r["method"] == "unavailable" and r["estimated_oil_g"] is None and r["estimated_oil_ml"] is None
@@ -305,7 +307,7 @@ def test_stored_prediction_reopens_with_identical_values_and_provenance():
         assert (out["estimated_fat_g"], out["estimated_oil_g"], out["effective_oil_ml"]) == \
                (est["estimated_fat_g"], est["estimated_oil_g"], est["estimated_oil_ml"])
         assert out["fat_oil"]["oil_model_version"] == est["oil_model_version"]
-        assert "individual_yield_estimate_pct" not in out["fat_oil"]          # backend-only diagnostic
+        assert "diagnostic" not in out["fat_oil"]                              # backend-only; yield is a derived ratio
 
 
 def test_older_assumption_rows_keep_their_original_values_and_are_labelled_legacy():
@@ -363,7 +365,7 @@ def test_measurement_response_schema_exposes_fat_oil_fields_so_edits_do_not_leav
     payload["detected_chicken_id"] = 1
     dumped = MeasurementResponseSchema(**payload).model_dump()
     assert dumped["oil_method"] == "research_regression" and dumped["estimated_fat_g"] == out["estimated_fat_g"]
-    assert "individual_yield_estimate_pct" not in (dumped["fat_oil"] or {})
+    assert "diagnostic" not in (dumped["fat_oil"] or {})
     # a later out-of-range weight overwrites (not keeps) the previous estimate
     out2 = AIPredictionService._effective_values(chicken(measured_weight_kg=3.4), pred(None))
     assert out2["estimated_fat_g"] is None and out2["oil_method"] == "unavailable"

@@ -1,3 +1,4 @@
+import { healthState, oilView, researchDetails } from '../../../utils/scanPresentation';
 import { useState } from 'react';
 import {
   MdChevronRight,
@@ -5,27 +6,34 @@ import {
 } from 'react-icons/md';
 import { SEVERITY_STYLES } from '../../../constant/severity';
 
+import ResearchDetails from './ResearchDetails';
+
+function oilCell(chicken) {
+  const oil = oilView(chicken);
+  if (oil.kind === 'unavailable') return chicken.display_weight == null ? 'After weight' : 'Unavailable';
+  return `${oil.kind === 'measured' ? '' : '~'}${oil.value} mL${oil.kind === 'experimental' ? ' (experimental)' : ''}`;
+}
+
 export default function ChickenList({ chickens }) {
   const [expanded, setExpanded] = useState(null);
 
   return (
     <ul className="divide-y divide-ink/10 overflow-hidden rounded-[1.5rem] border border-ink/10 bg-paper shadow-card">
       {chickens.map((chicken, i) => {
-        const sev = SEVERITY_STYLES[chicken.severity?.toUpperCase()] || SEVERITY_STYLES.UNKNOWN;
+        const health = healthState(chicken);
+        const sev = SEVERITY_STYLES[health.severity ?? (['LOW', 'MEDIUM', 'HIGH'].includes(chicken.severity?.toUpperCase()) ? chicken.severity.toUpperCase() : 'MEDIUM')];
         const isOpen = expanded === i;
         const isUncertain = chicken.assessable === false;
-        const hasExtra = Boolean(chicken.breed || chicken.care_tips);
-        const sevLabel =
-          chicken.severity === 'NONE' ? 'No visible signs'
-            : chicken.severity === 'UNKNOWN' ? 'No clear signs'
-              : sev.label;
+        const hasExtra = Boolean(chicken.breed || chicken.care_tips || researchDetails(chicken));
+        // A severity badge only for a real concern; it must not repeat the health status shown next to it.
+        const rated = health.key === 'concern' && ['LOW', 'MEDIUM', 'HIGH'].includes(chicken.severity?.toUpperCase());
         const healthColor =
-          chicken.healthy === false ? 'text-[#B3261E]'
-            : chicken.healthy === true ? 'text-[#4D6938]'
+          health.key === 'concern' ? 'text-[#B3261E]'
+            : health.key === 'clear' ? 'text-[#4D6938]'
               : 'text-[#6F7160]';
         const dotColor =
-          chicken.healthy === false ? 'bg-[#B3261E]'
-            : chicken.healthy === true ? 'bg-[#6E8C56]'
+          health.key === 'concern' ? 'bg-[#B3261E]'
+            : health.key === 'clear' ? 'bg-[#6E8C56]'
               : 'bg-[#9A9B8A]';
 
         return (
@@ -48,11 +56,11 @@ export default function ChickenList({ chickens }) {
               <span className="flex-1 min-w-0">
                 <span className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-semibold text-[#101107]">
-                    Chicken {chicken.tracking_id ?? '—'}
+                    {chicken.tracking_id != null ? `Chicken ${chicken.tracking_id}` : 'Chicken'}
                   </span>
                   <span className={`inline-flex items-center gap-1 text-xs font-medium ${healthColor}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
-                    {chicken.disease}
+                    {health.label}
                   </span>
                 </span>
                 <span className="flex items-center gap-2 mt-0.5 text-xs text-[#6F7160]">
@@ -63,16 +71,14 @@ export default function ChickenList({ chickens }) {
                   </span>
                   <span className="h-1 w-1 rounded-full bg-line-strong" />
                   <span>
-                    {chicken.display_oil_ml == null
-                      ? 'Oil: not estimated'
-                      : `${chicken.oil_source === 'user' ? '' : '~'}${Math.round(chicken.display_oil_ml)} mL`}
+                    {oilCell(chicken)}
                   </span>
                   <span className="h-1 w-1 rounded-full bg-line-strong" />
                   <span>{chicken.confidence == null ? 'confidence not provided' : `${Math.round(chicken.confidence)}% confidence`}</span>
                 </span>
               </span>
 
-              <span className={`badge ${sev.bg} ${sev.text} hidden sm:inline-flex`}>{sevLabel}</span>
+              {rated && <span className={`badge ${sev.bg} ${sev.text} hidden sm:inline-flex`}>{sev.label}</span>}
 
               <span className={`hidden md:inline-flex text-xs font-medium whitespace-nowrap ${chicken.market_ready ? 'text-[#4D6938]' : 'text-[#6F7160]'}`}>
                 {chicken.market_ready_label}
@@ -98,6 +104,7 @@ export default function ChickenList({ chickens }) {
                     {chicken.breed}
                   </p>
                 )}
+                <ResearchDetails chicken={chicken} />
                 {chicken.care_tips && (
                   <div className="rounded-xl border border-ink/10 bg-cream-deep/45 p-3">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#4D6938]">Observed condition</span>

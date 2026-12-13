@@ -69,9 +69,11 @@ export default function QuickScanModal({ isOpen, onClose, farmId }) {
   const severity =
     SEVERITY_STYLES[summary?.topSeverity?.toUpperCase()] || SEVERITY_STYLES.UNKNOWN;
   const severityText =
-    !summary?.topSeverity || ['UNKNOWN', 'NONE'].includes(summary.topSeverity.toUpperCase())
-      ? 'No visible signs'
-      : severity.label;
+    !summary?.topSeverity || summary.topSeverity.toUpperCase() === 'UNKNOWN'
+      ? 'Health assessment unclear'
+      : summary.topSeverity.toUpperCase() === 'NONE'
+        ? 'No visible warning signs'
+        : severity.label;
 
   // While the camera is open, render ONLY the camera modal — hide the
   // sheet + backdrop entirely instead of stacking both overlays, which

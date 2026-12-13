@@ -1,9 +1,18 @@
+import { healthState, oilView, researchDetails } from '../../../utils/scanPresentation';
 import { Fragment, useState } from 'react';
 import {
   MdChevronRight,
   MdOutlinePets,
 } from 'react-icons/md';
 import { SEVERITY_STYLES } from '../../../constant/severity';
+
+import ResearchDetails from './ResearchDetails';
+
+function oilCell(chicken) {
+  const oil = oilView(chicken);
+  if (oil.kind === 'unavailable') return chicken.display_weight == null ? 'After weight' : 'Unavailable';
+  return `${oil.kind === 'measured' ? '' : '~'}${oil.value} mL${oil.kind === 'experimental' ? ' (experimental)' : ''}`;
+}
 
 export default function ChickenTable({ chickens }) {
   const [expanded, setExpanded] = useState(null);
@@ -30,39 +39,38 @@ export default function ChickenTable({ chickens }) {
           </thead>
           <tbody className="divide-y divide-ink/10">
             {chickens.map((chicken, i) => {
-              const sev = SEVERITY_STYLES[chicken.severity?.toUpperCase()] || SEVERITY_STYLES.UNKNOWN;
+              const health = healthState(chicken);
+              const sev = SEVERITY_STYLES[health.severity ?? (['LOW', 'MEDIUM', 'HIGH'].includes(chicken.severity?.toUpperCase()) ? chicken.severity.toUpperCase() : 'MEDIUM')];
               const isOpen = expanded === i;
               const isUncertain = chicken.assessable === false;
-              const hasExtra = Boolean(chicken.breed || chicken.care_tips);
+              const hasExtra = Boolean(chicken.breed || chicken.care_tips || researchDetails(chicken));
               const healthColor =
-                chicken.healthy === false ? 'bg-[#B3261E]'
-                  : chicken.healthy === true ? 'bg-[#6E8C56]'
+                health.key === 'concern' ? 'bg-[#B3261E]'
+                  : health.key === 'clear' ? 'bg-[#6E8C56]'
                     : 'bg-[#9A9B8A]';
               const healthText =
-                chicken.healthy === false ? 'text-[#B3261E]'
-                  : chicken.healthy === true ? 'text-[#4D6938]'
+                health.key === 'concern' ? 'text-[#B3261E]'
+                  : health.key === 'clear' ? 'text-[#4D6938]'
                     : 'text-[#6F7160]';
-              const sevLabel =
-                chicken.severity === 'NONE' ? 'No visible signs'
-                  : chicken.severity === 'UNKNOWN' ? 'No clear signs'
-                    : sev.label;
+              // A severity badge only for a real concern; it must not repeat the health status shown next to it.
+              const rated = health.key === 'concern' && ['LOW', 'MEDIUM', 'HIGH'].includes(chicken.severity?.toUpperCase());
 
               return (
                 <Fragment key={chicken.tracking_id ?? i}>
                   <tr className={`transition-colors ${isOpen ? 'bg-cream-deep/30' : 'hover:bg-cream-deep/40'}`}>
                     <td className={`${td} font-semibold text-[#101107] whitespace-nowrap`}>
-                      Chicken {chicken.tracking_id ?? '—'}
+                      {chicken.tracking_id != null ? `Chicken ${chicken.tracking_id}` : 'Chicken'}
                     </td>
                     <td className={td}>
                       <span className="inline-flex items-center gap-1.5">
                         <span className={`w-2 h-2 rounded-full ${healthColor}`} />
                         <span className={`font-medium ${healthText}`}>
-                          {chicken.disease}
+                          {health.label}
                         </span>
                       </span>
                     </td>
                     <td className={td}>
-                      <span className={`badge ${sev.bg} ${sev.text}`}>{sevLabel}</span>
+                      {rated ? <span className={`badge ${sev.bg} ${sev.text}`}>{sev.label}</span> : <span className="text-xs text-[#6F7160]">Not rated</span>}
                     </td>
                     <td className={`${td} text-[#4C4E3E] whitespace-nowrap`}>
                       {chicken.display_weight == null
@@ -70,9 +78,7 @@ export default function ChickenTable({ chickens }) {
                         : `${['user', 'scale'].includes(chicken.weight_source) ? '' : '~'}${chicken.display_weight} kg`}
                     </td>
                     <td className={`${td} text-[#4C4E3E] whitespace-nowrap`}>
-                      {chicken.display_oil_ml == null
-                        ? 'After weight'
-                        : `${chicken.oil_source === 'user' ? '' : '~'}${Math.round(chicken.display_oil_ml)} mL`}
+                      {oilCell(chicken)}
                     </td>
                     <td className={td}>
                       <span className="inline-flex items-center gap-2">
@@ -121,6 +127,7 @@ export default function ChickenTable({ chickens }) {
                               {chicken.breed}
                             </p>
                           )}
+                          <ResearchDetails chicken={chicken} />
                           {chicken.care_tips && (
                             <div className="rounded-xl border border-ink/10 bg-cream-deep/45 p-3">
                               <span className="text-[10px] font-bold uppercase tracking-wider text-[#4D6938]">Observed condition</span>

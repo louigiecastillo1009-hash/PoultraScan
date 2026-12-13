@@ -94,6 +94,8 @@ WEIGHT_OIL_REASONS = {
                          "The other results for this chicken are still valid."),
     "OIL_MODEL_UNAVAILABLE": ("The oil estimate is turned off right now.",
                               "The other results for this chicken are still valid."),
+    "OIL_OUT_OF_EXPERIMENTAL_RANGE": ("Oil estimate unavailable: this weight is outside the range the experimental estimate covers.",
+                                      "Use the actual weight for market decisions; oil can't be estimated for it."),
     "OIL_INCONSISTENT": ("The oil estimate could not be checked, so it isn't shown.",
                          "The other results for this chicken are still valid."),
 }

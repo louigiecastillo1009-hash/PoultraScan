@@ -58,11 +58,13 @@ def load_dataset(path: str = DATASET_CSV) -> dict:
 
 
 def yield_pct(oil_g, fat_g):
-    return np.asarray(oil_g, float) / np.asarray(fat_g, float) * 100.0
+    from services.fat_oil_science import individual_yield_pct
+    return individual_yield_pct(np.asarray(oil_g, float), np.asarray(fat_g, float))
 
 
 def volume_ml(oil_g, density):
-    return np.asarray(oil_g, float) / density
+    from services.fat_oil_science import oil_volume_ml
+    return oil_volume_ml(np.asarray(oil_g, float), density)
 
 
 # ---- candidate lightweight models -------------------------------------------------------------------------
@@ -93,6 +95,8 @@ def fit_interp(x, y) -> dict:
 
 def predict(model: dict, x) -> np.ndarray:
     x = np.atleast_1d(np.asarray(x, float))
+    if model["kind"] == "allometric":
+        return model["a"] * np.power(x, model["b"])
     if model["kind"] != "interpolation":
         return model["intercept"] + model["slope"] * x
     xs, ys = model["x"], model["y"]
@@ -105,7 +109,21 @@ def predict(model: dict, x) -> np.ndarray:
     return np.array(out)
 
 
-FITTERS = {"ols": fit_ols, "ridge": fit_ridge, "through_origin": fit_origin, "interpolation": fit_interp}
+def fit_allometric(x, y) -> dict:
+    """Power law Y = a * W^b by OLS on log(Y) = log(a) + b*log(W). Requires positive finite inputs and targets.
+
+    Limitation: OLS on logs minimises error in LOG space and back-transforms with exp(), so it estimates the median
+    (geometric-mean) response, not the arithmetic mean, in original units (no smearing correction is applied)."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    if x.size < 3 or not (np.isfinite(x).all() and np.isfinite(y).all() and (x > 0).all() and (y > 0).all()):
+        raise ValueError("allometric fit needs >= 3 positive, finite weights and targets")
+    fit = fit_ols(np.log(x), np.log(y))
+    return {"kind": "allometric", "a": float(np.exp(fit["intercept"])), "b": fit["slope"],
+            "log_intercept": fit["intercept"], "log_slope": fit["slope"]}
+
+
+FITTERS = {"ols": fit_ols, "ridge": fit_ridge, "through_origin": fit_origin, "interpolation": fit_interp,
+           "allometric": fit_allometric}
 
 
 def leave_one_out(x, y, fitter=fit_ols) -> list[dict]:
@@ -180,3 +198,50 @@ def build_artifact(task: str, x, y, ids, meta: dict, csv_path: str, fitter=fit_o
 
 def is_finite_number(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+ALLOMETRIC_FAT_ARTIFACT = os.path.join(BACKEND, "models", "fat", "allometric_fat_model.json")
+ALLOMETRIC_OIL_ARTIFACT = os.path.join(BACKEND, "models", "oil", "allometric_oil_model.json")
+
+
+def build_allometric_artifact(task: str, x, y, ids, meta: dict, csv_path: str) -> dict:
+    """EXPERIMENTAL allometric artifact (coefficients + metadata). The observed research range (where measurements
+    exist) is kept SEPARATE from the broader operational experimental calculation range."""
+    import datetime
+    from services import fat_oil_science as S
+    model = fit_allometric(x, y)
+    folds = leave_one_out(x, y, fit_allometric)
+    target = {"fat": "collected_fat_g", "oil": "extracted_oil_g"}[task]
+    lo, hi = S.EXPERIMENTAL_RANGE_KG
+    obs = [float(np.min(x)), float(np.max(x))]
+    return {
+        "model_id": f"experimental-{task}-allometric-{len(x)}chickens",
+        "task": f"estimate_{target}", "model_type": "allometric_power_law_log_log_ols",
+        "version": "0.1.0-experimental", "approval_status": "experimental",
+        "training_dataset_id": meta["dataset_id"], "training_dataset_sha256": sha256(csv_path),
+        "training_chicken_ids": list(ids), "sample_count": int(len(x)),
+        "feature_names": ["live_weight_kg"], "feature_units": {"live_weight_kg": "kg"},
+        "target_name": target, "target_units": "g",
+        "equation": f"{target} = a * live_weight_kg ** b",
+        "fitting": "OLS on log(target) = log(a) + b*log(live_weight_kg)",
+        "coefficients": {"a": model["a"], "b": model["b"]},
+        "log_space_fit": {"intercept": model["log_intercept"], "slope": model["log_slope"]},
+        "supported_input_range": {"live_weight_kg": obs},          # observed research range (measured)
+        "experimental_calculation_range_kg": [lo, hi],              # operational bound for extrapolation (NOT validated)
+        "experimental_range_rule": {"evidence": S.APP_WEIGHT_EVIDENCE, "rule": "lightest*(1-margin), heaviest*(1+margin)",
+                                    "note": "operational bound, not a scientific validation range"},
+        "validation": {"method": "leave-one-chicken-out (LOOCV)", "metrics": summarize(folds),
+                       "note": "5 records only; folds at the weight extremes extrapolate; NOT independent production "
+                               "accuracy, and no measurement exists below 1.6 kg or above 2.5 kg."},
+        "research_density_g_per_ml": S.OIL_DENSITY_G_PER_ML if task == "oil" else None,
+        "density_note": "documented research conversion assumption (not a measured density)" if task == "oil" else None,
+        "trained_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "known_limitations": [
+            "Fitted to five chickens of 1.6-2.5 kg; every estimate outside that range is an unvalidated extrapolation.",
+            "Fat and oil are fitted independently; consistency (oil <= fat <= body mass) is checked per prediction, "
+            "not guaranteed.",
+            "Log-space OLS back-transformed with exp(): estimates the median response in grams, not the mean.",
+            "Target is the researchers' collected fat, not total body fat. The camera cannot observe internal fat.",
+            "Live weight may itself be an estimate; its error propagates through the exponent.",
+        ],
+    }

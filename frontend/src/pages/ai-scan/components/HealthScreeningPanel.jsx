@@ -24,8 +24,9 @@ const REGION_LABEL = (r) => r.charAt(0).toUpperCase() + r.slice(1);
  * "AI-observed" (photo), "Farmer-reported", or "From references".
  * No percentages are shown: the engine produces none.
  */
-export default function HealthScreeningPanel({ screening }) {
+export default function HealthScreeningPanel({ screening, showStatus = true }) {
   if (!screening) return null;
+  const unclear = ['INSUFFICIENT_VISUAL_EVIDENCE', 'RESCAN_REQUIRED'].includes(screening.status);
   const tone = STATUS_TONE[screening.status] ?? STATUS_TONE.INSUFFICIENT_VISUAL_EVIDENCE;
   const observed = (screening.observations ?? []).filter((o) => o.status === 'OBSERVED');
   const uncertain = screening.uncertain_observations ?? [];
@@ -39,10 +40,12 @@ export default function HealthScreeningPanel({ screening }) {
   return (
     <details className="group rounded-xl border border-ink/10 bg-paper">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3.5 py-2.5">
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${tone.cls}`}>
-          <span aria-hidden="true">{tone.glyph}</span>
-          {healthText(screening).label}
-        </span>
+        {showStatus && (
+          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${tone.cls}`}>
+            <span aria-hidden="true">{tone.glyph}</span>
+            {healthText(screening).label}
+          </span>
+        )}
         <span className="text-[10.5px] font-semibold text-sage-dark underline group-open:hidden">
           View health details
         </span>
@@ -60,7 +63,7 @@ export default function HealthScreeningPanel({ screening }) {
               {observed.map((o, i) => (
                 <li key={`${o.symptom_id}-${i}`}>
                   <strong>{REGION_LABEL(o.region)}:</strong> {o.label}
-                  {o.evidence ? <span className="text-muted"> — {o.evidence}</span> : null}
+                  {o.evidence ? <span className="text-muted">: {o.evidence}</span> : null}
                 </li>
               ))}
             </ul>
@@ -71,7 +74,7 @@ export default function HealthScreeningPanel({ screening }) {
           <Block title="Not clear (not counted)">
             <ul className="list-disc space-y-1 pl-4">
               {uncertain.map((o, i) => (
-                <li key={i}>{o.label}{o.note ? <span className="text-muted"> — {o.note}</span> : null}</li>
+                <li key={i}>{o.label}{o.note ? <span className="text-muted">: {o.note}</span> : null}</li>
               ))}
             </ul>
           </Block>
@@ -169,10 +172,12 @@ export default function HealthScreeningPanel({ screening }) {
           </Block>
         )}
 
+        {/* An unclear assessment must not list body parts as "Appears normal": only real findings are shown. */}
         {screening.region_findings?.length > 0 ? (
+          (unclear ? screening.region_findings.filter((r) => r.status === 'POSSIBLE_ABNORMALITY') : screening.region_findings).length > 0 && (
           <Block title={screening.assessment_scope === 'PARTIAL' ? 'Body parts (some not checked)' : 'Body parts'}>
             <ul className="space-y-0.5">
-              {screening.region_findings.map((r) => (
+              {(unclear ? screening.region_findings.filter((r) => r.status === 'POSSIBLE_ABNORMALITY') : screening.region_findings).map((r) => (
                 <li key={r.region} className="flex gap-1.5">
                   <strong className="w-16 shrink-0 text-ink">{REGION_LABEL(r.region)}</strong>
                   <span className={r.status === 'POSSIBLE_ABNORMALITY' ? 'text-warn' : 'text-muted'}>{r.text}</span>
@@ -180,7 +185,8 @@ export default function HealthScreeningPanel({ screening }) {
               ))}
             </ul>
           </Block>
-        ) : screening.assessed_regions?.length > 0 && (
+          )
+        ) : !unclear && screening.assessed_regions?.length > 0 && (
           <Block title="Body parts checked">
             <p>{screening.assessed_regions.map(REGION_LABEL).join(', ')}</p>
           </Block>

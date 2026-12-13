@@ -1,0 +1,79 @@
+{
+  "model_id": "experimental-oil-allometric-5chickens",
+  "task": "estimate_extracted_oil_g",
+  "model_type": "allometric_power_law_log_log_ols",
+  "version": "0.1.0-experimental",
+  "approval_status": "experimental",
+  "training_dataset_id": "chicken-oil-yield-results-5",
+  "training_dataset_sha256": "11c45e01dfe94deaaca440f314b24160f6777726f8a21620a98a23c63ed60c70",
+  "training_chicken_ids": [
+    "Chicken 1",
+    "Chicken 5",
+    "Chicken 6",
+    "Chicken 8",
+    "Chicken 10"
+  ],
+  "sample_count": 5,
+  "feature_names": [
+    "live_weight_kg"
+  ],
+  "feature_units": {
+    "live_weight_kg": "kg"
+  },
+  "target_name": "extracted_oil_g",
+  "target_units": "g",
+  "equation": "extracted_oil_g = a * live_weight_kg ** b",
+  "fitting": "OLS on log(target) = log(a) + b*log(live_weight_kg)",
+  "coefficients": {
+    "a": 12.898677923743522,
+    "b": 2.271475347875091
+  },
+  "log_space_fit": {
+    "intercept": 2.557124819584013,
+    "slope": 2.271475347875091
+  },
+  "supported_input_range": {
+    "live_weight_kg": [
+      1.6,
+      2.5
+    ]
+  },
+  "experimental_calculation_range_kg": [
+    0.8,
+    3.4
+  ],
+  "experimental_range_rule": {
+    "evidence": {
+      "lightest_scale_verified_kg": 0.936,
+      "heaviest_labelled_kg": 2.995,
+      "margin": 0.15
+    },
+    "rule": "lightest*(1-margin), heaviest*(1+margin)",
+    "note": "operational bound, not a scientific validation range"
+  },
+  "validation": {
+    "method": "leave-one-chicken-out (LOOCV)",
+    "metrics": {
+      "n": 5,
+      "mae": 4.178937455267212,
+      "rmse": 5.611077211747952,
+      "mape_pct": 5.54163571901667,
+      "max_abs_error": 10.897312915325315,
+      "max_pct_error": 10.897312915325315,
+      "research_score_100_minus_mape": 94.45836428098333,
+      "prediction_coverage": 1.0,
+      "r2_leave_one_out": 0.9288717976771255
+    },
+    "note": "5 records only; folds at the weight extremes extrapolate; NOT independent production accuracy, and no measurement exists below 1.6 kg or above 2.5 kg."
+  },
+  "research_density_g_per_ml": 0.91,
+  "density_note": "documented research conversion assumption (not a measured density)",
+  "trained_at": "2026-12-13T03:19:41+00:00",
+  "known_limitations": [
+    "Fitted to five chickens of 1.6-2.5 kg; every estimate outside that range is an unvalidated extrapolation.",
+    "Fat and oil are fitted independently; consistency (oil <= fat <= body mass) is checked per prediction, not guaranteed.",
+    "Log-space OLS back-transformed with exp(): estimates the median response in grams, not the mean.",
+    "Target is the researchers' collected fat, not total body fat. The camera cannot observe internal fat.",
+    "Live weight may itself be an estimate; its error propagates through the exponent."
+  ]
+}

@@ -342,9 +342,9 @@
     "semantic_hash": "be450e19b82cb3cc1ec173e93e0c121d"
   },
   "backend/schemas/ai_prediction_schema.py": {
-    "mtime": 1797123277.3450396,
-    "seen": 1797123412.0849707,
-    "ast_hash": "3fca32fa25bf80c30eccd1500f2ed2d2",
+    "mtime": 1797127134.0333207,
+    "seen": 1797133399.6713014,
+    "ast_hash": "2e4164ee4dbc2a083dc8e0a9ae2698a1",
     "semantic_hash": ""
   },
   "backend/schemas/chicken_image_schema.py": {
@@ -414,9 +414,9 @@
     "semantic_hash": "6a4491a6654507e8a6cf77d1dcd64f79"
   },
   "backend/services/ai_prediction_service.py": {
-    "mtime": 1797122965.2571292,
-    "seen": 1797123412.0948074,
-    "ast_hash": "ede5c81f0d98884e37763681b5938ccd",
+    "mtime": 1797127194.0077667,
+    "seen": 1797133399.6794927,
+    "ast_hash": "dcec3b71209654c6827384f2822c7499",
     "semantic_hash": ""
   },
   "backend/services/chicken_image_service.py": {
@@ -474,9 +474,9 @@
     "semantic_hash": ""
   },
   "backend/tests/conftest.py": {
-    "mtime": 1796975814.913073,
-    "seen": 1796990827.7284083,
-    "ast_hash": "a844bc9ea04b9fcbf225b11718822d9a",
+    "mtime": 1797132395.352095,
+    "seen": 1797133399.6837926,
+    "ast_hash": "7d1b990701cdebd189f4a5aed10fa364",
     "semantic_hash": ""
   },
   "backend/tests/test_abstract_email_service.py": {
@@ -690,9 +690,9 @@
     "semantic_hash": "a7ae29274ff378012d4d4dcdf007dcf7"
   },
   "frontend/src/components/QuickScanModal.jsx": {
-    "mtime": 1796949836.313087,
-    "seen": 1796949997.0172446,
-    "ast_hash": "9b3ff05330268b9282f52697324c4548",
+    "mtime": 1797133309.5335217,
+    "seen": 1797133399.6988616,
+    "ast_hash": "4e8061df3adbfa8dece16e0358327e0c",
     "semantic_hash": ""
   },
   "frontend/src/components/SettingsMenu.jsx": {
@@ -876,21 +876,21 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenCard.jsx": {
-    "mtime": 1797123258.1089702,
-    "seen": 1797123412.139364,
-    "ast_hash": "cc852ee99b313d00e1f708e40846e477",
+    "mtime": 1797133252.3781204,
+    "seen": 1797133399.704503,
+    "ast_hash": "bd476b9ff0cd56fb62dd5fc47149c395",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenList.jsx": {
-    "mtime": 1797066484.369713,
-    "seen": 1797066604.7441926,
-    "ast_hash": "7bccb4e9bb1ab6ade49e8373fe8b9c79",
+    "mtime": 1797133281.4572926,
+    "seen": 1797133399.7045076,
+    "ast_hash": "3b314daa3d620d42e9df4264a8d5b94a",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenTable.jsx": {
-    "mtime": 1797066484.346648,
-    "seen": 1797066604.7441945,
-    "ast_hash": "44ade2efe0fa019ec874a7011850de52",
+    "mtime": 1797133281.441926,
+    "seen": 1797133399.704511,
+    "ast_hash": "dd8974fee7199faf8083809fa5b4aac7",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/FarmRequiredModal.jsx": {
@@ -1368,9 +1368,9 @@
     "semantic_hash": "939aec0355074013df684ef5b8c30516"
   },
   "frontend/src/pages/scan-history/components/ChickenPredictionCard.jsx": {
-    "mtime": 1797123258.1135006,
-    "seen": 1797123412.165823,
-    "ast_hash": "7cb12050e921b8c3f537977a8401b113",
+    "mtime": 1797133309.411928,
+    "seen": 1797133399.72506,
+    "ast_hash": "32afe1525b4c6413c574f0d5e238de8c",
     "semantic_hash": ""
   },
   "frontend/src/pages/scan-history/components/ConfirmDeleteModal.jsx": {
@@ -1416,9 +1416,9 @@
     "semantic_hash": "04e6b7dcf3bab7d3e6cd9afbf5447224"
   },
   "frontend/src/pages/scan-history/components/ScanDetailModal.jsx": {
-    "mtime": 1796949830.6954565,
-    "seen": 1796949997.0430186,
-    "ast_hash": "7dac4d228b9a3ca67618fc90928b9a09",
+    "mtime": 1797133366.9062982,
+    "seen": 1797133399.7263613,
+    "ast_hash": "a5e84d1b115f2bb67876e9afcedd8a41",
     "semantic_hash": ""
   },
   "frontend/src/pages/scan-history/components/ScanRow.jsx": {
@@ -4452,9 +4452,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/resultPresentation.js": {
-    "mtime": 1797123258.0177257,
-    "seen": 1797123412.1438286,
-    "ast_hash": "19e7db9e07227b51da7e77d9302c2b7e",
+    "mtime": 1797133231.5124772,
+    "seen": 1797133399.7073088,
+    "ast_hash": "548eb01ab5d7e5e4e897bd51a5ef34e2",
     "semantic_hash": ""
   },
   "backend/tests/test_visual_scan_estimates.py": {
@@ -4818,9 +4818,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/HealthScreeningPanel.jsx": {
-    "mtime": 1796969653.5089557,
-    "seen": 1796969789.5763576,
-    "ast_hash": "e2d475e60e87f670eef017bf8240c11c",
+    "mtime": 1797133252.348251,
+    "seen": 1797133399.705083,
+    "ast_hash": "f1d3e99320d860aa05c6e3d313e03a79",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ReportedSymptomsPicker.jsx": {
@@ -5748,15 +5748,15 @@
     "semantic_hash": ""
   },
   "backend/tests/test_plain_language.py": {
-    "mtime": 1797123108.562644,
-    "seen": 1797123412.1063197,
-    "ast_hash": "2724371a940589ecdbd5a27da251767f",
+    "mtime": 1797132694.3449688,
+    "seen": 1797133399.6881535,
+    "ast_hash": "4c4993d88ede8da891ad32535f44f032",
     "semantic_hash": ""
   },
   "backend/utils/user_messages.py": {
-    "mtime": 1797122926.5539873,
-    "seen": 1797123412.119604,
-    "ast_hash": "b74595cad7f3be5c85f5ff932208a8aa",
+    "mtime": 1797132071.7338097,
+    "seen": 1797133399.69558,
+    "ast_hash": "20a5b7ce5012defa35ced9f714f840d6",
     "semantic_hash": ""
   },
   "frontend/src/utils/plainLanguage.js": {
@@ -6120,9 +6120,9 @@
     "semantic_hash": ""
   },
   "backend/services/weight_selection.py": {
-    "mtime": 1797066412.7578833,
-    "seen": 1797066604.7256515,
-    "ast_hash": "589444204424e19f030e34648e5c618c",
+    "mtime": 1797127126.7255697,
+    "seen": 1797133399.6836317,
+    "ast_hash": "ae0a158e1ac0a7662fdd028230843ae0",
     "semantic_hash": ""
   },
   "backend/tests/test_research_collection.py": {
@@ -6222,27 +6222,27 @@
     "semantic_hash": ""
   },
   "backend/scripts/fit_fat_oil_models.py": {
-    "mtime": 1797122818.3005822,
-    "seen": 1797123412.092271,
-    "ast_hash": "5a9afe37ed820b7ba5a8c9d51d6eb3f4",
+    "mtime": 1797131980.8670125,
+    "seen": 1797133399.6770444,
+    "ast_hash": "7b492be4e755718f11fb21784294ec73",
     "semantic_hash": ""
   },
   "backend/services/fat_oil_engine.py": {
-    "mtime": 1797122965.1741667,
-    "seen": 1797123412.095851,
-    "ast_hash": "c35a98e3545681ff1b40d17ace39966d",
+    "mtime": 1797132071.727116,
+    "seen": 1797133399.680285,
+    "ast_hash": "aa6a48855ca9843f1d387593d87f04d2",
     "semantic_hash": ""
   },
   "backend/services/fat_oil_training.py": {
-    "mtime": 1797122826.789757,
-    "seen": 1797123412.095854,
-    "ast_hash": "49dfb05f0c6d26eda7c648d4a497ff3d",
+    "mtime": 1797131980.7079127,
+    "seen": 1797133399.6802914,
+    "ast_hash": "f50118d433902143766f27c26956eb38",
     "semantic_hash": ""
   },
   "backend/tests/test_fat_oil_engine.py": {
-    "mtime": 1797123277.39072,
-    "seen": 1797123412.1033041,
-    "ast_hash": "1af65eb1689e975e552a896cb731ad96",
+    "mtime": 1797132182.760899,
+    "seen": 1797133399.6861155,
+    "ast_hash": "4e8328969dbbce34400251f0d24faa2a",
     "semantic_hash": ""
   },
   "backend/models/candidates/weight_candidate_topview-kaggle-G_area_aspect_depth_ridge-26chickens.json": {
@@ -6303,6 +6303,90 @@
     "mtime": 1797126142.6015663,
     "seen": 1797126151.5840285,
     "ast_hash": "2d969367bb92c7382059b26b0ae9f814",
+    "semantic_hash": ""
+  },
+  "backend/models/fat/allometric_fat_model.json": {
+    "mtime": 1797131981.8289943,
+    "seen": 1797133399.6642458,
+    "ast_hash": "dd850a816d8ac2a0371d2be01229ca05",
+    "semantic_hash": ""
+  },
+  "backend/models/oil/allometric_oil_model.json": {
+    "mtime": 1797131981.832343,
+    "seen": 1797133399.664775,
+    "ast_hash": "a6e26dd90e17f832fa31099965286861",
+    "semantic_hash": ""
+  },
+  "backend/scan_cv/distance_features.py": {
+    "mtime": 1797127646.7794485,
+    "seen": 1797133399.669254,
+    "ast_hash": "4e59b04290dbd6d622f4bb31f01972e8",
+    "semantic_hash": ""
+  },
+  "backend/scan_cv/roi.py": {
+    "mtime": 1797128363.5778792,
+    "seen": 1797133399.6705034,
+    "ast_hash": "a55dffccaff20c35cb18b124300733f1",
+    "semantic_hash": ""
+  },
+  "backend/scan_cv/view_angle.py": {
+    "mtime": 1797127167.713162,
+    "seen": 1797133399.6709876,
+    "ast_hash": "a69a3d95d0e702502f358e58c026362a",
+    "semantic_hash": ""
+  },
+  "backend/scripts/benchmark_distance_consistency.py": {
+    "mtime": 1797128383.3446922,
+    "seen": 1797133399.6733494,
+    "ast_hash": "5c83193236085ba5bc493affdd6af80b",
+    "semantic_hash": ""
+  },
+  "backend/services/fat_oil_science.py": {
+    "mtime": 1797132130.2778096,
+    "seen": 1797133399.6802883,
+    "ast_hash": "eb27ab48146156ca60227d03aea41739",
+    "semantic_hash": ""
+  },
+  "backend/services/scan_quality_tier.py": {
+    "mtime": 1797127190.2849243,
+    "seen": 1797133399.6823752,
+    "ast_hash": "84b51232df945e2df62c2f20081050fa",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_distance_robust.py": {
+    "mtime": 1797128383.254816,
+    "seen": 1797133399.6851008,
+    "ast_hash": "b45e372284228ddbae708c24bc56ff82",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_fat_oil_allometric.py": {
+    "mtime": 1797132271.4892323,
+    "seen": 1797133399.686112,
+    "ast_hash": "fd5a7f33a9cf8469704919220f7b6910",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/scanPresentation.js": {
+    "mtime": 1797132717.0577013,
+    "seen": 1797133399.7307887,
+    "ast_hash": "6f4429a7f852046453f4b51516f97992",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/scanPresentation.test.mjs": {
+    "mtime": 1797133309.5976489,
+    "seen": 1797133399.730792,
+    "ast_hash": "863c3951022133d34e912f9b254fd640",
+    "semantic_hash": ""
+  },
+  "backend/docs/DISTANCE_ROBUSTNESS.md": {
+    "mtime": 1797128500.5370078,
+    "seen": 1797133399.7319362,
+    "ast_hash": "ac34e8ae0ea40c20f3daea3364db3c80",
+    "semantic_hash": ""
+  },
+  "backend/docs/FAT_OIL_ALLOMETRIC.md": {
+    "mtime": 1797133383.202658,
+    "seen": 1797133399.731939,
+    "ast_hash": "371c8cb15f5ee48f7c4959ef6fb1baf6",
     "semantic_hash": ""
   },
   "backend/package-lock.json": {
