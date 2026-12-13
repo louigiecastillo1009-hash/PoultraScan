@@ -30,6 +30,11 @@ export function presentChicken(chicken) {
     disease,
     display_weight: weight == null ? null : Number(weight),
     display_oil_ml: oil == null ? null : Number(oil),
+    // Fat/oil come from the backend research regression; the UI only formats them (never recalculates).
+    display_fat_g: chicken.estimated_fat_g == null ? null : Number(chicken.estimated_fat_g),
+    oil_is_research: chicken.oil_method === 'research_regression',
+    oil_unavailable_message:
+      oil == null && chicken.oil_status?.reasons?.[0] ? chicken.oil_status.reasons[0].message : null,
     weight_source: weightSource,
     weight_method:
       chicken.weight_method ??

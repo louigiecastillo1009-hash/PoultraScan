@@ -35,12 +35,18 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
       ? 'Enter weight'
       : `${weightIsMeasured ? '' : '~'}${chicken.display_weight}`;
   const oilInGrams = chicken.display_oil_ml == null && chicken.estimated_oil_g != null;
+  const oilIsResearch = chicken.oil_is_research === true && !oilIsUser;
+  // Weight known but the research estimate was withheld (e.g. outside the studied weight range).
+  const oilWithheld = chicken.display_oil_ml == null && !oilInGrams && chicken.display_weight != null
+    && chicken.oil_unavailable_message;
   const oilValue =
     chicken.display_oil_ml == null && !oilInGrams
-      ? 'After weight'
+      ? (oilWithheld ? 'Unavailable' : 'After weight')
       : oilInGrams
         ? `~${Math.round(chicken.estimated_oil_g)}`
-        : `${oilIsUser ? '' : '~'}${Math.round(chicken.display_oil_ml)}`;
+        : oilIsResearch
+          ? `~${Number(chicken.display_oil_ml).toFixed(1)}`
+          : `${oilIsUser ? '' : '~'}${Math.round(chicken.display_oil_ml)}`;
 
   const marketReady = chicken.market_ready === true;
   const severityLabel =
@@ -165,10 +171,10 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
           </div>
           <div className="border-l border-ink/10 pl-4">
             <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
-              {oilIsUser ? 'Actual oil yield' : 'Est. oil yield'}
+              {oilIsUser ? 'Actual oil yield' : 'Estimated oil'}
               <span
                 className="inline-flex cursor-help text-muted"
-                title="Estimated from body weight using an assumed fat percentage and rendering efficiency. Actual oil yield may vary depending on breed, age, sex, body condition, and rendering method."
+                title="Estimated from research data using the chicken's weight. The camera does not see internal fat. Actual extraction results may vary with breed, age, sex, diet and method."
               >
                 <MdInfoOutline className="text-xs" aria-hidden="true" />
               </span>
@@ -181,15 +187,34 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
             </p>
             <p className="mt-0.5 text-[9.5px] text-muted">
               {chicken.display_oil_ml == null && !oilInGrams
-                ? 'Calculated as soon as a weight is entered'
+                ? (oilWithheld ? chicken.oil_unavailable_message : 'Calculated as soon as a weight is entered')
                 : oilIsUser
                   ? 'You entered this value'
-                  : chicken.oil_method === 'regression'
-                    ? 'Regression estimate (experimental)'
-                    : 'Assumption-based, unvalidated'}
+                  : oilIsResearch
+                    ? 'Research estimate (experimental)'
+                    : chicken.oil_method === 'regression'
+                      ? 'Regression estimate (experimental)'
+                      : 'Earlier estimate, unvalidated'}
             </p>
           </div>
         </div>
+
+        {oilIsResearch && chicken.display_fat_g != null && (
+          <div className="-mt-1 rounded-xl bg-cream-deep/60 px-3 py-2.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-olive">
+                Estimated chicken fat
+              </p>
+              <p className="font-display text-[1.1rem] font-medium text-ink">
+                ~{Math.round(chicken.display_fat_g)}
+                <span className="ml-1 text-[11px] font-medium text-muted">g</span>
+              </p>
+            </div>
+            <p className="mt-1 text-[10.5px] leading-snug text-muted">
+              Experimental research estimate. Estimated from research data. Actual extraction results may vary.
+            </p>
+          </div>
+        )}
 
         {chicken.confidence != null && (
         <div>

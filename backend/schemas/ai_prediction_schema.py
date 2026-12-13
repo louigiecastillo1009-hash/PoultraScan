@@ -51,6 +51,9 @@ class ChickenPredictionSchema(BaseModel):
     oil_source: Optional[str] = None
     # Provenance of the weight value (user_measured > calibrated_regression > legacy_visual).
     weight_method: Optional[str] = None
+    # Why this weight was chosen: source, approval status, model version, camera angle, calibration status, quality tier,
+    # fallback reason and the sources skipped (never a substituted default).
+    weight_provenance: Optional[dict[str, Any]] = None
     weight_verified: bool = False
     # Present only when the recognised scale reading is the selected weight (how strongly it was checked).
     scale_evidence: Optional[dict[str, Any]] = None
@@ -80,6 +83,9 @@ class ChickenPredictionSchema(BaseModel):
     oil: Optional[dict[str, Any]] = None
     estimated_oil_g: Optional[float] = None
     oil_method: Optional[str] = None
+    # Experimental research-regression collected-fat estimate (g) + its provenance (model versions, density, weight source).
+    estimated_fat_g: Optional[float] = None
+    fat_oil: Optional[dict[str, Any]] = None
     market_status: Optional[str] = None
     market_target_kg: Optional[float] = None
     market_ready_label: Optional[str] = None
@@ -146,6 +152,11 @@ class MeasurementSchema(BaseModel):
 
 class MeasurementResponseSchema(MeasurementSchema):
     oil_yield_percent: Optional[float] = None
+    # Re-derived with the new weight, so the card never keeps a stale oil method or fat estimate after an edit.
+    oil_method: Optional[str] = None
+    estimated_oil_g: Optional[float] = None
+    estimated_fat_g: Optional[float] = None
+    fat_oil: Optional[dict[str, Any]] = None
     weight_status: Optional[dict[str, Any]] = None
     oil_status: Optional[dict[str, Any]] = None
     predicted_weight_kg: Optional[float] = None

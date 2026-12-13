@@ -61,6 +61,8 @@ export function classify(obs) {
       return want(PHASE.QUALITY, TONE.WARN, message || TEXT.light);
     case 'MULTIPLE_DETECTED':
       return want(PHASE.MULTIPLE, TONE.BAD, TEXT.single);
+    case 'COUNT_UNCERTAIN':
+      return want(PHASE.POSITIONING, TONE.WARN, message || 'Keep the chicken clear of other objects.');
     case 'TOO_FAR':
     case 'COUNT_ONLY':
       return want(PHASE.POSITIONING, TONE.WARN, TEXT.closer);

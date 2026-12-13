@@ -48,6 +48,10 @@ class AIPrediction(Base):
     # Regression oil prediction (grams); legacy assumption keeps using estimated_oil_ml.
     estimated_oil_g = Column(DECIMAL(8, 1))
     oil_method = Column(String(24))
+    # Experimental research-regression fat estimate (g) + JSON provenance (model versions, density, weight source,
+    # status). Older rows are NULL and keep their original oil provenance.
+    estimated_fat_g = Column(DECIMAL(8, 1))
+    fat_oil_estimate = Column(Text)
 
     model_name = Column(String(100))
 

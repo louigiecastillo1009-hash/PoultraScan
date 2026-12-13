@@ -11,7 +11,7 @@ labelled fallback, the AI visual estimate. Nothing in this repository contains e
 | Actual weight | Weighing scale, typed or confirmed by you (highest priority) |
 | Regression weight | `models/weight_model.json`, from calibrated length and width (needs the marker in the photo) |
 | AI visual estimate | Rough guess from the same Gemini request that screens health. Unvalidated |
-| Predicted extracted oil (g) | `models/oil_model.json`, fitted from your extractions. Without it, an assumption-based estimate is shown and labelled unvalidated |
+| Predicted extracted oil (g) | `models/oil_model.json`, fitted from your extractions. Without it, the experimental research regression below is used (inside 1.6-2.5 kg) or oil is reported unavailable; the old fixed-percentage assumption is retired |
 | Oil yield (%) | `extracted oil g / initial fat g x 100`, only from two measured values. Never an estimate |
 | Percentage error | `abs(estimate - actual) / actual x 100` |
 | MAPE | mean of the percentage errors |
@@ -79,3 +79,13 @@ The marker converts pixels to centimetres, which removes the first-order effect 
 for things on the marker plane. A bird is raised above that plane and measured from an axis-aligned
 box, so some distance dependence remains. The fit script records the per-bird spread of predictions
 across distances (`metrics.distance_consistency`) so this can be measured instead of assumed.
+
+
+## Experimental collected-fat / extractable-oil regression (research data, 5 chickens)
+
+* Data: `datasets/chicken_oil/research/oil_yield_results.csv` (+ `dataset_metadata.json`; git-ignored). Observed: live weight, collected fat, extracted oil. Recorded derived values (yield %, volume) are kept in separate columns. Density 0.91 g/mL is the researchers' documented conversion assumption.
+* Two independent OLS fits on live weight: collected fat (g) and extracted oil (g). Oil is predicted directly (never fat x a yield); volume = oil / density. No average oil yield exists anywhere in prediction.
+* Fit / validate (offline, numpy only): `python scripts/fit_fat_oil_models.py` writes `models/fat/experimental_fat_model.json` and `models/oil/experimental_oil_model.json`; `python scripts/benchmark_fat_oil_models.py` writes `datasets/chicken_oil/results/benchmark_report.json` (leave-one-chicken-out, exploratory comparison, hypothetical weight-error sensitivity). The fit script refuses to overwrite an `approved` artifact.
+* Runtime: `services/fat_oil_engine.py` (no dataset, no AI call, no ML framework). Supported weight 1.6-2.5 kg; outside it, or if fat/oil are physically inconsistent, the estimate is withheld with a structured reason (never clamped or extrapolated).
+* Disable without affecting scanning: `FAT_OIL_ESTIMATION_ENABLED=false`. Rollback: disable the flag; the migration `d7e2a9c4b1f8` is additive and reversible (`alembic downgrade c5d8e1f3a7b2`).
+* Status is **experimental** (5 chickens): not independent production accuracy. Fat/oil research labels come only from user/lab-entered measured values, never from these predictions.

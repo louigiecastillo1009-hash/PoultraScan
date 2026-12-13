@@ -1,0 +1,108 @@
+{
+  "artifact_kind": "experimental_topview_weight_candidate",
+  "model_id": "topview-kaggle-G_area_aspect_depth_ridge-26chickens",
+  "version": "0.1.0-experimental",
+  "approval_status": "experimental",
+  "activated": false,
+  "task": "estimate_live_weight_kg",
+  "model_type": "log-log ridge regression on dimensionless silhouette features",
+  "equation": "log(kg) = intercept + sum(coef_i * (log(feature_i) - mean_i) / std_i)",
+  "features": [
+    "mask_area_frac",
+    "mask_aspect",
+    "depth_separation"
+  ],
+  "feature_units": "fractions of the frame / ratios (NOT centimetres)",
+  "standardisation": {
+    "mean_log": [
+      -3.18353522088885,
+      0.5635535680832644,
+      -3.709881632616416
+    ],
+    "std_log": [
+      0.1181395657266993,
+      0.13539742483257905,
+      1.424641465971227
+    ]
+  },
+  "coefficients": [
+    0.09707482519183416,
+    -0.04870782058094646,
+    -0.03717884390053962
+  ],
+  "coefficient_layout": "see raw_coef: first element is the intercept when length == n_features + 1",
+  "raw_coef": [
+    0.8746769479374699,
+    0.09707482519183416,
+    -0.04870782058094646,
+    -0.03717884390053962
+  ],
+  "ridge_alpha": 1.0,
+  "supported_camera_angles": [
+    "top_view"
+  ],
+  "unsupported_camera_angles": [
+    "side_view",
+    "front_view",
+    "oblique",
+    "unknown"
+  ],
+  "calibration_required": false,
+  "calibration_available_in_training": false,
+  "supported_weight_range_kg": [
+    1.755,
+    2.775
+  ],
+  "training": {
+    "dataset": "kaggle-lucasheilbuthh-v2 (overhead barn videos, weights from filenames)",
+    "independent_chickens": 26,
+    "labelled_chickens_total": 39,
+    "frames_used": 97,
+    "frame_policy": "strict (framing READY, reliable mask, not touching edge, 1 detection)",
+    "aggregation": "median of eligible frames per chicken",
+    "features_sha256": "90bb1d095b5510e1400504c1d44abce0ffdaac7a8e2f3ad5e99e65dcd556dbdd"
+  },
+  "validation": {
+    "method": "leave-one-chicken-out on the same chickens",
+    "metrics": {
+      "features": [
+        "mask_area_frac",
+        "mask_aspect",
+        "depth_separation"
+      ],
+      "model": "ridge",
+      "n_chickens_evaluated": 26,
+      "coverage_of_labelled_chickens": 0.6666666666666666,
+      "mae_kg": 0.1787564251462213,
+      "rmse_kg": 0.2072074061572549,
+      "mape_pct": 7.544864266595736,
+      "research_score_100_minus_mape": 92.45513573340426,
+      "median_abs_error_kg": 0.20465,
+      "max_abs_error_kg": 0.3329,
+      "max_ape_pct": 13.615541922290388,
+      "r2_not_a_percentage": 0.5696273408168867,
+      "bias_kg": -0.002448573605677082,
+      "within_5pct": 34.61538461538461,
+      "within_10pct": 61.53846153846154,
+      "within_15pct": 100.0,
+      "mape_ci95": [
+        5.774800619624972,
+        9.180376787028814
+      ],
+      "within10_ci95": [
+        42.30769230769231,
+        76.92307692307693
+      ]
+    },
+    "kaggle_to_local_photos": "FAILED (0% within +-10%): not valid for handheld side/oblique photos",
+    "independent_validation": "none"
+  },
+  "trained_at": "2026-12-13T01:39:29+00:00",
+  "known_limitations": [
+    "Only 26-29 independent chickens; labels come from filenames and their measurement method is undocumented.",
+    "Top-down views with unknown camera height: pixel fractions confound size with distance.",
+    "Production-like framing validation rejects most overhead frames; coverage is partial.",
+    "Selected as the best of six declared configurations on the same chickens it is scored on: optimistic.",
+    "No top-view camera-angle classifier exists, so nothing can route a scan to this model."
+  ]
+}

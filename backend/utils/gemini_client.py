@@ -37,15 +37,13 @@ from services.oil_estimator import (  # noqa: E402
 
 
 def _compute_oil_ml(weight_kg: float) -> float:
+    """Retired. The fixed 10% fat / 80% rendering assumption is no longer used anywhere in prediction.
+
+    Oil is now estimated only by services.oil_estimator -> services.fat_oil_engine (research regression, or
+    "unavailable") from the finalized weight. This always returns 0.0 so a model-side payload can never carry an
+    assumption-based oil number; the scan service ignores this field in any case.
     """
-    Computes oil yield from an already-sanitized weight (kg) using the fixed
-    rendering formula above (~88.89 ml per kg). Returns 0.0 when the weight
-    is unusable so a failed weight never produces a fabricated oil number.
-    Rounded to the nearest whole millilitre.
-    """
-    if not weight_kg or weight_kg <= 0:
-        return 0.0
-    return round(min(weight_kg * OIL_YIELD_ML_PER_KG, MAX_REALISTIC_OIL_ML))
+    return 0.0
 
 
 class GeminiInsightsError(Exception):

@@ -90,16 +90,36 @@ class AIPredictionService:
         calibrated = getattr(chicken, "calibrated_weight_kg", None)
         chosen = select_weight(measured_weight, scale, calibrated, estimated_weight, ai_weight_enabled())
         weight, source, method = chosen["weight"], chosen["source"], chosen["method"]
+        # Same decision, now with the evidence behind it (tier, angle, calibration, fallback reason). A weight that
+        # only the unvalidated AI guess supports is withheld when the scan evidence is INSUFFICIENT for weight.
+        from services.scan_quality_tier import assess as tier_assess, signals_from
+        from services.weight_selection import select_with_provenance
+        tier = tier_assess(signals_from(chicken, screening, verified_scale=bool(scale)))
+        provenance = select_with_provenance(
+            measured_weight, scale, calibrated, estimated_weight, ai_weight_enabled(), tier=tier["tier"],
+            camera_angle=((screening or {}).get("camera_view") or {}).get("camera_angle"),
+            calibration_available=getattr(chicken, "scale_px_per_cm", None) is not None)
+        provenance["tier_reasons"], provenance["guidance"] = tier["reasons"], tier["guidance"]
+        if method == "legacy_visual" and provenance["weight"] is None:
+            weight = source = method = None
         oil = measured_oil if measured_oil is not None else estimated_oil
         oil_g = getattr(prediction, "estimated_oil_g", None) if prediction is not None else None
         oil_method = getattr(prediction, "oil_method", None) if prediction is not None else None
+        from services import fat_oil_engine
+        fat_g = getattr(prediction, "estimated_fat_g", None) if prediction is not None else None
+        fat_record = fat_oil_engine.parse_record(getattr(prediction, "fat_oil_estimate", None))
         if measured_oil is None and weight is not None and (method in ("user_measured", "scale_reading")
                                                            or (oil is None and oil_g is None)):
             # The weight arrived after the AI estimate (scale reading / user weight): derive the oil prediction
             # from THAT weight with the same deterministic function. Never keep oil computed from an earlier guess.
-            derived = estimate_oil(float(weight), 0.0 if method in ("user_measured", "scale_reading") else None)
+            derived = estimate_oil(float(weight), 0.0 if method in ("user_measured", "scale_reading") else None,
+                                   weight_source=method)
             oil, oil_g, oil_method = derived["estimated_oil_ml"], derived["estimated_oil_g"], derived["method"]
             estimated_oil = oil if oil is not None else estimated_oil
+            fat_g, fat_record = derived.get("estimated_fat_g"), fat_oil_engine.record_of(derived, internal=True)
+        if fat_record is None and oil_method == "assumption":
+            # Older scan: its oil came from the retired fixed assumption. Keep that provenance visible; never re-derive.
+            fat_record = {"status": "LEGACY", "prediction_method": "assumption", "model_status": "legacy_unvalidated"}
         from services.accuracy import weight_errors
         return {
             # The scanner's own predictions are kept apart from the actual weight, so accuracy can be judged.
@@ -111,10 +131,15 @@ class AIPredictionService:
             "effective_weight": float(weight) if weight is not None else None,
             "effective_oil_ml": float(oil) if oil is not None else None,
             "weight_status": weight_status(chicken, float(weight) if weight is not None else None,
-                                           **AIPredictionService._status_extras(prediction)),
-            "oil_status": oil_status(weight, {"estimated_oil_g": oil_g, "estimated_oil_ml": oil}),
+                                           **AIPredictionService._status_extras(prediction, provenance["guidance"])),
+            "oil_status": oil_status(weight, {"estimated_oil_g": oil_g, "estimated_oil_ml": oil,
+                                              "reason": (fat_record or {}).get("reason")}),
+            "estimated_fat_g": float(fat_g) if fat_g is not None else None,
+            "fat_oil": fat_oil_engine.public_record(fat_record),
+            "fat_oil_record": fat_record,   # internal: persisted/inspected by the backend, stripped from API output
             "weight_source": source,
             "weight_method": method,
+            "weight_provenance": provenance,
             # Only a scale reading is verified; calibrated/legacy are estimates.
             "weight_verified": method in ("user_measured", "scale_reading"),
             # Scale evidence behind the selected weight (None unless the scale was selected): lets the UI say
@@ -129,14 +154,17 @@ class AIPredictionService:
         }
 
     @staticmethod
-    def _status_extras(prediction) -> dict:
+    def _status_extras(prediction, guidance: list[str] | None = None) -> dict:
         """Specific capture-problem note and optional hints saved with a prediction's screening (older rows: none)."""
         try:
             data = json.loads(getattr(prediction, "health_screening", None) or "null") or {}
         except (TypeError, ValueError):
-            return {}
+            data = {}
         from services.weight_evidence import hints
-        return {"note": data.get("visual_weight_note"), "hints": hints(data)}
+        tips = list(dict.fromkeys(hints(data) + list(guidance or [])))      # capture guidance never blocks a result
+        if not data and not tips:
+            return {}
+        return {"note": data.get("visual_weight_note"), "hints": tips}
 
     @staticmethod
     def _mask_json(chicken) -> dict:
@@ -240,6 +268,12 @@ class AIPredictionService:
                 info["geometry"] = fuse_views((data.get("geometry") or None), (top.get("geometry") or None),
                                               same_session=top.get("user_confirmed") is not False)
             screening["scan_info"] = info
+            # Camera angle from the stored outline (no AI call); routes models by supported angle. Unknown stays unknown.
+            from scan_cv import view_angle
+            view = view_angle.classify({"solidity": data.get("solidity")} if data.get("solidity") is not None else None)
+            view["compatible_model_ids"] = [m.get("model_id") for m in
+                                            view_angle.compatible_models(view["camera_angle"], view_angle.approved_models())]
+            screening["camera_view"] = view
 
     @staticmethod
     def _attach_scale_readings(screenings, chickens, raw_photos) -> dict:
@@ -687,7 +721,10 @@ class AIPredictionService:
             weight_error = (((_load_weight_model() or {}).get("metrics") or {}).get("grouped_cv") or {}).get("mae_kg")
         elif weight_info["weight_method"] in ("user_measured", "scale_reading"):
             weight_error = 0.0
-        oil_est = estimate_oil(effective_weight, weight_error)
+        oil_est = estimate_oil(effective_weight, weight_error, weight_source=weight_info["weight_method"])
+        from services import fat_oil_engine
+        fat_record = fat_oil_engine.record_of(oil_est, internal=True)
+        public_oil = {k: v for k, v in oil_est.items() if k not in ("individual_yield_estimate_pct", "diagnostic")}
         estimated_oil = oil_est["estimated_oil_ml"]
         effective_oil = (
             float(measured_oil) if measured_oil is not None
@@ -709,6 +746,8 @@ class AIPredictionService:
             estimated_oil_ml=estimated_oil,
             estimated_oil_g=oil_est["estimated_oil_g"],
             oil_method=oil_est["method"] if oil_est["method"] != "unavailable" else None,
+            estimated_fat_g=oil_est.get("estimated_fat_g"),
+            fat_oil_estimate=json.dumps(fat_record) if fat_record else None,
             screening_status=screening["status"] if screening else None,
             health_screening=json.dumps(screening) if screening else None,
             knowledge_version=screening["knowledge_version"] if screening else None,
@@ -753,7 +792,9 @@ class AIPredictionService:
             "screening_status": screening["status"] if screening else None,
             "screening_label": screening["status_label"] if screening else None,
             "health_screening": screening,
-            "oil": oil_est,
+            "oil": public_oil,
+            "estimated_fat_g": oil_est.get("estimated_fat_g"),
+            "fat_oil": fat_oil_engine.public_record(fat_record),
             "estimated_oil_g": oil_est["estimated_oil_g"],
             "oil_method": oil_est["method"],
             "predicted_weight_kg": weight_info["predicted_weight_kg"],
@@ -761,6 +802,7 @@ class AIPredictionService:
             "weight_prediction_error": weight_info["weight_prediction_error"],
             "weight_source": weight_info["weight_source"],
             "weight_method": weight_info["weight_method"],
+            "weight_provenance": weight_info["weight_provenance"],
             "weight_basis": weight_info["weight_basis"],
             "weight_verified": weight_info["weight_verified"],
             "scale_evidence": weight_info["scale_evidence"],

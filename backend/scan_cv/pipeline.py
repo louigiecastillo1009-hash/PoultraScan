@@ -4,7 +4,7 @@ from __future__ import annotations
 import dataclasses
 from typing import Callable
 
-from . import gate, segmentation
+from . import counting, gate, segmentation
 from .calibration import calibrate
 from .config import ScanParams, load_params
 from .detector import detect, enhance
@@ -145,7 +145,8 @@ def drop_weak_when_confident(boxes: list[dict], params: ScanParams) -> tuple[lis
 
 
 def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
-            enhanced: bool | None = None, verifier: Callable[[bytes], dict | None] | None = None) -> dict:
+            enhanced: bool | None = None, verifier: Callable[[bytes], dict | None] | None = None,
+            count_checker: Callable[[bytes], dict | None] | None = None) -> dict:
     params = params or load_params()
     image = decode_image(image_bytes)
     h, w = image.shape[:2]
@@ -166,6 +167,9 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
     recognition = None
     if mode == SINGLE:
         boxes, ignored = drop_weak_when_confident(boxes, params)
+    # The one authoritative count: duplicates, background boxes and ambiguous extras are resolved here, once.
+    boxes, count_info = counting.resolve(image, boxes, params, single=(mode == SINGLE),
+                                         checker=count_checker if verifier is not None else None, image_bytes=image_bytes)
     if verifier is not None:
         boxes, recognition = recognise(image, image_bytes, boxes, weak, quality, params, verifier)
     detections = validate_detections(boxes, w, h, calibration, params)
@@ -206,14 +210,18 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         except Exception:                             # never let an optional component break the scan
             enrichment = {"error": True}
 
+    count_uncertain = count_info["state"] == "UNCERTAIN" and mode == SINGLE and len(detections) > 1
     if mode == SINGLE:
-        accepted = quality["ok"] and len(detections) == 1 and detections[0]["valid"]
+        accepted = quality["ok"] and len(detections) == 1 and detections[0]["valid"] and not count_uncertain
     else:
         accepted = quality["ok"] and any(d["valid"] for d in detections)
     verdict = recognition["verdict"] if recognition else None
     if verdict in ("UNCONFIRMED", "NO_CHICKEN"):
         accepted = False
     guide = guidance(mode, quality, detections, calibration)
+    if count_uncertain and quality["ok"] and verdict not in ("UNCONFIRMED", "NO_CHICKEN"):
+        guide = {"code": "COUNT_UNCERTAIN", "message": SCAN_MESSAGES["COUNT_UNCERTAIN"],
+                 "upload_message": UPLOAD_MESSAGES["COUNT_UNCERTAIN"], "can_capture": False, "severity": "blocking"}
     if verdict == "UNCONFIRMED" and quality["ok"]:
         guide = {"code": "UNCONFIRMED", "message": SCAN_MESSAGES["UNCONFIRMED"],
                  "upload_message": UPLOAD_MESSAGES["UNCONFIRMED"], "can_capture": False, "severity": "blocking"}
@@ -233,6 +241,7 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
             and params.allow_legacy_detector_fallback
         ),
         "detection_mode": detection_info,
+        "count_resolution": count_info,     # how the verified count was reached (no AI unless an ambiguity needed it)
         "ignored_low_confidence": ignored,  # single mode: weak boxes beside a confident chicken
         "distance_cm": None,  # never reported: no camera intrinsics to support it
     }

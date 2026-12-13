@@ -63,3 +63,58 @@ def mark_scale_applied(screening: dict | None) -> None:
                      else "Weight read from the scale in the photo.")
     else:
         block.update(applied=False)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Provenance-aware selection (additive; select_weight above is unchanged and still the single decision for method names)
+# ---------------------------------------------------------------------------------------------------------------------
+def select_with_provenance(measured_kg, scale: dict | None, calibrated_kg, ai_kg, ai_enabled: bool = True, *,
+                           tier: str | None = None, camera_angle: str | None = None,
+                           calibration_available: bool | None = None, approved_uncalibrated: dict | None = None,
+                           experimental: dict | None = None, experimental_enabled: bool = False,
+                           model_version: str | None = None) -> dict:
+    """Pick ONE weight by evidence, and record exactly why. Never averages, never corrects, never defaults.
+
+    Order: 1 typed weight / verified scale  2 approved calibrated regression  3 approved angle-compatible
+    uncalibrated model (``approved_uncalibrated`` = {kg, model_id, version})  4 compatible experimental model, only if
+    ``experimental_enabled``  5 existing independent AI estimate, only if its quality tier is not INSUFFICIENT
+    6 nothing: a ``fallback_reason``, never a substituted number.
+    An AI value can never replace a verified scale/typed weight (those are checked first and short-circuit).
+    """
+    skipped: list[dict] = []
+    base = {"quality_tier": tier, "camera_angle": camera_angle or "unknown",
+            "calibration_status": ("calibrated" if calibration_available else "unavailable"
+                                   if calibration_available is not None else "unknown")}
+
+    def done(weight, source, method, status, version=None):
+        return {"weight": weight, "source": source, "method": method, **base, "model_version": version,
+                "approval_status": status, "eligible": weight is not None,
+                "fallback_reason": None if weight is not None else (skipped[-1]["reason"] if skipped else "NO_EVIDENCE"),
+                "skipped": skipped}
+
+    if measured_kg is not None:
+        return done(measured_kg, "user", "user_measured", "user_entered")
+    if scale is not None:
+        return done(scale["kg"], "scale", "scale_reading", "verified_measurement")
+    if calibrated_kg is not None:
+        return done(calibrated_kg, "calibrated", "calibrated_regression", "experimental_unapproved", model_version)
+    skipped.append({"source": "calibrated", "reason": "CALIBRATION_UNAVAILABLE" if not calibration_available else "NO_MODEL_OUTPUT"})
+    if approved_uncalibrated and approved_uncalibrated.get("kg") is not None:
+        return done(approved_uncalibrated["kg"], "uncalibrated_model", "angle_compatible_regression", "approved",
+                    approved_uncalibrated.get("version"))
+    skipped.append({"source": "uncalibrated_model", "reason": "NO_APPROVED_ANGLE_COMPATIBLE_MODEL"})
+    if experimental and experimental_enabled and experimental.get("kg") is not None:
+        return done(experimental["kg"], "experimental_model", "experimental_regression", "experimental",
+                    experimental.get("version"))
+    skipped.append({"source": "experimental_model",
+                    "reason": "EXPERIMENTAL_DISABLED" if experimental else "NO_COMPATIBLE_EXPERIMENTAL_MODEL"})
+    if ai_kg is not None and ai_enabled:
+        if tier == "insufficient":
+            skipped.append({"source": "ai", "reason": "IMAGE_EVIDENCE_INSUFFICIENT"})
+        else:
+            return done(ai_kg, "ai", "legacy_visual", "unvalidated_estimate", model_version)
+    elif ai_kg is not None:
+        skipped.append({"source": "ai", "reason": "AI_ESTIMATE_DISABLED"})
+    else:
+        skipped.append({"source": "ai", "reason": "NO_AI_ESTIMATE"})
+    return done(None, None, None, None)

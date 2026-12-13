@@ -40,11 +40,11 @@ def test_no_weight_means_no_oil_estimate_not_zero():
         assert r["method"] == "unavailable" and r["estimated_oil_ml"] is None and r["estimated_oil_g"] is None
 
 
-def test_legacy_assumption_is_labelled_unvalidated():
+def test_fixed_assumption_is_retired_and_research_regression_is_used():
     r = estimate_oil(2.0, model={})
-    assert r["method"] == "assumption" and r["validated"] is False
-    assert r["estimated_oil_ml"] == round(2.0 * 1000 * 0.10 * 0.80 / 0.90)
-    assert "not validated" in r["basis"].lower()
+    assert r["method"] == "research_regression" and r["validated"] is False and r["model_status"] == "experimental"
+    assert r["estimated_oil_ml"] != round(2.0 * 1000 * 0.10 * 0.80 / 0.90)   # not the old 10% x 80% / 0.9 figure
+    assert r["estimated_oil_ml"] == pytest.approx(r["estimated_oil_g"] / 0.91, abs=0.1)
 
 
 def test_regression_model_used_inside_range_and_errors_propagate():
@@ -55,12 +55,14 @@ def test_regression_model_used_inside_range_and_errors_propagate():
     assert r["error_range"]["low_g"] == 80.0 and r["error_range"]["high_g"] == 100.0  # |slope| * dW
     assert estimate_oil(2.0, model=model)["error_range"] is None  # unknown error stays unknown
     # outside the trained range: do not extrapolate silently
-    assert estimate_oil(5.0, model=model)["method"] == "assumption"
+    r5 = estimate_oil(5.0, model=model)   # outside the approved model's range: never the old assumption
+    assert r5["method"] == "unavailable" and r5["estimated_oil_ml"] is None and r5["reason"] == "OIL_OUT_OF_RANGE"
 
 
-def test_legacy_error_range_scales_with_weight_error():
+def test_error_range_scales_with_weight_error():
     r = estimate_oil(2.0, weight_error_kg=0.1, model={})
-    assert r["error_range"]["high_ml"] > r["estimated_oil_ml"] > r["error_range"]["low_ml"]
+    assert r["error_range"]["high_g"] > r["estimated_oil_g"] > r["error_range"]["low_g"]
+    assert r["error_range"]["high_g"] - r["estimated_oil_g"] == pytest.approx(71.58878505 * 0.1, abs=0.1)
 
 
 # ---- metrics -----------------------------------------------------------------

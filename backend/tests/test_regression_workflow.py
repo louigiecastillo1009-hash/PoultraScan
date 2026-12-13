@@ -80,7 +80,7 @@ def test_oil_artifact_guard(tmp_path):
     assert oil_estimator.load_model(str(path)) is None and oil_estimator.last_problems()
     est = oil_estimator.estimate_oil(2.0, model=good)
     assert est["method"] == "regression" and est["estimated_oil_g"] == pytest.approx(125.0)
-    assert oil_estimator.estimate_oil(2.0, model=None)["method"] in ("assumption", "regression")
+    assert oil_estimator.estimate_oil(2.0, model=None)["method"] in ("research_regression", "regression")  # never "assumption"
 
 
 # ---- CSV row validation ----------------------------------------------------------------------

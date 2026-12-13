@@ -132,7 +132,10 @@ def test_uncalibrated_valid_chicken_keeps_labeled_legacy_estimate_when_enabled(e
     assert c["effective_weight"] == 2.1
     assert c["weight_method"] == "legacy_visual" and c["weight_experimental"] is True
     assert c["weight_verified"] is False
-    assert c["oil"]["method"] == "assumption" and c["oil"]["validated"] is False
+    # oil now comes from the research regression (2.1 kg is inside 1.6-2.5 kg), labelled experimental because the weight is
+    assert c["oil"]["method"] == "research_regression" and c["oil"]["validated"] is False
+    assert c["oil"]["experimental"] is True and c["oil"]["weight_provenance"] == "experimental_predicted"
+    assert c["fat_oil"]["weight_source"] == "legacy_visual" and "individual_yield_estimate_pct" not in c["oil"]
 
 
 def test_user_scale_weight_beats_calibrated(env, monkeypatch):
@@ -198,7 +201,9 @@ def test_http_response_contract_keeps_every_new_field(env, monkeypatch):
     assert chicken["validation_status"] == "READY" and chicken["weight_eligibility"] == "ELIGIBLE"
     assert chicken["screening_status"] == "NO_VISIBLE_ABNORMALITIES"
     assert chicken["health_screening"]["diagnosis_confirmed"] is False
-    assert chicken["confidence"] is None and chicken["oil"]["method"] in ("assumption", "regression")
+    assert chicken["confidence"] is None and chicken["oil"]["method"] == "unavailable"
+    # 1.5 kg is below the research range: oil is withheld with a structured reason, never an assumption
+    assert chicken["oil_status"]["reasons"][0]["code"] == "OIL_OUT_OF_RANGE" and chicken["estimated_fat_g"] is None
     # history path returns the same screening data
     hist = AIPredictionController.get_by_session(1, db)[0].model_dump()
     assert hist["health_screening"]["status"] == "NO_VISIBLE_ABNORMALITIES"

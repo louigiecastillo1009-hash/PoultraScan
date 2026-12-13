@@ -16,6 +16,9 @@ import os
 MODEL_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "models", "oil_model.json")
 
 # --- Legacy ASSUMPTION model (kept from the original app; NOT validated) ----
+# RETIRED from active prediction: estimate_oil() no longer falls back to it (it returns the research regression in
+# services.fat_oil_engine, or "unavailable"). The constants remain only so older code/history that refers to them
+# still imports; scans stored with oil_method == "assumption" keep that provenance and are never rewritten.
 # oil_ml = weight_kg * 1000 * fat_ratio * rendering_efficiency / density
 # These three constants have no verified source or experimental fit.
 OIL_FAT_RATIO = 0.10
@@ -116,17 +119,24 @@ def load_model(path: str = MODEL_FILE) -> dict | None:
     return None if _problems else candidate
 
 
-def estimate_oil(weight_kg, weight_error_kg: float | None = None, model: dict | None = None) -> dict:
-    """Predict extracted oil from live weight.
+def estimate_oil(weight_kg, weight_error_kg: float | None = None, model: dict | None = None,
+                 weight_source: str | None = None) -> dict:
+    """Predict extractable oil (and collected fat) from the finalized live weight.
 
-    weight_error_kg: absolute error of the weight input (e.g. the weight model's
-    validated MAE). Propagated through the linear relation: d(oil) = |slope| * d(weight).
-    Returns ``estimated_*`` = None when weight is unavailable (never a default).
+    Order: (1) an approved >=20-chicken ``oil_model.json`` inside its trained range (unchanged behaviour);
+    (2) otherwise the experimental research regression (services.fat_oil_engine) inside ITS supported range;
+    (3) otherwise "unavailable" with a reason. The old fixed 10% fat / 80% rendering assumption is never used.
+
+    weight_error_kg: absolute error of the weight input; propagated linearly (|slope| x error).
+    weight_source: the weight method that produced weight_kg (scale_reading, user_measured, ...), carried into the
+    result so experimental weights are labelled experimental.
     """
-    if weight_kg is None or not math.isfinite(float(weight_kg)) or float(weight_kg) <= 0:
+    from services import fat_oil_engine
+    w = fat_oil_engine.parse_weight(weight_kg)
+    if w is None:
         return {"estimated_oil_g": None, "estimated_oil_ml": None, "method": "unavailable",
-                "validated": False, "reason": "WEIGHT_UNAVAILABLE", "error_range": None, "basis": None}
-    w = float(weight_kg)
+                "validated": False, "reason": "WEIGHT_UNAVAILABLE", "error_range": None, "basis": None,
+                "estimated_fat_g": None, "status": "WEIGHT_UNAVAILABLE", "weight_source": weight_source}
     model = model if model is not None else load_model()
     if model:
         lo, hi = model.get("valid_range", {}).get("weight_kg", [0, math.inf])
@@ -141,13 +151,6 @@ def estimate_oil(weight_kg, weight_error_kg: float | None = None, model: dict | 
             return {"estimated_oil_g": round(oil_g, 1), "estimated_oil_ml": None,
                     "method": "regression", "validated": False, "reason": None, "error_range": rng,
                     "model_version": model.get("version"), "metrics": model.get("metrics"),
+                    "estimated_fat_g": None, "status": "OK", "weight_source": weight_source,
                     "basis": "Regression of extracted oil on live weight fitted to your measured data (experimental)."}
-        # outside trained range: fall through to the explicit assumption model
-    ml = round(min(w * OIL_YIELD_ML_PER_KG, MAX_REALISTIC_OIL_ML))
-    rng = None
-    if weight_error_kg is not None:
-        d = OIL_YIELD_ML_PER_KG * float(weight_error_kg)
-        rng = {"low_ml": round(max(0.0, ml - d)), "high_ml": round(ml + d),
-               "note": "Weight error only; the assumed constants carry additional unknown error."}
-    return {"estimated_oil_g": None, "estimated_oil_ml": ml, "method": "assumption",
-            "validated": False, "reason": None, "error_range": rng, "basis": LEGACY_BASIS}
+    return fat_oil_engine.estimate_fat_oil(w, weight_error_kg, weight_source)

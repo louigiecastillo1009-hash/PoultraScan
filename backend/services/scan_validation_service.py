@@ -24,6 +24,20 @@ def _vision_check(image_bytes: bytes):
     return verify_chicken(image_bytes)
 
 
+def _count_check(image_bytes: bytes) -> dict:
+    """Distinct-chicken count from the existing vision chain plus the dedicated independent verifier.
+    Only called for an AMBIGUOUS count on a final photo; failures simply leave the count uncertain."""
+    from ai import chicken_count
+    try:
+        first = _vision_check(image_bytes)
+    except Exception:  # noqa: BLE001
+        first = None
+    primary = first.get("count") if isinstance(first, dict) and first.get("present") is not None else None
+    if isinstance(first, dict) and first.get("present") is False:
+        primary = 0
+    return chicken_count.combine(primary, chicken_count.ask_secondary(image_bytes))
+
+
 def normalise_mode(mode: str | None) -> str:
     mode = (mode or MULTIPLE).lower()
     if mode not in VALID_MODES:
@@ -62,7 +76,7 @@ def validate_image(contents: bytes, mode: str | None, final: bool = False) -> di
     mode = normalise_mode(mode)
     jpeg = prepare_image(contents)
     try:
-        return analyze(jpeg, mode, verifier=_vision_check if final else None)
+        return analyze(jpeg, mode, verifier=_vision_check if final else None, count_checker=_count_check if final else None)
     except DetectorUnavailable:
         logger.exception("Chicken detector unavailable")
         # Never silently bypass validation when a dependency fails.

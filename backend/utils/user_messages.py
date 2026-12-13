@@ -89,6 +89,13 @@ WEIGHT_OIL_REASONS = {
     "OBSTRUCTED": ("Another chicken or object was blocking the view.", "Separate the chickens and scan again."),
     "WEIGHT_UNAVAILABLE": ("Chicken weight is needed to estimate oil.",
                            "Enter the chicken's weight to get an oil estimate."),
+    # Research-regression oil/fat estimate withheld (the rest of the scan is unaffected).
+    "OIL_OUT_OF_RANGE": ("Oil estimate unavailable for this weight range.",
+                         "The other results for this chicken are still valid."),
+    "OIL_MODEL_UNAVAILABLE": ("The oil estimate is turned off right now.",
+                              "The other results for this chicken are still valid."),
+    "OIL_INCONSISTENT": ("The oil estimate could not be checked, so it isn't shown.",
+                         "The other results for this chicken are still valid."),
 }
 
 # Optional tips shown alongside a result (they never block it).
@@ -96,6 +103,19 @@ WEIGHT_HINTS = {
     "SCALE_UNREADABLE": ("The weighing scale display couldn't be read.",
                          "For an exact weight, retake with the scale's display facing the camera and in focus."),
 }
+
+# Short capture guidance for the weight estimate (codes from services/scan_quality_tier.py). Never blocks capture.
+WEIGHT_HINTS.update({
+    "MOVE_CLOSER": ("The chicken is small in the photo.", "Move closer for a clearer scan."),
+    "STEP_BACK": ("The chicken fills too much of the photo.", "Step back a little so the whole chicken is visible."),
+    "KEEP_WHOLE_CHICKEN_VISIBLE": ("Part of the chicken is hidden.", "Keep the entire chicken visible."),
+    "HOLD_STEADY": ("The photo looks blurry.", "Hold the camera steadily."),
+    "MORE_LIGHT": ("The photo is too dark or too bright.", "Try again in even light."),
+    "ONE_CHICKEN_AT_A_TIME": ("More than one chicken is close to the target.", "Photograph one chicken at a time."),
+    "TRY_SIDE_VIEW": ("This looks like an overhead photo.", "Try a side-view photograph."),
+    "TRY_OVERHEAD": ("This photo was taken from the side.", "Try an overhead photograph."),
+    "AVOID_ZOOM": ("The photo was digitally zoomed.", "Avoid excessive digital zoom; move closer instead."),
+})
 
 WEIGHT_METHOD_TEXT = {
     "user_measured": "Weighed on a scale",
@@ -131,6 +151,7 @@ SCAN_MESSAGES = {
     "UNCONFIRMED": "We couldn't clearly identify the chicken. Take a clearer photo of the chicken.",
     "MULTIPLE": "More than one chicken detected.",
     "MULTIPLE_SINGLE": "Keep only one chicken in the frame.",
+    "COUNT_UNCERTAIN": "We couldn't confirm there is only one chicken. Keep the chicken clear of other objects.",
     "SEARCHING": "Position the chicken inside the frame.",
     "JUST_RIGHT": "Just right — Ready to capture.",
     "READY_TO_CAPTURE": "Ready to capture.",
@@ -152,7 +173,9 @@ UPLOAD_MESSAGES = {
     "LIGHTING": "Upload a brighter photo.",
     "TOO_BRIGHT": "Upload a photo without strong glare.",
     "UNCONFIRMED": "We couldn't clearly identify the chicken. Upload a clearer photo of the chicken.",
-    "MULTIPLE_SINGLE": "Upload a photo with only one chicken.",
+    "MULTIPLE_SINGLE": "Multiple chickens detected. Use Multiple Chicken Scan.",
+    "COUNT_UNCERTAIN": "We couldn't confirm there is only one chicken. Upload a clearer photo with the chicken apart from other objects.",
+    "NO_CHICKEN": "No chicken detected. Try a clearer photo.",
 }
 
 # --------------------------------------------------------------------------- errors

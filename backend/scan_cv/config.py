@@ -27,6 +27,8 @@ class ScanParams:
     min_box_side_fraction: float = 0.03   # shorter box side vs. the image's shorter side
     min_aspect: float = 0.25              # width / height outside this range => not a bird
     max_aspect: float = 4.0
+    count_weak_below: float = 0.65        # second boxes under this that the classifier also rejects are background
+    part_overlap: float = 0.50            # partial overlap (share of the smaller box) that may be one bird seen twice
     containment_suppress: float = 0.85    # box this fraction inside a bigger, stronger box => drop
     inference_size: int = 640
     # --- enhanced (tiled) detection: only for large photos with small or no detections ---

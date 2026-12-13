@@ -7,7 +7,7 @@ from utils.scan_estimation import supported_market_ready
 
 
 @pytest.mark.parametrize("provider", ["gemini", "openrouter"])
-def test_scan_estimates_keep_image_mapping_and_calculate_oil(monkeypatch, provider):
+def test_scan_estimates_keep_image_mapping_and_carry_no_assumed_oil(monkeypatch, provider):
     payload = [
         {"image_id": "image_2", "estimated_weight": 1.2, "weight_confidence": 40, "market_ready": True},
         {"image_id": "image_1", "estimated_weight": 2.4, "weight_confidence": 60, "market_ready": True},
@@ -28,7 +28,8 @@ def test_scan_estimates_keep_image_mapping_and_calculate_oil(monkeypatch, provid
         monkeypatch.setattr(openrouter_vision, "client", SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=generate))))
         result = openrouter_vision.get_disease_insights_batch_openrouter(items)
     assert [r["estimated_weight"] for r in result] == [2.4, 1.2]
-    assert [r["estimated_oil_ml"] for r in result] == [213, 107]
+    # the fixed-assumption oil formula is retired: provider payloads never carry an oil number
+    assert [r["estimated_oil_ml"] for r in result] == [0.0, 0.0]
     assert all(r["market_ready"] is False for r in result)
 
 

@@ -1,0 +1,2 @@
+# Research datasets (e.g. the ~2.4 GB Kaggle set) are never tracked or deployed.
+/backend/datasets/

@@ -63,7 +63,7 @@ export default function TotalsFooter({
             Oil (Est.)
             <MdInfoOutline
               className="cursor-help text-xs text-muted"
-              title="Estimated from body weight using an assumed fat percentage and rendering efficiency. Actual oil yield may vary depending on breed, age, sex, body condition, and rendering method."
+              title="Estimated from research data using each chicken's weight; chickens outside the studied weight range are not included. Actual extraction results may vary."
             />
           </p>
           <p className="mt-1.5 font-display text-[1.8rem] font-medium leading-none text-ink">

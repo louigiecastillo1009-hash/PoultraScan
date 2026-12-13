@@ -35,7 +35,7 @@ def _log_model_status():
         from services.measurement_status import model_diagnostics
         info = model_diagnostics()
         weight = "ready" if info["weight_model"]["configured"] else "NOT CONFIGURED (WEIGHT_MODEL_NOT_CONFIGURED)"
-        oil = "ready" if info["oil_model"]["configured"] else "not configured (assumption-based estimate only)"
+        oil = "ready" if info["oil_model"]["configured"] else "not configured (research fat/oil regression is used instead; see fat_oil_research_models)"
         if info["weight_model"]["problems"]:
             weight = "REJECTED (WEIGHT_MODEL_INVALID): " + "; ".join(info["weight_model"]["problems"])
         detector = "present" if info["detector_file_present"] else "MISSING"

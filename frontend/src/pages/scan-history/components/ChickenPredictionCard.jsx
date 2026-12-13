@@ -70,9 +70,14 @@ export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
               icon={MdOpacity}
               label={chicken.oil_source === 'user' ? 'Oil (measured)' : 'Oil (estimated)'}
               value={chicken.display_oil_ml != null
-                ? `${chicken.oil_source === 'user' ? '' : '~'}${Math.round(chicken.display_oil_ml)} mL`
-                : 'Not estimated'}
+                ? (chicken.oil_is_research && chicken.oil_source !== 'user'
+                  ? `~${Number(chicken.display_oil_ml).toFixed(1)} mL`
+                  : `${chicken.oil_source === 'user' ? '' : '~'}${Math.round(chicken.display_oil_ml)} mL`)
+                : (chicken.oil_unavailable_message ? 'Unavailable for this weight' : 'Not estimated')}
             />
+            {chicken.oil_is_research && chicken.display_fat_g != null && chicken.oil_source !== 'user' && (
+              <DetailStat icon={MdOpacity} label="Fat (estimated)" value={`~${Math.round(chicken.display_fat_g)} g`} />
+            )}
             <DetailStat
               icon={MdHealthAndSafety}
               label="Market Ready"

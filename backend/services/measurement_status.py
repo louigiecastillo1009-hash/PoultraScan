@@ -46,7 +46,8 @@ def weight_status(chicken, effective_weight, note: str | None = None, hints: lis
 def oil_status(effective_weight, oil_estimate: dict) -> dict:
     if oil_estimate.get("estimated_oil_g") is not None or oil_estimate.get("estimated_oil_ml") is not None:
         return {"available": True, "reasons": []}
-    return {"available": False, "reasons": [_reason("WEIGHT_UNAVAILABLE")]}
+    code = oil_estimate.get("reason")
+    return {"available": False, "reasons": [_reason(code if code in _REASONS else "WEIGHT_UNAVAILABLE")]}
 
 
 def model_diagnostics() -> dict:
@@ -60,7 +61,13 @@ def model_diagnostics() -> dict:
     from services import oil_estimator
     rejected = last_problems()
     oil = oil_estimator.load_model()
+    from services import fat_oil_engine
+    research = fat_oil_engine.load_models()
     return {
+        "fat_oil_research_models": {"enabled": fat_oil_engine.enabled(),
+                                    "fat_version": (research["fat"] or {}).get("version"),
+                                    "oil_version": (research["oil"] or {}).get("version"),
+                                    "status": "experimental", "problems": research["problems"]},
         "weight_model": {"configured": weight is not None, "version": (weight or {}).get("version"),
                          "failure_code": None if weight else ("WEIGHT_MODEL_INVALID" if rejected
                                                               else "WEIGHT_MODEL_NOT_CONFIGURED"),
