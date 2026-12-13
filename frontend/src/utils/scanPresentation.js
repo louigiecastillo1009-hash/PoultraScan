@@ -6,7 +6,7 @@ export const HEALTH_STATE = {
   unclear: {
     key: 'unclear',
     label: 'Health assessment unclear',
-    detail: 'Some areas of the chicken were not visible clearly.',
+    detail: 'Some areas of the chicken were not visible clearly. Try a clearer photo or another angle.',
     severity: 'UNKNOWN',
   },
 };
@@ -30,9 +30,60 @@ export function healthState(chicken) {
   return HEALTH_STATE.unclear;
 }
 
-const num = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+const num = (v) => {
+  if (v == null || typeof v === 'boolean' || (typeof v === 'string' && v.trim() === '')) return null;
+  if (typeof v !== 'number' && typeof v !== 'string') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
 
+// ---- numerical presentation policy (the ONLY place numbers are formatted for scan results) ------------------------
+// Calculations always use full-precision backend values. These functions only decide what to SHOW and never feed back.
+//   primary fat / oil volume : whole number, TRUNCATED (never rounded), "<1" for a positive value below one
+//   scientific details        : fixed decimals (2 for g / mL / %), formatted once from the full-precision value
+//   weight                    : the backend already truncated it to one decimal; it is displayed, never recomputed
+// Unavailable (null/undefined/''/NaN/Infinity/negative) returns null: it is never turned into 0.
+export function formatWholeEstimate(value) {
+  const n = num(value);
+  if (n == null || n < 0) return null;
+  if (n > 0 && n < 1) return '<1';
+  return String(Math.trunc(n));
+}
+
+export function formatScientific(value, decimals = 2) {
+  const n = num(value);
+  return n == null ? null : n.toFixed(decimals);
+}
+
+export const formatPercent = (value, decimals = 2) => {
+  const t = formatScientific(value, decimals);
+  return t == null ? null : `${t}%`;
+};
+
+export function formatWeightKg(value) {
+  const n = num(value);
+  return n == null || n <= 0 ? null : String(n);   // backend-truncated one-decimal weight (or the raw reading as received)
+}
+
+// One decimal is kept ONLY for values a person typed in (measured oil), where truncating would hide their own data.
 export const oneDecimal = (v) => (num(v) == null ? null : (Math.round(Number(v) * 10) / 10).toFixed(1));
+
+// Authoritative full-precision estimates from the backend record (the stored DB columns are coarser).
+export function authoritativeOilMl(chicken) {
+  const research = ['research_regression', 'allometric_regression'].includes(chicken?.oil_method);
+  if (chicken?.oil_source === 'user' || !research) return num(chicken?.display_oil_ml);
+  return num(chicken?.fat_oil?.estimated_oil_ml) ?? num(chicken?.display_oil_ml);
+}
+
+export function authoritativeFatG(chicken) {
+  return num(chicken?.fat_oil?.estimated_fat_g) ?? num(chicken?.display_fat_g);
+}
+
+// Total over chickens: sum the authoritative values, then format the total once.
+export function totalOil(chickens) {
+  const values = (chickens ?? []).map(authoritativeOilMl).filter((v) => v != null);
+  return values.length ? values.reduce((a, b) => a + b, 0) : null;
+}
 
 // Which oil text to show. Values are formatted only; an unavailable oil estimate is one concise message.
 export function oilView(chicken) {
@@ -40,40 +91,46 @@ export function oilView(chicken) {
   const fo = chicken?.fat_oil || {};
   const experimental = chicken?.oil_method === 'allometric_regression' || fo.is_extrapolated === true;
   const research = chicken?.oil_method === 'research_regression' || experimental;
-  const ml = num(chicken?.display_oil_ml);
+  const ml = authoritativeOilMl(chicken);
   if (measured && ml != null) return { kind: 'measured', value: oneDecimal(ml), unit: 'mL', badge: null, note: 'You entered this value' };
-  if (ml == null) {
+  if (ml == null || ml < 0) {
     const why = chicken?.oil_unavailable_message;
     return { kind: 'unavailable', value: null, unit: null, badge: null, note: why || 'Calculated as soon as a weight is entered' };
   }
   if (experimental) {
     return {
-      kind: 'experimental', value: oneDecimal(ml), unit: 'mL', badge: 'Experimental estimate',
+      kind: 'experimental', value: formatWholeEstimate(ml), unit: 'mL', badge: 'Experimental estimate',
       note: 'Estimated beyond the current research weight range.',
     };
   }
   if (research) {
-    return { kind: 'research', value: oneDecimal(ml), unit: 'mL', badge: 'Research estimate', note: 'Estimated from research data.' };
+    return { kind: 'research', value: formatWholeEstimate(ml), unit: 'mL', badge: 'Research estimate', note: null };
   }
-  return { kind: 'legacy', value: String(Math.round(ml)), unit: 'mL', badge: null, note: 'Earlier estimate, unvalidated' };
+  return { kind: 'legacy', value: formatWholeEstimate(ml), unit: 'mL', badge: null, note: 'Earlier estimate, unvalidated' };
 }
 
 // Estimated (never detected, never total body) fat from the research regression.
 export function fatView(chicken) {
   const research = chicken?.oil_method === 'research_regression' || chicken?.oil_method === 'allometric_regression';
-  const g = num(chicken?.display_fat_g);
-  if (!research || chicken?.oil_source === 'user' || g == null) return null;
-  return { value: oneDecimal(g), unit: 'g', badge: 'Research estimate' };
+  const value = formatWholeEstimate(authoritativeFatG(chicken));
+  if (!research || chicken?.oil_source === 'user' || value == null) return null;
+  return { value, unit: 'g', badge: 'Research estimate' };
 }
 
 const WEIGHT_SOURCE_LABEL = {
   scale: 'Scale reading', user: 'Entered by you', ai: 'Estimated from the photo',
   calibrated_regression: 'Calibrated estimate',
 };
-const fixed = (v, d = 2) => (num(v) == null ? null : Number(v).toFixed(d));
+const fixed = formatScientific;
 
 // Weight shown on the main card: the one-decimal weight the regression used (backend-truncated). Everything else
 // (market readiness, accuracy) keeps using the raw weight; it is shown in the research details.
+export function weightText(chicken) {
+  const processed = num(chicken?.fat_oil?.display_weight_kg ?? chicken?.fat_oil?.processed_weight_kg);
+  if (processed != null) return processed.toFixed(1);          // the backend's one-decimal weight, shown as received
+  return formatWeightKg(chicken?.display_weight);
+}
+
 export function displayWeight(chicken) {
   const processed = num(chicken?.fat_oil?.display_weight_kg ?? chicken?.fat_oil?.processed_weight_kg);
   return processed ?? num(chicken?.display_weight);
@@ -93,7 +150,7 @@ export function researchDetails(chicken) {
 
   const weightRows = [];
   if (num(fo.raw_weight_kg) != null) weightRows.push(['Original weight', `${fo.raw_weight_kg} kg`]);
-  if (num(fo.processed_weight_kg) != null) weightRows.push(['Weight used for calculation', `${fo.processed_weight_kg} kg`]);
+  if (num(fo.processed_weight_kg) != null) weightRows.push(['Weight used for calculation', `${formatScientific(fo.processed_weight_kg, 1)} kg`]);
   if (fo.weight_processing_method === 'truncate_one_decimal') weightRows.push(['Weight processing', 'Truncated to one decimal place']);
   const src = WEIGHT_SOURCE_LABEL[chicken?.weight_source];
   if (src) weightRows.push(['Weight source', src]);
@@ -131,9 +188,12 @@ export function researchDetails(chicken) {
   method.push(['Beyond the observed range', fo.is_extrapolated ? 'Yes' : 'No']);
   sections.push({ title: 'Methodology', rows: method });
 
-  const notes = ['Fat and oil values are research-based estimates of potential extraction results. Actual quantities may vary.'];
+  const notes = ['Main results are truncated for readability. Scientific calculations retain their original precision.',
+    'Fat and oil values are research-based estimates of potential extraction results. Actual quantities may vary.'];
   if (fo.is_extrapolated) {
     notes.push('This estimate is outside the observed research weight range and has not been independently validated.');
+  } else if (fo.raw_within_observed_research_range === false) {
+    notes.push('The original weight is above the observed research range; the one-decimal weight used for the calculation falls inside it.');
   }
   return { sections, extrapolated: fo.is_extrapolated === true, notes };
 }

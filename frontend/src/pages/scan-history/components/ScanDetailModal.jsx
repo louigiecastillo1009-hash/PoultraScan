@@ -20,6 +20,7 @@ import ChickenPredictionCard from './ChickenPredictionCard';
 import ManualScanLog from './ManualScanLog';
 import DetailStat from './DetailStat';
 import StatusBadge from './StatusBadge';
+import { formatWholeEstimate } from '../../../utils/scanPresentation';
 
 export default function ScanDetailModal({ scan, onClose }) {
   const [chickens, setChickens] = useState([]);
@@ -144,7 +145,7 @@ export default function ScanDetailModal({ scan, onClose }) {
             label="Oil (Est.)"
             value={
               scan.estimated_total_oil_ml != null
-                ? `~${Math.round(scan.estimated_total_oil_ml)} mL`
+                ? `~${formatWholeEstimate(scan.estimated_total_oil_ml) ?? 0} mL`
                 : 'Not recorded'
             }
           />

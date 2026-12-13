@@ -14,6 +14,7 @@ import {
   ViewModeToggle,
 } from './index';
 import { presentChicken } from './resultPresentation';
+import { totalOil } from '../../../utils/scanPresentation';
 
 const VIEW_STORAGE_KEY = 'ai_scan_results_view';
 
@@ -35,7 +36,7 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
     [chickens]
   );
   const totalOilMl = useMemo(
-    () => Math.round(chickens.reduce((sum, c) => sum + (c.display_oil_ml ?? 0), 0)),
+    () => totalOil(chickens),
     [chickens]
   );
   const marketReadyCount = chickens.filter((chicken) => chicken.market_ready).length;

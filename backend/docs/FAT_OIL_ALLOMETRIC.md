@@ -85,3 +85,16 @@ optimistic; this is development evidence, not independent validation.
 ## Open scientific question
 Whether "Collected Fat" is fat only or fat plus skin is not stated in the repository, so the target keeps its
 "collected fat" label until the researchers confirm.
+
+## Numerical presentation policy and final validation
+
+**Display policy (frontend only, `frontend/src/utils/scanPresentation.js`).** Primary estimated fat (g) and oil volume (mL) are shown as
+whole numbers by *truncation* (`formatWholeEstimate`; positive values below 1 show `<1`; null/empty/NaN/Infinity/negative are
+unavailable, never 0). Research details show 2 decimals, formatted once from the backend's full-precision values. Weight is the
+backend's one-decimal truncated value. Totals sum the authoritative values and are truncated once. Display values never feed back into
+calculation, validation, yield, export or storage. Example (1.962 kg): fat 168.69 g -> "168 g", oil 62.65 mL -> "62 mL"; the prediction error
+versus the measured 162 g / 59.34 mL is unchanged.
+
+**Reproduce:** `python scripts/report_fat_oil_validation.py` (A fitted, B leave-one-chicken-out, C photo scans = unavailable);
+`python scripts/evaluate_unseen_fat_oil.py --predictions P.jsonl --measurements M.csv` (independent chickens only; refuses training ids,
+post-measurement predictions, duplicates; never trains). Independent unseen-chicken accuracy is **pending**.

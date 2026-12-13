@@ -876,21 +876,21 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenCard.jsx": {
-    "mtime": 1797133252.3781204,
-    "seen": 1797133399.704503,
-    "ast_hash": "bd476b9ff0cd56fb62dd5fc47149c395",
+    "mtime": 1797136568.9043603,
+    "seen": 1797136862.1306827,
+    "ast_hash": "d43a29007f8f4004f368934f3fae410d",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenList.jsx": {
-    "mtime": 1797133281.4572926,
-    "seen": 1797133399.7045076,
-    "ast_hash": "3b314daa3d620d42e9df4264a8d5b94a",
+    "mtime": 1797136568.9234264,
+    "seen": 1797136862.130685,
+    "ast_hash": "152e1faac1e57f1f7efadf4671ca2e9b",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenTable.jsx": {
-    "mtime": 1797133281.441926,
-    "seen": 1797133399.704511,
-    "ast_hash": "dd8974fee7199faf8083809fa5b4aac7",
+    "mtime": 1797136568.9406207,
+    "seen": 1797136862.1306872,
+    "ast_hash": "23639ce1a5e55a21d6a9ccea75ece8bb",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/FarmRequiredModal.jsx": {
@@ -906,9 +906,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ResultsView.jsx": {
-    "mtime": 1797066919.5540667,
-    "seen": 1797067028.2510307,
-    "ast_hash": "0337c5ed39c53c47c246f01f4f2b58b6",
+    "mtime": 1797136576.5098634,
+    "seen": 1797136862.1316442,
+    "ast_hash": "aaf643688801384174acee292c32aaf6",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ScanningView.jsx": {
@@ -918,9 +918,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/TotalsFooter.jsx": {
-    "mtime": 1797123258.1104808,
-    "seen": 1797123412.1433797,
-    "ast_hash": "223537fe6851c62ee2e0460c0cfa3cc2",
+    "mtime": 1797136576.5454507,
+    "seen": 1797136862.1326346,
+    "ast_hash": "434cf2a44ebe97375765702551ef924f",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ViewModeToggle.jsx": {
@@ -1368,9 +1368,9 @@
     "semantic_hash": "939aec0355074013df684ef5b8c30516"
   },
   "frontend/src/pages/scan-history/components/ChickenPredictionCard.jsx": {
-    "mtime": 1797133309.411928,
-    "seen": 1797133399.72506,
-    "ast_hash": "32afe1525b4c6413c574f0d5e238de8c",
+    "mtime": 1797136568.9416203,
+    "seen": 1797136862.1513746,
+    "ast_hash": "a40a49e97dadd0c8cb7eb452170b52c4",
     "semantic_hash": ""
   },
   "frontend/src/pages/scan-history/components/ConfirmDeleteModal.jsx": {
@@ -1416,9 +1416,9 @@
     "semantic_hash": "04e6b7dcf3bab7d3e6cd9afbf5447224"
   },
   "frontend/src/pages/scan-history/components/ScanDetailModal.jsx": {
-    "mtime": 1797133366.9062982,
-    "seen": 1797133399.7263613,
-    "ast_hash": "a5e84d1b115f2bb67876e9afcedd8a41",
+    "mtime": 1797136576.582448,
+    "seen": 1797136862.1527712,
+    "ast_hash": "1bb1a426a5cd219826338106fa7a4607",
     "semantic_hash": ""
   },
   "frontend/src/pages/scan-history/components/ScanRow.jsx": {
@@ -4452,9 +4452,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/resultPresentation.js": {
-    "mtime": 1797133231.5124772,
-    "seen": 1797133399.7073088,
-    "ast_hash": "548eb01ab5d7e5e4e897bd51a5ef34e2",
+    "mtime": 1797136576.6097922,
+    "seen": 1797136862.13296,
+    "ast_hash": "0f866b3c198b0a122a75bae97a5c483e",
     "semantic_hash": ""
   },
   "backend/tests/test_visual_scan_estimates.py": {
@@ -4482,15 +4482,15 @@
     "semantic_hash": ""
   },
   "backend/utils/market_readiness.py": {
-    "mtime": 1796969264.1509516,
-    "seen": 1796969789.561617,
-    "ast_hash": "5dae2fb376e129629260adc711081a1d",
+    "mtime": 1797136363.3765607,
+    "seen": 1797136862.1205628,
+    "ast_hash": "084e2f033df34421923b9a2165e7be4f",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/MeasurementEditor.jsx": {
-    "mtime": 1797066479.1732006,
-    "seen": 1797066604.7446854,
-    "ast_hash": "b8627ffb1cb6b57d5229465f2f0b4dda",
+    "mtime": 1797136576.6077816,
+    "seen": 1797136862.1311643,
+    "ast_hash": "83deea6ea44d80e8487ea029e64eb8f1",
     "semantic_hash": ""
   },
   "backend/migrations/versions/a7b3c9d1e2f4_add_oil_correction.py": {
@@ -6228,9 +6228,9 @@
     "semantic_hash": ""
   },
   "backend/services/fat_oil_engine.py": {
-    "mtime": 1797132071.727116,
-    "seen": 1797133399.680285,
-    "ast_hash": "aa6a48855ca9843f1d387593d87f04d2",
+    "mtime": 1797136315.2424135,
+    "seen": 1797136862.1070704,
+    "ast_hash": "af2d10a3406e8743cea5486acaa936e0",
     "semantic_hash": ""
   },
   "backend/services/fat_oil_training.py": {
@@ -6240,9 +6240,9 @@
     "semantic_hash": ""
   },
   "backend/tests/test_fat_oil_engine.py": {
-    "mtime": 1797132182.760899,
-    "seen": 1797133399.6861155,
-    "ast_hash": "4e8328969dbbce34400251f0d24faa2a",
+    "mtime": 1797134671.6047273,
+    "seen": 1797136862.1129398,
+    "ast_hash": "93ee953fd84827a93de5904d0209b717",
     "semantic_hash": ""
   },
   "backend/models/candidates/weight_candidate_topview-kaggle-G_area_aspect_depth_ridge-26chickens.json": {
@@ -6342,9 +6342,9 @@
     "semantic_hash": ""
   },
   "backend/services/fat_oil_science.py": {
-    "mtime": 1797132130.2778096,
-    "seen": 1797133399.6802883,
-    "ast_hash": "eb27ab48146156ca60227d03aea41739",
+    "mtime": 1797134607.276809,
+    "seen": 1797136862.1070735,
+    "ast_hash": "e44c17b8faa06730953060581f20be96",
     "semantic_hash": ""
   },
   "backend/services/scan_quality_tier.py": {
@@ -6360,21 +6360,21 @@
     "semantic_hash": ""
   },
   "backend/tests/test_fat_oil_allometric.py": {
-    "mtime": 1797132271.4892323,
-    "seen": 1797133399.686112,
-    "ast_hash": "fd5a7f33a9cf8469704919220f7b6910",
+    "mtime": 1797136639.6983626,
+    "seen": 1797136862.1129365,
+    "ast_hash": "ab534b162ea62e4caa14e89f19d490c6",
     "semantic_hash": ""
   },
   "frontend/src/utils/scanPresentation.js": {
-    "mtime": 1797132717.0577013,
-    "seen": 1797133399.7307887,
-    "ast_hash": "6f4429a7f852046453f4b51516f97992",
+    "mtime": 1797136617.0522096,
+    "seen": 1797136862.155331,
+    "ast_hash": "d4dbc147249bf22d8bcf9ac3f7f5c427",
     "semantic_hash": ""
   },
   "frontend/src/utils/scanPresentation.test.mjs": {
-    "mtime": 1797133309.5976489,
-    "seen": 1797133399.730792,
-    "ast_hash": "863c3951022133d34e912f9b254fd640",
+    "mtime": 1797136594.5074475,
+    "seen": 1797136862.155334,
+    "ast_hash": "c747a844615929b7b4d53ae7a3fc13ac",
     "semantic_hash": ""
   },
   "backend/docs/DISTANCE_ROBUSTNESS.md": {
@@ -6384,9 +6384,39 @@
     "semantic_hash": ""
   },
   "backend/docs/FAT_OIL_ALLOMETRIC.md": {
-    "mtime": 1797133383.202658,
-    "seen": 1797133399.731939,
-    "ast_hash": "371c8cb15f5ee48f7c4959ef6fb1baf6",
+    "mtime": 1797137269.121241,
+    "seen": 1797137276.5531707,
+    "ast_hash": "6326b9aa786772acbf5f1d47791f5c10",
+    "semantic_hash": ""
+  },
+  "backend/scripts/benchmark_fat_oil_architectures.py": {
+    "mtime": 1797134636.2149467,
+    "seen": 1797136862.1002717,
+    "ast_hash": "fe813cd52883f11fc3d5f0a5344988f9",
+    "semantic_hash": ""
+  },
+  "backend/scripts/evaluate_unseen_fat_oil.py": {
+    "mtime": 1797136494.2504501,
+    "seen": 1797136862.1029437,
+    "ast_hash": "4d04836e2e4e72477c98cb9e1cf2ad2a",
+    "semantic_hash": ""
+  },
+  "backend/scripts/report_fat_oil_validation.py": {
+    "mtime": 1797136458.767248,
+    "seen": 1797136862.105393,
+    "ast_hash": "861090eb2fa904b8050d11e245fd4ffa",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_unseen_evaluation.py": {
+    "mtime": 1797136494.3920493,
+    "seen": 1797136862.1176388,
+    "ast_hash": "02a497f74d9e74a922eae35187eac980",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/ai-scan/components/ResearchDetails.jsx": {
+    "mtime": 1797135089.6191814,
+    "seen": 1797136862.1316411,
+    "ast_hash": "6f939f0553cf864bd411bd0a0c9b414a",
     "semantic_hash": ""
   },
   "backend/package-lock.json": {

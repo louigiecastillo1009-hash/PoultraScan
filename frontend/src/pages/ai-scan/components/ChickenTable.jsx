@@ -1,4 +1,4 @@
-import { healthState, oilView, researchDetails } from '../../../utils/scanPresentation';
+import { healthState, oilView, researchDetails, weightText } from '../../../utils/scanPresentation';
 import { Fragment, useState } from 'react';
 import {
   MdChevronRight,
@@ -16,6 +16,8 @@ function oilCell(chicken) {
 
 export default function ChickenTable({ chickens }) {
   const [expanded, setExpanded] = useState(null);
+  // The column only exists when at least one chicken has a confidence value (no column of empty cells).
+  const showConfidence = chickens.some((chicken) => chicken.confidence != null);
 
   const th =
     'whitespace-nowrap px-4 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-olive';
@@ -32,7 +34,7 @@ export default function ChickenTable({ chickens }) {
               <th className={th}>Severity</th>
               <th className={th}>Weight</th>
               <th className={th}>Oil yield</th>
-              <th className={th}>Confidence</th>
+              {showConfidence && <th className={th}>Confidence</th>}
               <th className={th}>Market Ready</th>
               <th className={`${th} text-right`}>Details</th>
             </tr>
@@ -75,21 +77,23 @@ export default function ChickenTable({ chickens }) {
                     <td className={`${td} text-[#4C4E3E] whitespace-nowrap`}>
                       {chicken.display_weight == null
                         ? 'Enter weight'
-                        : `${['user', 'scale'].includes(chicken.weight_source) ? '' : '~'}${chicken.display_weight} kg`}
+                        : `${['user', 'scale'].includes(chicken.weight_source) ? '' : '~'}${weightText(chicken)} kg`}
                     </td>
                     <td className={`${td} text-[#4C4E3E] whitespace-nowrap`}>
                       {oilCell(chicken)}
                     </td>
+                    {showConfidence && (
                     <td className={td}>
                       <span className="inline-flex items-center gap-2">
                         <span className="w-16 h-1.5 bg-[#DDE3CF] rounded-full overflow-hidden">
                           <span className="block h-full bg-[#4D6938] rounded-full" style={{ width: `${chicken.confidence ?? 0}%` }} />
                         </span>
                         <span className="text-xs font-bold text-[#4D6938]">
-                          {chicken.confidence == null ? 'Not provided' : `${Math.round(chicken.confidence)}%`}
+                          {chicken.confidence == null ? '' : `${Math.round(chicken.confidence)}%`}
                         </span>
                       </span>
                     </td>
+                    )}
                     <td className={td}>
                       <span className={`text-xs font-medium ${chicken.market_ready ? 'text-[#4D6938]' : 'text-[#6F7160]'}`}>
                         {chicken.market_ready_label}
@@ -114,7 +118,7 @@ export default function ChickenTable({ chickens }) {
 
                   {isOpen && (
                     <tr className="border-b border-ink/10 bg-cream-deep/30 last:border-b-0">
-                      <td colSpan={8} className="px-4 py-4">
+                      <td colSpan={showConfidence ? 8 : 7} className="px-4 py-4">
                         <div className="flex flex-col gap-2.5 max-w-3xl">
                           {isUncertain && chicken.reasoning && (
                             <p className="text-xs text-[#9E6726] bg-[#F7EFD9] border border-[#E8D7B4] rounded-lg px-3 py-2 leading-relaxed">

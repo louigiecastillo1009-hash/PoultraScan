@@ -2,6 +2,7 @@ import { GiChicken } from 'react-icons/gi';
 import { MdInfoOutline } from 'react-icons/md';
 
 import { Surface } from '../../../components/index';
+import { formatWholeEstimate, oneDecimal } from '../../../utils/scanPresentation';
 
 export default function TotalsFooter({
   chickens,
@@ -67,7 +68,7 @@ export default function TotalsFooter({
             />
           </p>
           <p className="mt-1.5 font-display text-[1.8rem] font-medium leading-none text-ink">
-            {hasOil ? `${oilIsAllUser ? '' : '~'}${Math.round(totalOilMl ?? 0)}` : 'Not estimated'}
+            {hasOil ? `${oilIsAllUser ? '' : '~'}${oilIsAllUser ? oneDecimal(totalOilMl) : (formatWholeEstimate(totalOilMl) ?? '0')}` : 'Not estimated'}
             {hasOil && (
               <span className="ml-1 text-[12px] font-medium text-muted">mL</span>
             )}

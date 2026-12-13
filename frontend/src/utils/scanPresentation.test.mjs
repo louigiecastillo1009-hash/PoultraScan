@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { displayWeight, fatView, healthState, oilView, researchDetails } from './scanPresentation.js';
+import { authoritativeOilMl, displayWeight, fatView, formatPercent, formatScientific, formatWholeEstimate, healthState, oilView, researchDetails, totalOil, weightText } from './scanPresentation.js';
 import { presentChicken } from '../pages/ai-scan/components/resultPresentation.js';
 
 const scan938 = {
@@ -13,7 +13,7 @@ const scan938 = {
 test('inconclusive screening is "unclear" even when the backend stored severity NONE / healthy true', () => {
   const s = healthState({ severity: 'NONE', healthy: true, health_screening: { status: 'INSUFFICIENT_VISUAL_EVIDENCE' } });
   assert.equal(s.label, 'Health assessment unclear');
-  assert.equal(s.detail, 'Some areas of the chicken were not visible clearly.');
+  assert.equal(s.detail, 'Some areas of the chicken were not visible clearly. Try a clearer photo or another angle.');
   assert.ok(!/healthy|no visible/i.test(s.label + s.detail));
 });
 
@@ -25,9 +25,9 @@ test('exactly three health states', () => {
   assert.equal(healthState({}).label, 'Health assessment unclear');
 });
 
-test('the experimental oil value is shown with its labels and one decimal', () => {
+test('the experimental oil value is shown with its labels as a truncated whole number', () => {
   const v = oilView(scan938);
-  assert.equal(v.value, '12.3');
+  assert.equal(v.value, '12');
   assert.equal(v.badge, 'Experimental estimate');
   assert.equal(v.note, 'Estimated beyond the current research weight range.');
 });
@@ -40,7 +40,7 @@ test('in-range research oil is a research estimate; unavailable shows one messag
 });
 
 test('fat is an estimate of collected fat, shown only for research methods and never when oil is user-measured', () => {
-  assert.deepEqual(fatView(scan938), { value: '67.5', unit: 'g', badge: 'Research estimate' });
+  assert.deepEqual(fatView(scan938), { value: '67', unit: 'g', badge: 'Research estimate' });
   assert.equal(fatView({ display_fat_g: 10, oil_method: 'assumption' }), null);
   assert.equal(fatView({ ...scan938, oil_source: 'user' }), null);
 });
@@ -94,4 +94,65 @@ test('details never mention an average yield and omit anything the backend did n
 test('presentChicken recognises the allometric method as a research estimate', () => {
   assert.equal(presentChicken({ oil_method: 'allometric_regression', estimated_oil_ml: 12.26 }).oil_is_research, true);
   assert.equal(presentChicken({ oil_method: 'assumption' }).oil_is_research, false);
+});
+
+test('values are formatted once from the full-precision backend value (no double rounding)', () => {
+  const c = { display_oil_ml: 62.65, display_fat_g: 168.7, oil_method: 'research_regression',
+    fat_oil: { status: 'OK', estimated_oil_ml: 62.647632741, estimated_fat_g: 168.691588785, estimated_oil_g: 57.009345794, estimated_oil_yield_pct: 33.795013850, density_g_ml: 0.91 } };
+  assert.equal(oilView(c).value, '62');
+  assert.equal(fatView(c).value, '168');
+  const lines = researchDetails(c).sections.flatMap((x) => [...x.rows.map(([l, v]) => `${l}: ${v}`), x.calculation]).filter(Boolean);
+  assert.ok(lines.includes('Estimated oil volume: 62.65 mL'));
+  assert.ok(lines.includes('Estimated individual oil yield: 33.80%'));
+  assert.ok(lines.includes('Estimated collected fat: 168.69 g'));     // the details never use the truncated 168 / 62
+});
+
+test('truncation, not rounding: the primary fat and oil values (task table)', () => {
+  const cases = [[168.69, '168'], [168.99, '168'], [162.0, '162'], [62.65, '62'], [62.99, '62'], [11.16, '11'], [171.9, '171'],
+    [192.21, '192'], [63.97, '63'], [303.61, '303'], [78.38, '78'], [0, '0'], [0.4, '<1'], [0.99, '<1'], [1, '1'], ['62.65', '62']];
+  for (const [input, expected] of cases) assert.equal(formatWholeEstimate(input), expected, String(input));
+});
+
+test('unavailable and invalid values are never shown as zero', () => {
+  for (const bad of [null, undefined, '', '   ', NaN, Infinity, -Infinity, -1, -0.5, 'abc', true, {}]) {
+    assert.equal(formatWholeEstimate(bad), null, String(bad));
+  }
+  assert.equal(oilView({ display_oil_ml: -3, oil_method: 'research_regression' }).kind, 'unavailable');
+  assert.equal(fatView({ display_fat_g: NaN, oil_method: 'research_regression' }), null);
+});
+
+test('scientific, percentage and weight formatting', () => {
+  assert.equal(formatScientific(57.009345794), '57.01');
+  assert.equal(formatScientific(null), null);
+  assert.equal(formatPercent(33.795013850), '33.80%');
+  assert.equal(formatPercent(undefined), null);
+  assert.equal(weightText({ fat_oil: { processed_weight_kg: 3 }, display_weight: 3 }), '3.0');
+  assert.equal(weightText({ fat_oil: { processed_weight_kg: 1.9 }, display_weight: 1.962 }), '1.9');
+  assert.equal(weightText({ display_weight: 1.75 }), '1.75');          // no backend weight record: shown as received, never re-truncated here
+});
+
+test('formatting never mutates or feeds back into the source data', () => {
+  const c = Object.freeze({ display_oil_ml: 62.65, oil_method: 'research_regression',
+    fat_oil: Object.freeze({ status: 'OK', estimated_oil_ml: 62.647632741, estimated_fat_g: 168.691588785, estimated_oil_g: 57.009345794, estimated_oil_yield_pct: 33.79501385, density_g_ml: 0.91 }) });
+  oilView(c); fatView(c); researchDetails(c); oilView(c);
+  assert.equal(c.fat_oil.estimated_oil_ml, 62.647632741);
+  assert.equal(authoritativeOilMl(c), 62.647632741);
+});
+
+test('totals sum the authoritative values and are truncated once (not the sum of truncated values)', () => {
+  const mk = (ml) => ({ display_oil_ml: Math.round(ml * 100) / 100, oil_method: 'research_regression', fat_oil: { status: 'OK', estimated_oil_ml: ml } });
+  const chickens = [mk(62.647), mk(78.381), mk(11.158)];
+  assert.ok(Math.abs(totalOil(chickens) - 152.186) < 1e-9);
+  assert.equal(formatWholeEstimate(totalOil(chickens)), '152');            // 62 + 78 + 11 would have been 151
+  assert.equal(totalOil([]), null);
+});
+
+test('zero is a real value and is not treated as missing', () => {
+  assert.equal(oilView({ display_oil_ml: 0, oil_method: 'research_regression' }).kind, 'research');
+  assert.equal(oilView({ display_oil_ml: 0, oil_method: 'research_regression' }).value, '0');
+});
+
+test('details say when only the truncated weight is inside the observed range', () => {
+  const c = { fat_oil: { status: 'OK', estimated_oil_g: 99, estimated_oil_ml: 108, density_g_ml: 0.91, is_extrapolated: false, raw_within_observed_research_range: false } };
+  assert.ok(researchDetails(c).notes.some((n) => n.includes('original weight is above the observed research range')));
 });

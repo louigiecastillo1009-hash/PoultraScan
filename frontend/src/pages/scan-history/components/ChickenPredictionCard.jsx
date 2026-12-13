@@ -13,7 +13,7 @@ import DetailStat from './DetailStat';
 import { presentChicken } from '../../ai-scan/components/resultPresentation';
 import MeasurementEditor from '../../ai-scan/components/MeasurementEditor';
 import ResearchDetails from '../../ai-scan/components/ResearchDetails';
-import { fatView, healthState, oilView } from '../../../utils/scanPresentation';
+import { fatView, healthState, oilView, weightText } from '../../../utils/scanPresentation';
 
 export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
   chicken = presentChicken(chicken);
@@ -66,7 +66,7 @@ export default function ChickenPredictionCard({ chicken, onMeasurementSaved }) {
               icon={MdScale}
               label={['user', 'scale'].includes(chicken.weight_source) ? 'Weight (measured)' : 'Weight (estimated)'}
               value={chicken.display_weight != null
-                ? `${['user', 'scale'].includes(chicken.weight_source) ? '' : '~'}${chicken.display_weight} kg`
+                ? `${['user', 'scale'].includes(chicken.weight_source) ? '' : '~'}${weightText(chicken)} kg`
                 : 'No estimate'}
             />
             {fat && <DetailStat icon={MdOpacity} label="Fat (estimated)" value={`~${fat.value} g`} />}

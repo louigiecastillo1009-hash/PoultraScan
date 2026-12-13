@@ -336,3 +336,79 @@ def test_prediction_is_computed_from_the_artifact_not_looked_up_from_research_re
         assert not imported & {"csv", "pandas", "sqlalchemy", "database"}
         assert "read_csv" not in called and "load_dataset" not in called
         assert not any("oil_yield_results" in v or "chicken_oil" in v for v in literals)
+
+
+@pytest.mark.parametrize("raw,processed,form,proc_in,raw_in", [
+    (1.599, 1.5, "allometric", False, False), (1.600, 1.6, "linear", True, True), (1.601, 1.6, "linear", True, True),
+    (2.499, 2.4, "linear", True, True), (2.500, 2.5, "linear", True, True), (2.501, 2.5, "linear", True, False),
+    (2.599, 2.5, "linear", True, False), (2.600, 2.6, "allometric", False, False)])
+def test_boundary_selection_reports_raw_and_processed_range_status_separately(raw, processed, form, proc_in, raw_in):
+    r = est(raw)
+    assert (r["raw_weight_kg"], r["processed_weight_kg"], r["regression_form"]) == (raw, processed, form)
+    assert r["within_observed_research_range"] is proc_in and r["raw_within_observed_research_range"] is raw_in
+    assert r["is_extrapolated"] is (not proc_in)
+
+
+@pytest.mark.parametrize("raw", [0.5, 0.75, 0.938, 1.0, 1.248, 1.568, 1.599])
+def test_lighter_chickens_use_the_experimental_model_with_consistent_values(raw):
+    r = est(raw)
+    assert r["processed_weight_kg"] == float(S.truncate_weight_kg(raw)) and r["raw_weight_kg"] == raw
+    if r["processed_weight_kg"] < 0.8:
+        assert r["status"] == "OUT_OF_EXPERIMENTAL_RANGE" and r["estimated_oil_g"] is None
+    else:
+        assert r["regression_form"] == "allometric" and r["is_extrapolated"] is True and r["experimental"] is True
+        assert 0 < r["estimated_oil_g"] <= r["estimated_fat_g"] <= r["processed_weight_kg"] * 1000
+        assert r["estimated_oil_ml"] == pytest.approx(r["estimated_oil_g"] / 0.91, abs=1e-9)
+        assert r["estimated_oil_yield_pct"] == pytest.approx(r["estimated_oil_g"] / r["estimated_fat_g"] * 100, abs=1e-9)
+
+
+def test_values_keep_full_precision_so_the_frontend_formats_once():
+    r = est(1.9)
+    assert r["estimated_oil_ml"] == pytest.approx(62.647632741, abs=1e-6)       # not the 2-dp 62.65
+    assert r["estimated_oil_yield_pct"] == pytest.approx(33.795013850, abs=1e-6)
+
+
+def test_disabled_flag_never_falls_back_to_the_linear_model_for_out_of_range_weights(monkeypatch):
+    monkeypatch.setenv(FLAG, "false")
+    for raw in (0.938, 1.599, 2.6, 3.0):
+        r = est(raw)
+        assert r["status"] == "OUT_OF_SUPPORTED_RANGE" and r["estimated_oil_g"] is None and r["regression_form"] is None
+
+
+def test_market_readiness_rule_is_unchanged_and_its_note_states_the_market_criterion_not_the_health_message():
+    from utils.market_readiness import decide_market_readiness
+    r = decide_market_readiness(1.962, "INSUFFICIENT_VISUAL_EVIDENCE")
+    assert (r["market_status"], r["market_ready"], r["market_ready_label"]) == ("PENDING_ASSESSMENT", False, "Needs further checking")
+    assert "weight meets the 1.5 kg target" in r["market_ready_note"].lower()
+    assert "clearer photo" not in r["market_ready_note"]                 # the retake advice lives in the health section
+    assert decide_market_readiness(1.4, "INSUFFICIENT_VISUAL_EVIDENCE")["market_status"] == "NOT_MARKET_READY"
+    assert decide_market_readiness(1.568, "NO_VISIBLE_ABNORMALITIES")["market_ready"] is True   # raw weight, not truncated 1.5
+
+
+@pytest.mark.parametrize("raw,processed,fat_trunc,ml_trunc,fat_2dp,ml_2dp", [
+    (0.938, 0.9, 63, 11, 63.97, 11.16), (1.962, 1.9, 168, 62, 168.69, 62.65),
+    (2.130, 2.1, 192, 78, 192.21, 78.38), (3.000, 3.0, 303, 171, 303.61, 171.90)])
+def test_reference_cases_keep_full_precision_through_the_api_and_truncate_only_for_display(raw, processed, fat_trunc, ml_trunc, fat_2dp, ml_2dp):
+    from schemas.ai_prediction_schema import MeasurementResponseSchema
+    out = AIPredictionService._effective_values(
+        SimpleNamespace(measured_weight_kg=raw, measured_oil_ml=None, measured_fat_weight_g=None, measured_oil_weight_g=None,
+                        weight_source=None, scale_px_per_cm=None, weight_eligibility=None, validation_status=None,
+                        detected_chicken_id=1, tracking_id=1), None)
+    fields = set(MeasurementResponseSchema.model_fields)
+    payload = {k: v for k, v in out.items() if k in fields}
+    payload["detected_chicken_id"] = 1
+    fo = json.loads(MeasurementResponseSchema(**payload).model_dump_json())["fat_oil"]       # what the frontend receives
+    assert fo["processed_weight_kg"] == processed and fo["raw_weight_kg"] == raw
+    assert math.floor(fo["estimated_fat_g"]) == fat_trunc and math.floor(fo["estimated_oil_ml"]) == ml_trunc
+    assert fo["estimated_fat_g"] == pytest.approx(fat_2dp, abs=0.006) and fo["estimated_oil_ml"] == pytest.approx(ml_2dp, abs=0.006)
+    assert fo["estimated_fat_g"] != round(fo["estimated_fat_g"], 2)                          # not pre-rounded for presentation
+    # scientific relations hold on the UNtruncated values
+    assert fo["estimated_oil_yield_pct"] == pytest.approx(fo["estimated_oil_g"] / fo["estimated_fat_g"] * 100, abs=1e-9)
+    assert fo["estimated_oil_ml"] == pytest.approx(fo["estimated_oil_g"] / 0.91, abs=1e-9)
+    assert fo["estimated_oil_yield_pct"] != pytest.approx(math.floor(fo["estimated_oil_ml"]) * 0.91 / math.floor(fo["estimated_fat_g"]) * 100, abs=1e-6)
+
+
+def test_physical_validation_runs_on_unrounded_values():
+    ok = eng.consistency_problems(1.9, 168.6916, 57.0093, 0.91)
+    assert ok == []
+    assert eng.consistency_problems(1.9, 57.0, 57.0000001, 0.91)            # oil a hair above fat is still rejected

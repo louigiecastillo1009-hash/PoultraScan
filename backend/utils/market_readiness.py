@@ -102,7 +102,8 @@ def decide_market_readiness(weight_kg, screening_status) -> dict:
                    "Possible health signs were seen. Check them before deciding to sell.")
     if screening_status == "INSUFFICIENT_VISUAL_EVIDENCE":
         return out("PENDING_ASSESSMENT", MARKET_LABELS["PENDING_ASSESSMENT"],
-                   "The photo did not show enough to check health. Take a clearer photo or another angle.")
+                   f"The weight meets the {target:g} kg target. A clear health check is also needed before this chicken "
+                   f"counts as ready for market.")
     if weight_kg is None:
         return out("PENDING_ASSESSMENT", MARKET_LABELS["NEEDS_WEIGHT"],
                    f"No weight yet. Weigh the chicken and enter it. The market target is at least {target:g} kg for {MARKET_TARGET_LABEL}s.")

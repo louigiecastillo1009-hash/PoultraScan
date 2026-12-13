@@ -9,7 +9,7 @@ import { Button } from '../../../components/index';
 import HealthScreeningPanel from './HealthScreeningPanel';
 import MeasurementEditor from './MeasurementEditor';
 import ResearchDetails from './ResearchDetails';
-import { displayWeight, fatView, healthState, oilView, researchDetails } from '../../../utils/scanPresentation';
+import { fatView, healthState, oilView, researchDetails, weightText } from '../../../utils/scanPresentation';
 
 export default function ChickenCard({ chicken, onMeasurementSaved }) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -33,7 +33,7 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
   const weightValue =
     chicken.display_weight == null
       ? 'Enter weight'
-      : `${weightIsMeasured ? '' : '~'}${displayWeight(chicken)}`;
+      : `${weightIsMeasured ? '' : '~'}${weightText(chicken)}`;
   const oilWithheld = oil.kind === 'unavailable' && chicken.display_weight != null
     && Boolean(chicken.oil_unavailable_message);
   const oilValue = oil.kind === 'unavailable' ? (oilWithheld ? 'Unavailable' : 'After weight') : oil.value;
@@ -52,7 +52,7 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
       </p>
       <p className="mt-3 text-sm text-muted">
         {chicken.display_weight != null
-          ? `Your entered weight: ${chicken.display_weight} kg${chicken.display_oil_ml != null ? ` · oil: ${Math.round(chicken.display_oil_ml)} mL` : ''}.`
+          ? `Your entered weight: ${weightText(chicken)} kg${oil.kind !== 'unavailable' ? ` · oil: ${oil.value} mL` : ''}.`
           : 'No confirmed health result or weight estimate from this photo.'}
       </p>
       <div className="mt-3">
@@ -86,7 +86,8 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
       </header>
 
       <div className="flex flex-1 flex-col gap-4 p-5">
-        {chicken.reasoning && <p className="text-sm text-muted">{chicken.reasoning}</p>}
+        {/* When the assessment is unclear, the AI's explanation repeats the health message; it lives in View health details. */}
+        {chicken.reasoning && health.key !== 'unclear' && <p className="text-sm text-muted">{chicken.reasoning}</p>}
 
         <div className="grid grid-cols-2 gap-4 border-y border-ink/10 py-4">
           <div>
@@ -143,7 +144,6 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
                 <span className="ml-1 text-[11px] font-medium text-muted">{fat.unit}</span>
               </p>
               <p className="mt-1 text-xs text-muted">{fat.badge}</p>
-              <p className="mt-0.5 text-[9.5px] text-muted">Not measured or detected body fat.</p>
             </div>
           )}
         </div>
@@ -169,8 +169,13 @@ export default function ChickenCard({ chicken, onMeasurementSaved }) {
               {oil.badge}
             </span>
           )}
-          <p className="mt-1 text-[10.5px] leading-snug text-muted">{oil.note}</p>
+          {oil.note && <p className="mt-1 text-[10.5px] leading-snug text-muted">{oil.note}</p>}
         </div>
+        {(fat || oil.kind === 'research' || oil.kind === 'experimental') && (
+          <p className="-mt-2 text-[10.5px] leading-snug text-muted">
+            Fat and oil are estimates of potential extraction results, not direct measurements.
+          </p>
+        )}
 
         {chicken.confidence != null && (
         <div>

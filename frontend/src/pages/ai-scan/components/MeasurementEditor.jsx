@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { apiRequest } from '../../../api/apiClient';
+import { formatWholeEstimate } from '../../../utils/scanPresentation';
 
 /**
  * Optional user correction for one chicken observation.
@@ -163,7 +164,7 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             step="1"
             value={oil}
             disabled={busy}
-            placeholder={chicken.estimated_oil_ml != null ? `AI ~${Math.round(chicken.estimated_oil_ml)}` : 'optional'}
+            placeholder={chicken.estimated_oil_ml != null ? `AI ~${formatWholeEstimate(chicken.estimated_oil_ml) ?? ''}` : 'optional'}
             onChange={(event) => setOil(event.target.value)}
             className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]"
           />

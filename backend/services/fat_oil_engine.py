@@ -237,15 +237,17 @@ def _finish(w, form, fat_m, oil_m, weight_error_kg, weight_source, supported, ex
     if weight_error_kg is not None and _finite(weight_error_kg) and weight_error_kg >= 0:
         d_oil = abs(_slope(form, oil_m, w)) * weight_error_kg
         d_fat = abs(_slope(form, fat_m, w)) * weight_error_kg
-        rng = {"low_g": round(max(0.0, oil_g - d_oil), 2), "high_g": round(oil_g + d_oil, 2),
-               "fat_low_g": round(max(0.0, fat_g - d_fat), 2), "fat_high_g": round(fat_g + d_fat, 2),
+        rng = {"low_g": max(0.0, oil_g - d_oil), "high_g": oil_g + d_oil,
+               "fat_low_g": max(0.0, fat_g - d_fat), "fat_high_g": fat_g + d_fat,
                "note": "Propagated from the weight error only; excludes the regression's own error."}
     return {
-        "estimated_fat_g": round(fat_g, 2), "estimated_oil_g": round(oil_g, 2),
-        "estimated_oil_ml": round(oil_volume_ml(oil_g, density), 2),
+        # FULL precision: rounding is a presentation concern (frontend formats 1 dp on the card, 2 dp in the details),
+        # so values are never rounded twice. Stored DB columns are coarser; the record in fat_oil_estimate is exact.
+        "estimated_fat_g": fat_g, "estimated_oil_g": oil_g,
+        "estimated_oil_ml": oil_volume_ml(oil_g, density),
         # ratio of the two INDIVIDUAL predictions (never an average or fixed yield); shown only in research details
-        "individual_yield_estimate_pct": round(individual_yield_pct(oil_g, fat_g), 2) if fat_g > 0 else None,
-        "estimated_oil_yield_pct": round(individual_yield_pct(oil_g, fat_g), 2) if fat_g > 0 else None,
+        "individual_yield_estimate_pct": individual_yield_pct(oil_g, fat_g) if fat_g > 0 else None,
+        "estimated_oil_yield_pct": individual_yield_pct(oil_g, fat_g) if fat_g > 0 else None,
         "architecture": "direct_allometric" if extrapolated else "direct_linear",
         "method": ALLOMETRIC_METHOD if extrapolated else PREDICTION_METHOD,
         "prediction_method": ALLOMETRIC_METHOD if extrapolated else PREDICTION_METHOD,
@@ -283,7 +285,12 @@ def estimate_fat_oil(weight_kg, weight_error_kg: float | None = None, weight_sou
     except ValueError as exc:
         return {**_unavailable("WEIGHT_UNAVAILABLE", "WEIGHT_UNAVAILABLE", weight_source, str(exc)), **fields}
     fields.update(processed_weight_kg=processed, display_weight_kg=processed)
-    return {**_estimate(processed, weight_error_kg, weight_source, models), **fields}
+    out = {**_estimate(processed, weight_error_kg, weight_source, models), **fields}
+    # Truncation can move a chicken INTO the observed range (2.599 -> 2.5). The ORIGINAL weight is judged separately so
+    # it is never presented as inside the research range when it is not.
+    sr = out.get("supported_weight_range_kg")
+    out["raw_within_observed_research_range"] = (sr["min"] <= raw <= sr["max"]) if sr else None
+    return out
 
 
 def _estimate(weight_kg, weight_error_kg: float | None = None, weight_source: str | None = None,
@@ -327,7 +334,7 @@ def _estimate(weight_kg, weight_error_kg: float | None = None, weight_source: st
 _RECORD_KEYS = ("raw_weight_kg", "processed_weight_kg", "display_weight_kg", "weight_processing_method",
                 "estimated_fat_g", "estimated_oil_g", "estimated_oil_ml", "estimated_oil_yield_pct", "architecture",
                 "status", "prediction_status", "reason", "prediction_method", "regression_form", "model_status",
-                "experimental", "is_extrapolated", "within_observed_research_range", "weight_source", "weight_provenance",
+                "experimental", "is_extrapolated", "within_observed_research_range", "raw_within_observed_research_range", "weight_source", "weight_provenance",
                 "fat_model_version", "oil_model_version", "fat_model_id", "oil_model_id", "density_g_ml",
                 "training_sample_count", "supported_weight_range_kg", "observed_research_range_kg",
                 "experimental_range_kg", "user_note")

@@ -1,4 +1,4 @@
-import { healthState, oilView, researchDetails } from '../../../utils/scanPresentation';
+import { healthState, oilView, researchDetails, weightText } from '../../../utils/scanPresentation';
 import { useState } from 'react';
 import {
   MdChevronRight,
@@ -67,14 +67,18 @@ export default function ChickenList({ chickens }) {
                   <span>
                     {chicken.display_weight == null
                       ? 'Weight estimate unavailable'
-                      : `${['user', 'scale'].includes(chicken.weight_source) ? 'Actual' : 'Est.'} ${chicken.display_weight} kg`}
+                      : `${['user', 'scale'].includes(chicken.weight_source) ? 'Actual' : 'Est.'} ${weightText(chicken)} kg`}
                   </span>
                   <span className="h-1 w-1 rounded-full bg-line-strong" />
                   <span>
                     {oilCell(chicken)}
                   </span>
-                  <span className="h-1 w-1 rounded-full bg-line-strong" />
-                  <span>{chicken.confidence == null ? 'confidence not provided' : `${Math.round(chicken.confidence)}% confidence`}</span>
+                  {chicken.confidence != null && (
+                    <>
+                      <span className="h-1 w-1 rounded-full bg-line-strong" />
+                      <span>{`${Math.round(chicken.confidence)}% confidence`}</span>
+                    </>
+                  )}
                 </span>
               </span>
 
