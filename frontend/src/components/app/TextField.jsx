@@ -17,16 +17,13 @@ export default function TextField({
   return (
     <div className={className}>
       {label && (
-        <label
-          htmlFor={fieldId}
-          className="mb-2 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-olive"
-        >
+        <label htmlFor={fieldId} className="mb-1.5 block text-xs font-semibold text-soft">
           {label}
         </label>
       )}
       <div className="relative">
         {Icon && (
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
             <Icon className="text-base" />
           </span>
         )}
@@ -34,7 +31,7 @@ export default function TextField({
           id={fieldId}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error || hint ? `${fieldId}-help` : undefined}
-          className={`input-field ${Icon ? 'pl-11' : ''} ${trailing ? 'pr-12' : ''} ${
+          className={`input-field ${Icon ? 'pl-10' : ''} ${trailing ? 'pr-12' : ''} ${
             error ? 'border-critical/60 focus:border-critical' : ''
           } ${inputClassName}`}
           {...inputProps}
@@ -44,7 +41,7 @@ export default function TextField({
       {(error || hint) && (
         <p
           id={`${fieldId}-help`}
-          className={`mt-1.5 text-[11px] leading-4 ${error ? 'font-medium text-critical' : 'text-muted'}`}
+          className={`mt-1 text-xs leading-4 ${error ? 'font-medium text-critical' : 'text-muted'}`}
         >
           {error || hint}
         </p>

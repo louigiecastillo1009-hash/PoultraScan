@@ -1,13 +1,17 @@
-import { MdHistory, MdRefresh } from 'react-icons/md';
+import { useState } from 'react';
+import { MdDeleteOutline, MdHistory, MdOutlineVisibility, MdRefresh } from 'react-icons/md';
 
-import { Badge, Button, EmptyState, Notice } from '../../../components/index';
+import { ActionMenu, Button, EmptyState, Notice } from '../../../components/index';
 import Surface from '../../../components/app/Surface';
 import { PoultryScanLoader } from '../../../components/ui';
 import { useRecentScans } from '../hooks/useRecentScan';
+import { deleteScanSession } from '../api/scanApi';
+import ConfirmDeleteModal from '../../scan-history/components/ConfirmDeleteModal';
+import ScanDetailModal from '../../scan-history/components/ScanDetailModal';
 import ScanStatusBadge from './ScanStatusBadge';
 
 function formatDate(value) {
-  if (!value) return '—';
+  if (!value) return 'Not recorded';
   return new Date(value).toLocaleString(undefined, {
     month: 'short',
     day: 'numeric',
@@ -17,44 +21,86 @@ function formatDate(value) {
 }
 
 function formatScanType(value) {
-  if (!value) return '—';
-  const label = String(value).replaceAll('_', ' ');
+  if (!value) return 'Not recorded';
+  const label = String(value).replaceAll('_', ' ').toLowerCase();
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export default function RecentScansTable({ farmId }) {
+export default function RecentScansTable({ farmId, farmName = '', location = '' }) {
   const { scans, loading, error, refetch } = useRecentScans(farmId);
+  const [viewing, setViewing] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
+
+  // The detail window was built for history records; a session carries the same ids and dates.
+  const asDetail = (scan) => ({
+    scan_session_id: scan.id,
+    farm_name: farmName,
+    location,
+    status: scan.status,
+    scan_type: scan.scan_type,
+    started_at: scan.started_at,
+    finished_at: scan.finished_at,
+  });
+
+  const confirmDelete = async () => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteScanSession(toDelete.id);
+      setToDelete(null);
+      refetch();
+    } catch (err) {
+      setDeleteError(err.message || 'Couldn’t delete the scan. Try again.');
+      setToDelete(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const menuFor = (scan) => (
+    <ActionMenu
+      label={`Actions for scan on ${formatDate(scan.started_at)}`}
+      items={[
+        {
+          label: 'View chickens',
+          icon: MdOutlineVisibility,
+          onSelect: () => setViewing(scan),
+          disabled: scan.status === 'PROCESSING',
+        },
+        { label: 'Delete scan', icon: MdDeleteOutline, danger: true, onSelect: () => setToDelete(scan) },
+      ]}
+    />
+  );
 
   return (
     <Surface padding="none" className="overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-ink/10 px-5 py-4 sm:px-6 sm:py-5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <h2 className="font-display text-[1.25rem] font-medium tracking-[-0.02em] text-ink">
-            Recent Scans
-          </h2>
-          {!loading && !error && scans.length > 0 && (
-            <Badge tone="neutral" size="sm">
-              {scans.length} total
-            </Badge>
-          )}
-        </div>
+      <div className="border-b border-line px-4 py-3">
+        <h2 className="text-[15px] font-semibold text-ink">Recent scans</h2>
       </div>
 
+      {deleteError && (
+        <div className="border-b border-line p-4">
+          <Notice tone="error" title={deleteError} />
+        </div>
+      )}
+
       {loading && (
-        <div className="flex flex-col items-center justify-center gap-3 px-5 py-12">
-          <PoultryScanLoader size={40} label="Loading..." />
+        <div className="py-10">
+          <PoultryScanLoader size={32} label="Loading…" />
         </div>
       )}
 
       {error && !loading && (
-        <div className="p-5 sm:p-6">
+        <div className="p-4">
           <Notice
             tone="error"
-            title="Couldn't Load Scans"
+            title="Unable to load scans."
             action={
               <Button variant="danger-ghost" size="sm" onClick={refetch}>
                 <MdRefresh className="text-base" aria-hidden="true" />
-                Try Again
+                Retry
               </Button>
             }
           >
@@ -66,68 +112,52 @@ export default function RecentScansTable({ farmId }) {
       {!loading && !error && scans.length === 0 && (
         <EmptyState
           icon={MdHistory}
-          title="No Scans Yet"
+          title="No scans yet."
           description="Results for this farm appear here."
-          className="m-5 border-0 bg-transparent px-2 py-8 sm:m-6"
+          className="border-0 bg-transparent"
         />
       )}
 
       {!loading && !error && scans.length > 0 && (
         <>
-          {/* Mobile records */}
-          <div className="divide-y divide-ink/10 md:hidden">
+          <ul className="divide-y divide-line md:hidden">
             {scans.map((scan) => (
-              <div key={scan.id} className="px-5 py-3.5">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[12.5px] font-semibold tabular-nums text-ink">#{scan.id}</span>
-                  <ScanStatusBadge status={scan.status} />
+              <li key={scan.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-ink">{formatDate(scan.started_at)}</p>
+                  <p className="text-xs text-muted">{formatScanType(scan.scan_type)}</p>
                 </div>
-
-                <p className="mt-1 text-[11.5px] text-muted">{formatScanType(scan.scan_type)}</p>
-
-                <dl className="mt-2.5 grid grid-cols-2 gap-3">
-                  <div className="min-w-0">
-                    <dt className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted">Started</dt>
-                    <dd className="mt-0.5 text-[10.5px] leading-snug text-soft">
-                      {formatDate(scan.started_at)}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted">Finished</dt>
-                    <dd className="mt-0.5 text-[10.5px] leading-snug text-soft">
-                      {formatDate(scan.finished_at)}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <ScanStatusBadge status={scan.status} />
+                  {menuFor(scan)}
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          {/* Desktop table */}
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-sm">
+          <div className="hidden md:block">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-ink/10 bg-cream-deep/50 text-left">
-                  <th className="px-6 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">ID</th>
-                  <th className="px-6 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">Type</th>
-                  <th className="px-6 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">Status</th>
-                  <th className="px-6 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">Started</th>
-                  <th className="px-6 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-olive">Finished</th>
+                <tr>
+                  <th scope="col">Started</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Finished</th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {scans.map((scan) => (
-                  <tr
-                    key={scan.id}
-                    className="border-b border-ink/10 transition-colors last:border-0 hover:bg-cream-deep/40"
-                  >
-                    <td className="px-6 py-3.5 font-semibold tabular-nums text-ink">#{scan.id}</td>
-                    <td className="px-6 py-3.5 text-[12.5px] text-soft">{formatScanType(scan.scan_type)}</td>
-                    <td className="px-6 py-3.5">
+                  <tr key={scan.id}>
+                    <td className="whitespace-nowrap font-medium text-ink">{formatDate(scan.started_at)}</td>
+                    <td className="text-soft">{formatScanType(scan.scan_type)}</td>
+                    <td>
                       <ScanStatusBadge status={scan.status} />
                     </td>
-                    <td className="px-6 py-3.5 text-[12px] text-soft">{formatDate(scan.started_at)}</td>
-                    <td className="px-6 py-3.5 text-[12px] text-soft">{formatDate(scan.finished_at)}</td>
+                    <td className="whitespace-nowrap text-soft">{formatDate(scan.finished_at)}</td>
+                    <td className="w-10 text-right">{menuFor(scan)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -135,6 +165,14 @@ export default function RecentScansTable({ farmId }) {
           </div>
         </>
       )}
+
+      {viewing && <ScanDetailModal scan={asDetail(viewing)} onClose={() => setViewing(null)} />}
+      <ConfirmDeleteModal
+        open={Boolean(toDelete)}
+        onCancel={() => setToDelete(null)}
+        onConfirm={confirmDelete}
+        loading={deleting}
+      />
     </Surface>
   );
 }

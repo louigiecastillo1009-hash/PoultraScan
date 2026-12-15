@@ -1,0 +1,201 @@
+{
+  "pt": "models/candidates/poultryscan_pio_yolo_v1.pt",
+  "onnx": "models/candidates/poultryscan_pio_yolo_v1.onnx",
+  "images": 25,
+  "confidence": 0.5,
+  "iou": 0.5,
+  "identical_counts": 7,
+  "total_boxes": {
+    "pytorch": 9148,
+    "onnx": 9215,
+    "matched_iou_0.5": 9110
+  },
+  "glob": "C-*.jpg",
+  "count_difference": {
+    "mean_abs": 2.84,
+    "within_1": 13,
+    "max_abs": 10
+  },
+  "match_rate": {
+    "of_pytorch_boxes": 0.9958460865763008,
+    "of_onnx_boxes": 0.9886055344546935
+  },
+  "mean_matched_iou": 0.9866475720031881,
+  "mean_abs_confidence_gap": 0.003851000478840816,
+  "contract": {
+    "opset": [
+      17
+    ],
+    "input": [
+      "images",
+      [
+        1,
+        3,
+        640,
+        640
+      ],
+      "tensor(float)"
+    ],
+    "output": [
+      "output0",
+      [
+        1,
+        5,
+        8400
+      ]
+    ]
+  },
+  "per_image": [
+    {
+      "image": "C-W1-0001.jpg",
+      "pytorch": 617,
+      "onnx": 624,
+      "matched": 613
+    },
+    {
+      "image": "C-W1-0002.jpg",
+      "pytorch": 526,
+      "onnx": 534,
+      "matched": 526
+    },
+    {
+      "image": "C-W1-0013.jpg",
+      "pytorch": 678,
+      "onnx": 683,
+      "matched": 676
+    },
+    {
+      "image": "C-W1-0014.jpg",
+      "pytorch": 699,
+      "onnx": 697,
+      "matched": 695
+    },
+    {
+      "image": "C-W1-0015.jpg",
+      "pytorch": 695,
+      "onnx": 699,
+      "matched": 691
+    },
+    {
+      "image": "C-W1-0016.jpg",
+      "pytorch": 718,
+      "onnx": 719,
+      "matched": 715
+    },
+    {
+      "image": "C-W1-0019.jpg",
+      "pytorch": 549,
+      "onnx": 559,
+      "matched": 549
+    },
+    {
+      "image": "C-W1-0020.jpg",
+      "pytorch": 727,
+      "onnx": 735,
+      "matched": 726
+    },
+    {
+      "image": "C-W1-0021.jpg",
+      "pytorch": 605,
+      "onnx": 606,
+      "matched": 602
+    },
+    {
+      "image": "C-W1-0022.jpg",
+      "pytorch": 623,
+      "onnx": 627,
+      "matched": 622
+    },
+    {
+      "image": "C-W1-0022__c00n6.jpg",
+      "pytorch": 5,
+      "onnx": 5,
+      "matched": 5
+    },
+    {
+      "image": "C-W1-0023.jpg",
+      "pytorch": 636,
+      "onnx": 636,
+      "matched": 634
+    },
+    {
+      "image": "C-W1-0024.jpg",
+      "pytorch": 257,
+      "onnx": 258,
+      "matched": 254
+    },
+    {
+      "image": "C-W1-0025.jpg",
+      "pytorch": 489,
+      "onnx": 497,
+      "matched": 488
+    },
+    {
+      "image": "C-W1-0025__c00n5.jpg",
+      "pytorch": 4,
+      "onnx": 5,
+      "matched": 4
+    },
+    {
+      "image": "C-W1-0026.jpg",
+      "pytorch": 250,
+      "onnx": 253,
+      "matched": 248
+    },
+    {
+      "image": "C-W1-0029.jpg",
+      "pytorch": 286,
+      "onnx": 287,
+      "matched": 284
+    },
+    {
+      "image": "C-W1-0029__c00n4.jpg",
+      "pytorch": 4,
+      "onnx": 4,
+      "matched": 4
+    },
+    {
+      "image": "C-W1-0044.jpg",
+      "pytorch": 325,
+      "onnx": 326,
+      "matched": 322
+    },
+    {
+      "image": "C-W1-0046.jpg",
+      "pytorch": 207,
+      "onnx": 211,
+      "matched": 206
+    },
+    {
+      "image": "C-W1-0046__c00n3.jpg",
+      "pytorch": 3,
+      "onnx": 3,
+      "matched": 3
+    },
+    {
+      "image": "C-W1-0046__c01n3.jpg",
+      "pytorch": 3,
+      "onnx": 3,
+      "matched": 3
+    },
+    {
+      "image": "C-W1-0046__c02n2.jpg",
+      "pytorch": 2,
+      "onnx": 2,
+      "matched": 2
+    },
+    {
+      "image": "C-W1-0046__c03n5.jpg",
+      "pytorch": 4,
+      "onnx": 4,
+      "matched": 4
+    },
+    {
+      "image": "C-W1-0047.jpg",
+      "pytorch": 236,
+      "onnx": 238,
+      "matched": 234
+    }
+  ],
+  "note": "PyTorch uses Ultralytics preprocessing; the ONNX goes through scan_cv.detector (OpenCV letterbox). Small differences are expected."
+}

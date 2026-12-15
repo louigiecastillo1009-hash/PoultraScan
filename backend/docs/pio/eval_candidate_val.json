@@ -1,0 +1,363 @@
+{
+  "label": "candidate",
+  "split": "val",
+  "dataset": "datasets\\prepared\\pio_detection",
+  "model": {
+    "path": "models\\candidates\\poultryscan_pio_yolo_v1.onnx",
+    "sha256": "69fb8f880b060442f2261c5bd551c9f68bec30dd4e0287cfb0583dcc6f1a5705",
+    "size_mb": 11.67,
+    "active": {
+      "mode": "candidate",
+      "requested": "candidate",
+      "file": "poultryscan_pio_yolo_v1.onnx",
+      "present": true,
+      "fallback_reason": null,
+      "loaded": true,
+      "size_mb": 11.67,
+      "version": "v1",
+      "sha256": "69fb8f880b060442f2261c5bd551c9f68bec30dd4e0287cfb0583dcc6f1a5705"
+    },
+    "input_size": 640,
+    "output_layout": "channels_first"
+  },
+  "overrides": {
+    "nms_iou": null,
+    "min_box_side_fraction": null
+  },
+  "environment": {
+    "python": "3.13.13",
+    "machine": "AMD64",
+    "cpu_threads_for_onnx": 1,
+    "note": "single-thread CPU, same as the production default (SCAN_ONNX_THREADS=1)"
+  },
+  "operating_confidence": 0.5,
+  "floor": 0.01,
+  "results": {
+    "crops/production": {
+      "images": 204,
+      "subset": "crops",
+      "mode": "production",
+      "detection": {
+        "images": 204,
+        "gt_chickens": 714,
+        "predictions": 645,
+        "operating_confidence": 0.5,
+        "precision": 0.9302325581395349,
+        "recall": 0.8403361344537815,
+        "f1": 0.8830022075055188,
+        "mAP50": 0.9091335766047333,
+        "mAP50_95": 0.613903310193473,
+        "true_positives": 600,
+        "false_positives": 45,
+        "duplicate_detections": 0,
+        "missed_chickens": 114
+      },
+      "counting": {
+        "images": 204,
+        "exact_count_accuracy": 0.5882352941176471,
+        "mae": 0.5735294117647058,
+        "bias": -0.3382352941176471,
+        "undercounted_images": 65,
+        "overcounted_images": 19
+      },
+      "counting_by_actual_count": {
+        "1": {
+          "images": 34,
+          "exact_count_accuracy": 0.8235294117647058,
+          "mae": 0.17647058823529413,
+          "bias": 0.0,
+          "undercounted_images": 3,
+          "overcounted_images": 3
+        },
+        "2": {
+          "images": 34,
+          "exact_count_accuracy": 0.6764705882352942,
+          "mae": 0.4411764705882353,
+          "bias": 0.029411764705882353,
+          "undercounted_images": 6,
+          "overcounted_images": 5
+        },
+        "3": {
+          "images": 34,
+          "exact_count_accuracy": 0.5588235294117647,
+          "mae": 0.5882352941176471,
+          "bias": -0.35294117647058826,
+          "undercounted_images": 11,
+          "overcounted_images": 4
+        },
+        "4": {
+          "images": 34,
+          "exact_count_accuracy": 0.47058823529411764,
+          "mae": 0.7941176470588235,
+          "bias": -0.5588235294117647,
+          "undercounted_images": 15,
+          "overcounted_images": 3
+        },
+        "5": {
+          "images": 34,
+          "exact_count_accuracy": 0.47058823529411764,
+          "mae": 0.7647058823529411,
+          "bias": -0.6470588235294118,
+          "undercounted_images": 16,
+          "overcounted_images": 2
+        },
+        "6": {
+          "images": 34,
+          "exact_count_accuracy": 0.5294117647058824,
+          "mae": 0.6764705882352942,
+          "bias": -0.5,
+          "undercounted_images": 14,
+          "overcounted_images": 2
+        },
+        ">6": {
+          "images": 0
+        }
+      },
+      "over_limit": {
+        "limit": 6,
+        "images_over_limit": 0,
+        "images_within_limit": 204,
+        "over_limit_detected": null,
+        "false_over_limit_alarms": 0.00980392156862745
+      },
+      "latency_ms": {
+        "median": 140.2779999998529,
+        "p95": 260.7861550001871,
+        "mean": 161.90911666662228
+      },
+      "peak_rss_mb": 88.0
+    },
+    "originals/production": {
+      "images": 223,
+      "subset": "originals",
+      "mode": "production",
+      "detection": {
+        "images": 223,
+        "gt_chickens": 62338,
+        "predictions": 10770,
+        "operating_confidence": 0.5,
+        "precision": 0.9934076137418756,
+        "recall": 0.17162886201033078,
+        "f1": 0.29269026645510754,
+        "mAP50": 0.17758398775066953,
+        "mAP50_95": 0.13634549034368768,
+        "true_positives": 10699,
+        "false_positives": 69,
+        "duplicate_detections": 2,
+        "missed_chickens": 51639
+      },
+      "counting": {
+        "images": 223,
+        "exact_count_accuracy": 0.013452914798206279,
+        "mae": 231.2645739910314,
+        "bias": -231.24663677130044,
+        "undercounted_images": 219,
+        "overcounted_images": 1
+      },
+      "counting_by_actual_count": {
+        "1": {
+          "images": 0
+        },
+        "2": {
+          "images": 0
+        },
+        "3": {
+          "images": 0
+        },
+        "4": {
+          "images": 0
+        },
+        "5": {
+          "images": 0
+        },
+        "6": {
+          "images": 0
+        },
+        ">6": {
+          "images": 223,
+          "exact_count_accuracy": 0.013452914798206279,
+          "mae": 231.2645739910314,
+          "bias": -231.24663677130044,
+          "undercounted_images": 219,
+          "overcounted_images": 1
+        }
+      },
+      "over_limit": {
+        "limit": 6,
+        "images_over_limit": 223,
+        "images_within_limit": 0,
+        "over_limit_detected": 1.0,
+        "false_over_limit_alarms": null
+      },
+      "latency_ms": {
+        "median": 165.22909999912372,
+        "p95": 238.01765999887718,
+        "mean": 175.16131390127848
+      },
+      "peak_rss_mb": 101.2421875
+    },
+    "crops/raw": {
+      "images": 204,
+      "subset": "crops",
+      "mode": "raw",
+      "detection": {
+        "images": 204,
+        "gt_chickens": 714,
+        "predictions": 647,
+        "operating_confidence": 0.5,
+        "precision": 0.9289026275115919,
+        "recall": 0.8417366946778712,
+        "f1": 0.8831741366642174,
+        "mAP50": 0.9276920072742129,
+        "mAP50_95": 0.6242706767521407,
+        "true_positives": 601,
+        "false_positives": 46,
+        "duplicate_detections": 0,
+        "missed_chickens": 113
+      },
+      "counting": {
+        "images": 204,
+        "exact_count_accuracy": 0.5784313725490197,
+        "mae": 0.5833333333333334,
+        "bias": -0.3284313725490196,
+        "undercounted_images": 65,
+        "overcounted_images": 21
+      },
+      "counting_by_actual_count": {
+        "1": {
+          "images": 34,
+          "exact_count_accuracy": 0.8235294117647058,
+          "mae": 0.17647058823529413,
+          "bias": 0.0,
+          "undercounted_images": 3,
+          "overcounted_images": 3
+        },
+        "2": {
+          "images": 34,
+          "exact_count_accuracy": 0.6764705882352942,
+          "mae": 0.4411764705882353,
+          "bias": 0.029411764705882353,
+          "undercounted_images": 6,
+          "overcounted_images": 5
+        },
+        "3": {
+          "images": 34,
+          "exact_count_accuracy": 0.5588235294117647,
+          "mae": 0.5882352941176471,
+          "bias": -0.35294117647058826,
+          "undercounted_images": 11,
+          "overcounted_images": 4
+        },
+        "4": {
+          "images": 34,
+          "exact_count_accuracy": 0.4117647058823529,
+          "mae": 0.8529411764705882,
+          "bias": -0.5,
+          "undercounted_images": 15,
+          "overcounted_images": 5
+        },
+        "5": {
+          "images": 34,
+          "exact_count_accuracy": 0.47058823529411764,
+          "mae": 0.7647058823529411,
+          "bias": -0.6470588235294118,
+          "undercounted_images": 16,
+          "overcounted_images": 2
+        },
+        "6": {
+          "images": 34,
+          "exact_count_accuracy": 0.5294117647058824,
+          "mae": 0.6764705882352942,
+          "bias": -0.5,
+          "undercounted_images": 14,
+          "overcounted_images": 2
+        },
+        ">6": {
+          "images": 0
+        }
+      },
+      "over_limit": {
+        "limit": 6,
+        "images_over_limit": 0,
+        "images_within_limit": 204,
+        "over_limit_detected": null,
+        "false_over_limit_alarms": 0.00980392156862745
+      },
+      "latency_ms": {
+        "median": 149.74945000085427,
+        "p95": 200.79476499950033,
+        "mean": 158.98127843144596
+      },
+      "peak_rss_mb": 96.6953125
+    },
+    "originals/raw": {
+      "images": 223,
+      "subset": "originals",
+      "mode": "raw",
+      "detection": {
+        "images": 223,
+        "gt_chickens": 62338,
+        "predictions": 52253,
+        "operating_confidence": 0.5,
+        "precision": 0.9591985149178037,
+        "recall": 0.8040200198915589,
+        "f1": 0.8747807419430844,
+        "mAP50": 0.9094848538138691,
+        "mAP50_95": 0.5545507199915155,
+        "true_positives": 50121,
+        "false_positives": 2076,
+        "duplicate_detections": 56,
+        "missed_chickens": 12217
+      },
+      "counting": {
+        "images": 223,
+        "exact_count_accuracy": 0.017937219730941704,
+        "mae": 47.82511210762332,
+        "bias": -45.224215246636774,
+        "undercounted_images": 190,
+        "overcounted_images": 29
+      },
+      "counting_by_actual_count": {
+        "1": {
+          "images": 0
+        },
+        "2": {
+          "images": 0
+        },
+        "3": {
+          "images": 0
+        },
+        "4": {
+          "images": 0
+        },
+        "5": {
+          "images": 0
+        },
+        "6": {
+          "images": 0
+        },
+        ">6": {
+          "images": 223,
+          "exact_count_accuracy": 0.017937219730941704,
+          "mae": 47.82511210762332,
+          "bias": -45.224215246636774,
+          "undercounted_images": 190,
+          "overcounted_images": 29
+        }
+      },
+      "over_limit": {
+        "limit": 6,
+        "images_over_limit": 223,
+        "images_within_limit": 0,
+        "over_limit_detected": 1.0,
+        "false_over_limit_alarms": null
+      },
+      "latency_ms": {
+        "median": 172.99389999971027,
+        "p95": 472.616920000473,
+        "mean": 221.3301515695081
+      },
+      "peak_rss_mb": 106.2109375
+    }
+  }
+}

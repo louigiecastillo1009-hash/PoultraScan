@@ -1,0 +1,48 @@
+# PRE-REGISTERED model-selection and approval rule for PoultryScan V2.
+# Written and committed-to BEFORE any V2 training run or any V2 evaluation. Do not edit after results exist: if a change is truly needed,
+# create selection_rule_v2.yaml with a dated justification and keep this file. scripts/compare_models_v2.py reads this file and records its sha256
+# in every report so a silent edit is visible.
+version: 1
+written_on: 2026-12-15
+status: frozen
+syntax_fix_note: "2026-12-15, before any V2 training or evaluation: three list items were repaired to valid YAML; no threshold or rule changed."
+
+data_used_for_selection:
+  - smartphone benchmark VALIDATION split (human_verified images only)
+  - PIO prepared VALIDATION split
+data_never_used_for_selection:
+  - smartphone benchmark TEST split
+  - PIO prepared TEST split
+  - official 2025 PIO test images (unlabeled)
+
+# A candidate is ELIGIBLE only if every guard holds. Guards compare with the EXISTING production detector measured by the same evaluator on the same images.
+guards:
+  smartphone_val_five_six_exact_count_not_worse_than_existing: true     # no regression on the hardest supported groups
+  smartphone_val_one_chicken_exact_count_not_worse_than_existing: true
+  smartphone_val_zero_detection_rate_not_worse_than_existing_by_more_than_pct_points: 2.0   # on images that contain chickens
+  over_limit_detection_on_pio_val_originals_min: 0.95                   # 7+ chickens must still be recognised (V1: 1.00, existing: ~0.35)
+  over_limit_detection_on_smartphone_val_7plus_not_worse_than_existing: true
+  negative_image_false_positive_rate_max_pct_points_above_existing: 2.0
+  median_cpu_latency_max_ratio_vs_existing: 1.25
+  peak_rss_max_mb_above_existing: 30
+  onnx_file_size_max_mb: 20
+  pytorch_onnx_parity_crops_min_boxes_matched_fraction: 0.95
+
+# Among eligible candidates choose by (in order):
+ranking:
+  - smartphone_val_exact_count_accuracy_images_with_1_to_6_chickens (higher)
+  - smartphone_val_five_six_exact_count_accuracy (higher)
+  - smartphone_val_counting_mae (lower)
+  - pio_val_crops_exact_count_accuracy (higher)
+
+# Reporting rules (not selection): sample sizes and acquisition-group counts are always reported; uncertainty uses a bootstrap that resamples
+# acquisition GROUPS, not images.
+
+approval_for_authorized_activation:   # all required, evaluated ONCE on the held-out TEST splits with the configuration frozen from validation
+  - candidate is eligible under the guards above
+  - "smartphone_test_exact_count_accuracy_images_with_1_to_6_chickens: >= existing detector, and the group-bootstrap 95% lower bound exceeds the existing detector's point estimate"
+  - "smartphone_test_five_six_exact_count_accuracy: >= existing detector"
+  - 'verified smartphone test photographs: >= 100 images from >= 20 independent acquisition groups (development recommendation, not a statistical guarantee)'
+  - licensing review of AGPL-3.0 obligations completed by the project owner
+  - no unexplained PyTorch/ONNX discrepancy; browser decoder check passed
+development_targets_not_guaranteed: "precision >= 95 %, recall >= 95 %, exact count >= 95 % for 1-6 chicken groups"

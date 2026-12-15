@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from typing import Optional
 
 from services.farm_service import FarmService
+from utils.ownership import require_owned_farm
 from schemas.farm_schema import CreateFarmSchema, UpdateFarmSchema, FarmResponseSchema
 from utils.cloudinary_upload import upload_farm_image
 
@@ -24,8 +25,8 @@ class FarmController:
         )
 
     @staticmethod
-    def get_by_id(farm_id: int, db: Session):
-        farm = FarmService.find_by_id(db, farm_id)
+    def get_by_id(farm_id: int, user_id: int, db: Session):
+        farm = require_owned_farm(db, farm_id, user_id)
         return FarmResponseSchema.model_validate(farm)
 
     @staticmethod
@@ -34,8 +35,8 @@ class FarmController:
         return [FarmResponseSchema.model_validate(f) for f in farms]
 
     @staticmethod
-    def get_all(skip: int, limit: int, db: Session):
-        farms = FarmService.get_all(db, skip, limit)
+    def get_all(skip: int, limit: int, user_id: int, db: Session):
+        farms = FarmService.get_all(db, user_id, skip, limit)
         return [FarmResponseSchema.model_validate(f) for f in farms]
 
     @staticmethod

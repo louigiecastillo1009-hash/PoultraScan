@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from fastapi import HTTPException, status
 from datetime import datetime, timezone
 
@@ -7,25 +8,39 @@ from models.farm import Farm
 from schemas.scan_session_schema import CreateScanSessionSchema, UpdateScanSessionStatusSchema
 from schemas.notification_schema import CreateNotificationSchema
 from services.notification_service import NotificationService
+from utils.ownership import require_owned_farm, require_owned_session
 
 
 class ScanSessionService:
+    """Every operation is scoped to the signed-in user's own farms."""
 
     @staticmethod
-    def create(db: Session, data: CreateScanSessionSchema) -> ScanSession:
-        farm = db.query(Farm).filter(Farm.id == data.farm_id).first()
-        if not farm:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Farm not found. Please select or create a farm before scanning."
-            )
+    def create(db: Session, data: CreateScanSessionSchema, user_id: int) -> tuple[ScanSession, bool]:
+        """Returns (session, created). A retried request with the same client_request_id returns the original
+        session instead of creating a second scan record."""
+        farm = require_owned_farm(db, data.farm_id, user_id)
+        if data.client_request_id:
+            existing = db.query(ScanSession).filter(ScanSession.farm_id == farm.id,
+                                                    ScanSession.client_request_id == data.client_request_id).first()
+            if existing is not None:
+                return existing, False
 
         new_session = ScanSession(
-            farm_id=data.farm_id,
-            scan_type=data.scan_type.value
+            farm_id=farm.id,
+            scan_type=data.scan_type.value,
+            batch_id=data.batch_id,
+            client_request_id=data.client_request_id,
         )
         db.add(new_session)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:           # a concurrent retry won the race: return its session
+            db.rollback()
+            existing = db.query(ScanSession).filter(ScanSession.farm_id == farm.id,
+                                                    ScanSession.client_request_id == data.client_request_id).first()
+            if existing is None:
+                raise
+            return existing, False
         db.refresh(new_session)
 
         NotificationService.create(
@@ -37,26 +52,26 @@ class ScanSessionService:
             ),
         )
 
-        return new_session
+        return new_session, True
 
     @staticmethod
-    def find_by_id(db: Session, session_id: int) -> ScanSession:
-        session = db.query(ScanSession).filter(ScanSession.id == session_id).first()
-        if not session:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan session not found")
-        return session
+    def find_by_id(db: Session, session_id: int, user_id: int) -> ScanSession:
+        return require_owned_session(db, session_id, user_id)
 
     @staticmethod
-    def find_by_farm_id(db: Session, farm_id: int) -> list[ScanSession]:
+    def find_by_farm_id(db: Session, farm_id: int, user_id: int) -> list[ScanSession]:
+        require_owned_farm(db, farm_id, user_id)
         return db.query(ScanSession).filter(ScanSession.farm_id == farm_id).all()
 
     @staticmethod
-    def get_all(db: Session, skip: int = 0, limit: int = 100) -> list[ScanSession]:
-        return db.query(ScanSession).offset(skip).limit(limit).all()
+    def get_all(db: Session, user_id: int, skip: int = 0, limit: int = 100) -> list[ScanSession]:
+        return (db.query(ScanSession).join(Farm, Farm.id == ScanSession.farm_id)
+                .filter(Farm.user_id == user_id).order_by(ScanSession.id.desc())
+                .offset(max(0, skip)).limit(max(1, min(limit, 200))).all())
 
     @staticmethod
-    def update_status(db: Session, session_id: int, data: UpdateScanSessionStatusSchema) -> ScanSession:
-        session = ScanSessionService.find_by_id(db, session_id)
+    def update_status(db: Session, session_id: int, data: UpdateScanSessionStatusSchema, user_id: int) -> ScanSession:
+        session = ScanSessionService.find_by_id(db, session_id, user_id)
 
         session.status = data.status.value
 
@@ -68,7 +83,7 @@ class ScanSessionService:
         return session
 
     @staticmethod
-    def delete(db: Session, session_id: int) -> None:
-        session = ScanSessionService.find_by_id(db, session_id)
+    def delete(db: Session, session_id: int, user_id: int) -> None:
+        session = ScanSessionService.find_by_id(db, session_id, user_id)
         db.delete(session)
         db.commit()

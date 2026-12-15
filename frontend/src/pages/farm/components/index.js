@@ -1,6 +1,5 @@
 export {default as EditFarmModal } from './EditFarmModal'
 export {default as FarmCard } from './FarmCard'
-export {default as StatPill } from './StatPill'
 export {default as DeleteFarmModal } from './DeleteFarmModal'
 export {default as FarmInfoCard } from './FarmInfoCard'
 export {default as FarmModalShell } from './FarmModalShell'

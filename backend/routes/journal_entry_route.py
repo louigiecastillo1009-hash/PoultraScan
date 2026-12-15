@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database.database import get_db
@@ -11,6 +11,10 @@ router = APIRouter(
     tags=["Journal Entries"]
 )
 
+# Manual logging was removed: scans are saved automatically and farmers no longer type records. Existing entries are
+# historical data and stay readable (GET); nothing here can create, edit or delete one any more.
+MANUAL_LOGGING_REMOVED = "Manual logging is no longer available. Scans are saved automatically."
+
 
 @router.post("/")
 def create_journal_entry(
@@ -18,7 +22,7 @@ def create_journal_entry(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return JournalEntryController.create(current_user_id, data, db)
+    raise HTTPException(410, MANUAL_LOGGING_REMOVED)
 
 
 @router.get("/")
@@ -58,7 +62,7 @@ def update_journal_entry(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return JournalEntryController.update(current_user_id, entry_id, data, db)
+    raise HTTPException(410, MANUAL_LOGGING_REMOVED)
 
 
 @router.delete("/{entry_id}")
@@ -67,4 +71,4 @@ def delete_journal_entry(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return JournalEntryController.delete(current_user_id, entry_id, db)
+    raise HTTPException(410, MANUAL_LOGGING_REMOVED)

@@ -38,23 +38,23 @@ export default function HealthScreeningPanel({ screening, showStatus = true }) {
   const extraEvidence = screening.additional_evidence_requests ?? [];
 
   return (
-    <details className="group rounded-xl border border-ink/10 bg-paper">
-      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3.5 py-2.5">
+    <details className="group rounded-lg border border-line bg-white">
+      <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2">
         {showStatus && (
-          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${tone.cls}`}>
+          <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${tone.cls}`}>
             <span aria-hidden="true">{tone.glyph}</span>
             {healthText(screening).label}
           </span>
         )}
-        <span className="text-[10.5px] font-semibold text-sage-dark underline group-open:hidden">
-          View health details
+        <span className="text-xs font-semibold text-sage-dark group-open:hidden">
+          Health details
         </span>
-        <span className="hidden text-[10.5px] font-semibold text-sage-dark underline group-open:inline">
-          Hide details
+        <span className="hidden text-xs font-semibold text-sage-dark group-open:inline">
+          Hide health details
         </span>
       </summary>
 
-      <div className="space-y-3 border-t border-ink/10 px-3.5 py-3 text-[11.5px] leading-relaxed text-soft">
+      <div className="space-y-3 border-t border-line px-3 py-3 text-xs leading-relaxed text-soft">
         {screening.reasons?.length > 0 && <p>{screening.reasons.join(' ')}</p>}
 
         {observed.length > 0 && (
@@ -92,7 +92,7 @@ export default function HealthScreeningPanel({ screening, showStatus = true }) {
           <Block title="Linked in the references (not a diagnosis)">
             <ul className="space-y-2">
               {conditions.map((c) => (
-                <li key={c.condition_id} className="rounded-lg border border-ink/10 bg-cream-deep/45 p-2.5">
+                <li key={c.condition_id} className="rounded-lg border border-line bg-cream-deep/50 p-2.5">
                   <p className="font-semibold text-ink">{c.name}</p>
                   <p className="text-muted">
                     Matched: {c.matched_symptoms.map((m) => m.label).join(', ')}
@@ -216,7 +216,7 @@ export default function HealthScreeningPanel({ screening, showStatus = true }) {
           </Block>
         )}
 
-        <p className="flex items-start gap-1.5 text-[10.5px] text-muted">
+        <p className="flex items-start gap-1.5 text-xs text-muted">
           <MdInfoOutline className="mt-0.5 shrink-0 text-sm" aria-hidden="true" />
           {screening.disclaimer}
         </p>
@@ -228,7 +228,7 @@ export default function HealthScreeningPanel({ screening, showStatus = true }) {
 function Block({ title, children }) {
   return (
     <div>
-      <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-olive">{title}</p>
+      <p className="mb-1 text-xs font-semibold text-ink">{title}</p>
       {children}
     </div>
   );

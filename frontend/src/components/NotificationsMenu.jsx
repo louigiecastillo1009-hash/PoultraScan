@@ -52,7 +52,7 @@ export default function NotificationsMenu() {
     <>
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-ink/25 backdrop-blur-[2px] transition-opacity"
+          className="fixed inset-0 z-40 bg-ink/20"
           onClick={() => setOpen(false)}
           aria-hidden="true"
         />
@@ -63,22 +63,22 @@ export default function NotificationsMenu() {
           onClick={() => setOpen((prev) => !prev)}
           aria-label="Notifications"
           aria-expanded={open}
-          className="relative rounded-full p-2 text-soft transition-all hover:bg-ink/5 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-sage/40 active:scale-95"
+          className="relative flex h-9 w-9 items-center justify-center rounded-lg text-soft transition-colors hover:bg-ink/5 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-sage/40"
         >
           <MdNotifications className="text-xl" aria-hidden="true" />
           {unreadCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-ink px-1 text-[9px] font-bold leading-none text-cream ring-2 ring-cream">
+            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sage-dark px-1 text-[10px] font-bold leading-none text-white ring-2 ring-canvas">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </button>
 
         {open && (
-          <div className="fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+4.25rem)] z-50 flex max-h-[min(70vh,calc(100dvh-9.5rem))] flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-pop animate-menu-pop sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:max-h-[26rem] sm:w-80">
+          <div className="fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+3.75rem)] z-50 flex max-h-[min(70vh,calc(100dvh-9.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-pop animate-menu-pop sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:max-h-[26rem] sm:w-80">
             {/* Header */}
             <div className="flex flex-shrink-0 items-center justify-between border-b border-line px-4 py-3">
               <div>
-                <p className="text-sm font-bold text-ink">Notifications</p>
+                <p className="text-sm font-semibold text-ink">Notifications</p>
                 <p className="text-[10px] text-muted">
                   {unreadCount > 0 ? `${unreadCount} unread update${unreadCount === 1 ? '' : 's'}` : 'All caught up'}
                 </p>

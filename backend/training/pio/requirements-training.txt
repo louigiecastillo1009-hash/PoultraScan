@@ -1,0 +1,8 @@
+# Training environment ONLY (Kaggle / a GPU machine). Never install these into the production backend.
+# Kaggle already ships a CUDA build of torch/torchvision: do NOT pin or reinstall them there.
+ultralytics==8.4.87        # the version that exported the production detector (see models/chicken_counter.onnx metadata)
+onnx>=1.16
+onnxruntime>=1.18
+pyyaml
+pandas
+opencv-python-headless

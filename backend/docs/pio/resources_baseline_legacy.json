@@ -1,0 +1,10 @@
+{
+  "cold_load_s": 0.18,
+  "rss_before_mb": 18,
+  "rss_after_load_mb": 77,
+  "rss_after_infer_mb": 86,
+  "warm_median_ms_crops": 141,
+  "warm_p95_ms": 231,
+  "full_1920x1080_ms": 144,
+  "threads": 1
+}

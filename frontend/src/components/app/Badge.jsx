@@ -1,5 +1,6 @@
+// Status tags: sentence case, small radius. Tone never carries meaning alone: callers pass a text label.
 const tones = {
-  neutral: 'border-line bg-cream-deep text-olive',
+  neutral: 'border-line bg-cream-deep text-soft',
   sage: 'border-[#CFDDB8] bg-sage-soft text-sage-dark',
   success: 'border-[#CFDDB8] bg-success-soft text-sage-dark',
   warning: 'border-[#E8D7B4] bg-warn-soft text-warn',
@@ -10,8 +11,8 @@ const tones = {
 };
 
 const sizes = {
-  sm: 'px-2.5 py-1 text-[9.5px]',
-  md: 'px-3 py-1.5 text-[10px]',
+  sm: 'px-1.5 py-0.5 text-[11px]',
+  md: 'px-2 py-0.5 text-xs',
 };
 
 export default function Badge({
@@ -23,7 +24,7 @@ export default function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-bold uppercase leading-none tracking-[0.12em] ${
+      className={`inline-flex items-center gap-1.5 rounded-md border font-semibold leading-4 ${
         tones[tone] || tones.neutral
       } ${sizes[size] || sizes.md} ${className}`}
     >

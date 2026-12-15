@@ -4,10 +4,10 @@ from __future__ import annotations
 import dataclasses
 from typing import Callable
 
-from . import counting, gate, segmentation
+from . import counting, gate, recovery, segmentation
 from .calibration import calibrate
 from .config import ScanParams, load_params
-from .detector import detect, enhance
+from .detector import detect, enhance, model_info
 from .enrich import enrich_detections
 from .features import extract_features
 from .quality import decode_image, measure_quality
@@ -144,6 +144,27 @@ def drop_weak_when_confident(boxes: list[dict], params: ScanParams) -> tuple[lis
     return strong, len(boxes) - len(strong)
 
 
+def group_limit(count: int, params: ScanParams) -> dict:
+    """The application-level batch rule, applied to the FULL detection count (the detector is never truncated)."""
+    return {"max": params.max_group_size, "detected": count, "exceeded": count > params.max_group_size}
+
+
+def verify_group_count(checker, image_bytes: bytes, local_count: int, unresolved: list[str], params: ScanParams) -> dict | None:
+    """Ask the vision chain for a count ONLY when recovery left the count in doubt. The answer is a verification
+    signal: it can request a rescan or a smaller group, but it never adds a chicken (no region, no chicken)."""
+    if checker is None or not unresolved:
+        return None
+    try:
+        answer = checker(image_bytes)
+    except Exception:  # noqa: BLE001 - optional evidence; failure leaves the local count as it is
+        return None
+    n = answer.get("count") if isinstance(answer, dict) else None
+    if not isinstance(n, int):
+        return {"local": local_count, "ai": None, "agree": None, "reasons": unresolved}
+    return {"local": local_count, "ai": n, "agree": n == local_count, "reasons": unresolved,
+            "sources": answer.get("sources")}
+
+
 def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
             enhanced: bool | None = None, verifier: Callable[[bytes], dict | None] | None = None,
             count_checker: Callable[[bytes], dict | None] | None = None) -> dict:
@@ -162,8 +183,18 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         ignored = 0
     else:
         boxes, ignored = detect(image, params), 0
+    original_detected = len(boxes)
+    recovery_info = None
     # One chicken is the point of a single scan: tiling is for flocks and large photos only.
-    boxes, detection_info = enhance(image, boxes, params, enhanced if mode == MULTIPLE else False)
+    if mode == MULTIPLE and verifier is not None and params.recovery_enabled and enhanced is not True:
+        # Evidence-driven second look (bounded): tiles + corroborated weak boxes, only when a miss is suspected.
+        boxes, recovery_info = recovery.recover(image, boxes, weak, params)
+        detection_info = {"mode": "recovery" if recovery_info["triggered"] else "standard",
+                          "tiles": recovery_info["tiles"], "reason": ",".join(recovery_info["reasons"]) or None,
+                          "timed_out": recovery_info["timed_out"], "refused": recovery_info["refused"]}
+    else:
+        boxes, detection_info = enhance(image, boxes, params, enhanced if mode == MULTIPLE else False)
+    recovered_detected = len(boxes)
     recognition = None
     if mode == SINGLE:
         boxes, ignored = drop_weak_when_confident(boxes, params)
@@ -210,6 +241,14 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         except Exception:                             # never let an optional component break the scan
             enrichment = {"error": True}
 
+    group = group_limit(len(detections), params)
+    count_check = None
+    if mode == MULTIPLE and recovery_info and recovery_info["unresolved"] and quality["ok"] and not group["exceeded"]:
+        count_check = verify_group_count(count_checker if verifier is not None else None, image_bytes,
+                                         len(detections), recovery_info["unresolved"], params)
+    ai_count = count_check["ai"] if count_check else None
+    ai_over_limit = isinstance(ai_count, int) and ai_count > params.max_group_size
+    possible_missed = isinstance(ai_count, int) and ai_count > len(detections) and not ai_over_limit
     count_uncertain = count_info["state"] == "UNCERTAIN" and mode == SINGLE and len(detections) > 1
     if mode == SINGLE:
         accepted = quality["ok"] and len(detections) == 1 and detections[0]["valid"] and not count_uncertain
@@ -218,10 +257,20 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
     verdict = recognition["verdict"] if recognition else None
     if verdict in ("UNCONFIRMED", "NO_CHICKEN"):
         accepted = False
+    too_many = mode == MULTIPLE and (group["exceeded"] or ai_over_limit)
+    if too_many:
+        accepted = False
     guide = guidance(mode, quality, detections, calibration)
     if count_uncertain and quality["ok"] and verdict not in ("UNCONFIRMED", "NO_CHICKEN"):
         guide = {"code": "COUNT_UNCERTAIN", "message": SCAN_MESSAGES["COUNT_UNCERTAIN"],
                  "upload_message": UPLOAD_MESSAGES["COUNT_UNCERTAIN"], "can_capture": False, "severity": "blocking"}
+    if too_many and quality["ok"] and verdict not in ("UNCONFIRMED", "NO_CHICKEN"):
+        text = SCAN_MESSAGES["TOO_MANY"].format(max=params.max_group_size)
+        guide = {"code": "TOO_MANY_CHICKENS", "message": text,
+                 "upload_message": UPLOAD_MESSAGES["TOO_MANY"].format(max=params.max_group_size),
+                 "can_capture": False, "severity": "blocking", "max_group_size": params.max_group_size}
+    elif possible_missed and accepted:
+        guide = {**guide, "notice": SCAN_MESSAGES["POSSIBLE_MISSED"], "notice_code": "POSSIBLE_MISSED"}
     if verdict == "UNCONFIRMED" and quality["ok"]:
         guide = {"code": "UNCONFIRMED", "message": SCAN_MESSAGES["UNCONFIRMED"],
                  "upload_message": UPLOAD_MESSAGES["UNCONFIRMED"], "can_capture": False, "severity": "blocking"}
@@ -242,6 +291,11 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         ),
         "detection_mode": detection_info,
         "count_resolution": count_info,     # how the verified count was reached (no AI unless an ambiguity needed it)
+        "group_limit": group,
+        "count_audit": {"original_detected": original_detected, "recovered_detected": recovered_detected,
+                        "verified_detected": len(detections), "user_confirmed": None, "analyzed": None,
+                        "recovery": recovery_info, "ai_check": count_check,
+                        "detector": {k: v for k, v in model_info().items() if k in ("mode", "version", "file")}},
         "ignored_low_confidence": ignored,  # single mode: weak boxes beside a confident chicken
         "distance_cm": None,  # never reported: no camera intrinsics to support it
     }

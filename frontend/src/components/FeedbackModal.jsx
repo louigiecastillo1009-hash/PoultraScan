@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MdCheckCircle, MdEmail } from 'react-icons/md';
+import { MdCheckCircle } from 'react-icons/md';
 
 import { Button, ModalShell, Notice, TextField } from './app/index';
 import { FeedbackAPI } from '../api/feedbackApi';
@@ -46,14 +46,12 @@ export default function FeedbackModal({ isOpen, onClose }) {
     <ModalShell
       open
       onClose={handleClose}
-      eyebrow="We're listening"
-      title={isSent ? 'Feedback Sent' : 'Send Feedback'}
+      title={isSent ? 'Feedback sent' : 'Send feedback'}
       description={
         isSent
           ? 'Thanks for your feedback.'
           : 'Report a bug or share a suggestion.'
       }
-      icon={isSent ? <MdCheckCircle className="text-lg" /> : <MdEmail className="text-lg" />}
       size="sm"
       footer={
         isSent ? (
@@ -61,57 +59,38 @@ export default function FeedbackModal({ isOpen, onClose }) {
             Close
           </Button>
         ) : (
-          <Button type="submit" form={FORM_ID} className="w-full" disabled={loading}>
-            {loading ? (
-              <>
-                <span
-                  className="h-4 w-4 animate-spin rounded-full border-2 border-cream/35 border-t-cream"
-                  aria-hidden="true"
-                />
-                Sending...
-              </>
-            ) : (
-              'Send Feedback'
-            )}
+          <Button type="submit" form={FORM_ID} className="w-full" loading={loading}>
+            Send
           </Button>
         )
       }
     >
       {isSent ? (
-        <div className="flex flex-col items-center rounded-2xl border border-[#CFDDB8] bg-success-soft px-6 py-8 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-paper text-sage-dark">
-            <MdCheckCircle className="text-3xl" aria-hidden="true" />
-          </span>
-          <p className="mt-4 text-[12.5px] leading-5 text-soft">
-            We read every message.
-          </p>
-        </div>
+        <p className="flex items-center gap-2 text-[13px] text-soft">
+          <MdCheckCircle className="text-lg text-sage-dark" aria-hidden="true" />
+          We read every message.
+        </p>
       ) : (
         <form id={FORM_ID} onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error && (
-            <Notice tone="error" title="Couldn't Send Feedback">
+            <Notice tone="error" title="Couldn't send feedback.">
               {error}
             </Notice>
           )}
 
           <TextField
-            label={
-              <>
-                Your email <span className="font-normal normal-case tracking-normal">(optional)</span>
-              </>
-            }
+            label="Your email (optional)"
             type="email"
             value={senderEmail}
             onChange={(event) => setSenderEmail(event.target.value)}
             placeholder="you@example.com"
             autoComplete="email"
-            icon={MdEmail}
           />
 
           <div>
             <label
               htmlFor="feedback-message"
-              className="mb-2 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-olive"
+              className="mb-1.5 block text-[13px] font-medium text-ink"
             >
               Message
             </label>
@@ -121,7 +100,7 @@ export default function FeedbackModal({ isOpen, onClose }) {
               rows={5}
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              placeholder="Your message..."
+              placeholder="Your message"
               className="input-field resize-none"
             />
           </div>

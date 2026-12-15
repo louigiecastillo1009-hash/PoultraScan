@@ -39,7 +39,7 @@ def get_farm_by_id(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return FarmController.get_by_id(farm_id, db)
+    return FarmController.get_by_id(farm_id, current_user_id, db)
 
 
 @router.get("/")
@@ -49,7 +49,7 @@ def get_all_farms(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return FarmController.get_all(skip, limit, db)
+    return FarmController.get_all(skip, limit, current_user_id, db)
 
 
 @router.put("/{farm_id}")

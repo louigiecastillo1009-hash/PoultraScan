@@ -34,8 +34,8 @@ class ScanSummaryController:
         return ScanSummaryResponseSchema.model_validate(summary)
 
     @staticmethod
-    def get_all(skip: int, limit: int, db: Session):
-        summaries = ScanSummaryService.get_all(db, skip, limit)
+    def get_all(skip: int, limit: int, db: Session, owned_sessions=None):
+        summaries = ScanSummaryService.get_all(db, skip, limit, owned_sessions)
         return [ScanSummaryResponseSchema.model_validate(s) for s in summaries]
 
     @staticmethod

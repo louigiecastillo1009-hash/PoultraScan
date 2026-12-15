@@ -1,34 +1,23 @@
 import { MdChevronLeft, MdChevronRight } from 'react-icons/md';
 
+import { Button } from '../../../components/index';
+
 export default function Pagination({ page, hasMore, onPrev, onNext, count }) {
   return (
-    <div className="mt-5 flex flex-col items-center justify-between gap-3 border-t border-ink/10 pt-4 sm:flex-row">
-      <span className="text-[10.5px] text-muted">
-        Page {page} · {count} results
+    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5">
+      <span className="text-xs text-muted">
+        Page {page} · {count} {count === 1 ? 'result' : 'results'}
       </span>
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={onPrev}
-          disabled={page === 1}
-          aria-label="Previous page"
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-soft transition-colors hover:border-line-strong hover:bg-cream-deep disabled:opacity-40"
-        >
-          <MdChevronLeft className="text-lg" aria-hidden="true" />
-        </button>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-cream">
-          {page}
-        </span>
-        <button
-          type="button"
-          onClick={onNext}
-          disabled={!hasMore}
-          aria-label="Next page"
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-soft transition-colors hover:border-line-strong hover:bg-cream-deep disabled:opacity-40"
-        >
-          <MdChevronRight className="text-lg" aria-hidden="true" />
-        </button>
+      <div className="flex items-center gap-2">
+        <Button variant="secondary" size="sm" onClick={onPrev} disabled={page === 1} aria-label="Previous page">
+          <MdChevronLeft className="text-base" aria-hidden="true" />
+          Previous
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onNext} disabled={!hasMore} aria-label="Next page">
+          Next
+          <MdChevronRight className="text-base" aria-hidden="true" />
+        </Button>
       </div>
-    </div>
+    </nav>
   );
 }

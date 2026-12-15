@@ -54,11 +54,11 @@ export default function CameraDetectionOverlay({
               aria-label={`Chicken ${id}: ${info.label}`}
             >
               <span
-                className={`absolute left-0 max-w-full truncate px-1.5 py-0.5 text-[10px] font-bold leading-tight ${tone.chip} ${
+                className={`absolute left-0 max-w-full truncate px-1 py-px text-[10px] font-semibold leading-tight ${tone.chip} ${
                   px.top < 20 ? 'top-0 rounded-br' : 'top-0 -translate-y-full rounded-t'
                 }`}
               >
-                {info.glyph} #{id} {info.label}
+                {info.glyph} #{id}{info.tone === 'ok' ? '' : ` ${info.label}`}
               </span>
             </div>
           );
@@ -66,10 +66,10 @@ export default function CameraDetectionOverlay({
 
       {showCounts && detections.length > 0 && (
         <p
-          className="absolute bottom-2 left-2 rounded-full bg-ink/70 px-2.5 py-1 text-[10px] font-semibold text-cream"
+          className="absolute bottom-2 left-2 rounded-md bg-ink/70 px-2 py-1 text-[11px] font-medium text-cream"
           aria-live="polite"
         >
-          {detections.length} detected · {valid} ready · {detections.length - valid} to rescan
+          {detections.length} detected · {valid} ready
         </p>
       )}
     </div>

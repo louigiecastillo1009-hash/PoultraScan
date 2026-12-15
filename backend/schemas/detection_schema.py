@@ -38,3 +38,7 @@ class DetectionResponse(BaseModel):
     detections: List[ChickenDetection]
     raw_response: Optional[Any] = None
     validation: Optional[Any] = None
+    # How the count was reached: original detector count, recovered count, verified count, and any user confirmation.
+    count_audit: Optional[Any] = None
+    group_limit: Optional[Any] = None
+    notice: Optional[str] = None   # non-blocking, e.g. "Some chickens may have been missed. Try another scan."

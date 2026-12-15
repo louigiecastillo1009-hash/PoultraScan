@@ -1,5 +1,3 @@
-import { MdWarning } from 'react-icons/md';
-
 import { Button, ModalShell } from '../../../components/index';
 
 export default function ConfirmDeleteModal({ open, onCancel, onConfirm, loading }) {
@@ -7,42 +5,22 @@ export default function ConfirmDeleteModal({ open, onCancel, onConfirm, loading 
     <ModalShell
       open={open}
       onClose={onCancel}
-      title="Delete Scan?"
-      description="This permanently removes the scan and its results."
-      icon={<MdWarning className="text-lg" />}
+      title="Delete this scan?"
       size="sm"
       footer={
-        <div className="flex gap-3">
-          <Button type="button" variant="secondary" className="flex-1" onClick={onCancel}>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onCancel} data-autofocus>
             Cancel
           </Button>
-          <Button
-            type="button"
-            variant="danger"
-            className="flex-1"
-            onClick={onConfirm}
-            disabled={loading}
-          >
-            {loading ? (
-              <>
-                <span
-                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white"
-                  aria-hidden="true"
-                />
-                Deleting...
-              </>
-            ) : (
-              'Delete Scan'
-            )}
+          <Button type="button" variant="danger" onClick={onConfirm} loading={loading}>
+            Delete
           </Button>
         </div>
       }
     >
-      <div className="rounded-2xl border border-[#E9C4BE] bg-critical-soft p-4">
-        <p className="text-[12.5px] leading-5 text-[#8F1D17]">
-          The photo, health counts, and chicken results will be removed. This can't be undone.
-        </p>
-      </div>
+      <p className="text-[13px] leading-5 text-soft">
+        The photo, health counts and chicken results will be removed. This can&apos;t be undone.
+      </p>
     </ModalShell>
   );
 }

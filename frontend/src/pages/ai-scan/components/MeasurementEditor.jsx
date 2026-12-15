@@ -56,7 +56,7 @@ export default function MeasurementEditor({ chicken, onSaved }) {
       onSaved?.(updated);
       setMessage(
         updated.oil_yield_percent != null
-          ? `Saved. Calculated oil yield: ${updated.oil_yield_percent}% (extracted oil / initial fat x 100).`
+          ? `Saved. Oil yield: ${updated.oil_yield_percent}%.`
           : 'Saved. Actual weight is now used for oil and market readiness.'
       );
       setOpen(false);
@@ -80,7 +80,7 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             setMessage('');
             setOpen(true);
           }}
-          className="text-left text-[11px] font-semibold text-sage-dark underline"
+          className="w-fit text-left text-xs font-semibold text-sage-dark underline underline-offset-2"
         >
           {chicken.weight_source === 'user' || chicken.oil_source === 'user'
             ? 'Edit actual measurements'
@@ -89,9 +89,9 @@ export default function MeasurementEditor({ chicken, onSaved }) {
               : 'Add actual measurements'}
         </button>
         {suggestedKg != null && (
-          <div className="rounded-xl border border-sage/40 bg-sage/10 p-2.5" role="group" aria-label="Scale reading">
-            <p className="text-[12px] font-semibold text-ink">Scale reading: {scale?.approximate ? 'approximately ' : ''}{suggestedKg} kg</p>
-            <p className="mt-0.5 text-[10.5px] text-muted">Check it against the scale, then confirm.</p>
+          <div className="rounded-lg border border-sage/40 bg-sage/10 p-3" role="group" aria-label="Scale reading">
+            <p className="text-[13px] font-semibold text-ink">Scale reading: {scale?.approximate ? 'approximately ' : ''}{suggestedKg} kg</p>
+            <p className="mt-0.5 text-xs text-muted">Check it against the scale, then confirm.</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <button
                 type="button"
@@ -100,7 +100,7 @@ export default function MeasurementEditor({ chicken, onSaved }) {
                   setWeight(String(suggestedKg));
                   save(null, suggestedKg);
                 }}
-                className="min-h-9 rounded-full bg-olive px-3.5 text-[11.5px] font-semibold text-cream disabled:opacity-60"
+                className="btn btn-primary btn-sm"
               >
                 {busy ? 'Saving…' : 'Use this weight'}
               </button>
@@ -115,25 +115,25 @@ export default function MeasurementEditor({ chicken, onSaved }) {
                   setMessage('');
                   setOpen(true);
                 }}
-                className="min-h-9 rounded-full border border-ink/20 px-3.5 text-[11.5px] font-semibold text-ink"
+                className="btn btn-secondary btn-sm"
               >
                 Edit weight
               </button>
             </div>
           </div>
         )}
-        {scaleNote && <p className="text-[10.5px] text-muted">{scaleNote}</p>}
-        {message && <p role="status" className="text-[10.5px] text-muted">{message}</p>}
+        {scaleNote && <p className="text-xs text-muted">{scaleNote}</p>}
+        {message && <p role="status" className="text-xs text-muted">{message}</p>}
       </div>
     );
   }
 
   return (
-    <form onSubmit={save} className="rounded-xl border border-ink/10 bg-cream-deep/45 p-3">
-      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-olive">
+    <form onSubmit={save} className="rounded-lg border border-line bg-white p-3">
+      <p className="text-xs font-semibold text-ink">
         Actual measurements (optional)
       </p>
-      <p className="mt-1 text-[10.5px] text-muted">
+      <p className="mt-1 text-xs text-muted">
         Enter a scale weight and/or measured oil. Blank fields remove your correction and
         fall back to the AI estimate.
         {suggestedKg != null && Number(weight) === suggestedKg
@@ -141,7 +141,7 @@ export default function MeasurementEditor({ chicken, onSaved }) {
           : ''}
       </p>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <label className="text-[11px] text-soft">
+        <label className="text-xs font-medium text-soft">
           Weight (kg)
           <input
             type="number"
@@ -152,10 +152,10 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             disabled={busy}
             placeholder={chicken.estimated_weight != null ? `AI ~${chicken.estimated_weight}` : 'e.g. 2.4'}
             onChange={(event) => setWeight(event.target.value)}
-            className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]"
+            className="input-field mt-1 block"
           />
         </label>
-        <label className="text-[11px] text-soft">
+        <label className="text-xs font-medium text-soft">
           Oil yield (mL)
           <input
             type="number"
@@ -166,19 +166,18 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             disabled={busy}
             placeholder={chicken.estimated_oil_ml != null ? `AI ~${formatWholeEstimate(chicken.estimated_oil_ml) ?? ''}` : 'optional'}
             onChange={(event) => setOil(event.target.value)}
-            className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]"
+            className="input-field mt-1 block"
           />
         </label>
       </div>
-      <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-olive">
+      <p className="mt-3 text-xs font-semibold text-ink">
         Oil extraction experiment (optional)
       </p>
-      <p className="mt-1 text-[10.5px] text-muted">
-        Oil yield % is calculated only from two real measurements: initial fat weight and extracted
-        oil weight, both in grams. It is not an estimate.
+      <p className="mt-1 text-xs text-muted">
+        Enter both weights in grams to record the real oil yield.
       </p>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <label className="text-[11px] text-soft">
+        <label className="text-xs font-medium text-soft">
           Initial fat weight (g)
           <input
             type="number"
@@ -187,10 +186,10 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             value={fatG}
             disabled={busy}
             onChange={(event) => setFatG(event.target.value)}
-            className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]"
+            className="input-field mt-1 block"
           />
         </label>
-        <label className="text-[11px] text-soft">
+        <label className="text-xs font-medium text-soft">
           Extracted oil weight (g)
           <input
             type="number"
@@ -199,60 +198,60 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             value={oilG}
             disabled={busy}
             onChange={(event) => setOilG(event.target.value)}
-            className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]"
+            className="input-field mt-1 block"
           />
         </label>
       </div>
       <details className="mt-3">
-        <summary className="cursor-pointer text-[10px] font-bold uppercase tracking-[0.12em] text-olive">
+        <summary className="cursor-pointer text-xs font-semibold text-ink">
           Research details (optional)
         </summary>
-        <p className="mt-1 text-[10.5px] text-muted">
-          Use the same bird ID for photos of the same chicken so the regression is tested on birds it has not seen.
+        <p className="mt-1 text-xs text-muted">
+          Use the same bird ID for photos of the same chicken.
         </p>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <label className="text-[11px] text-soft">
+          <label className="text-xs font-medium text-soft">
             Bird ID
             <input type="text" maxLength={64} value={birdTag} disabled={busy} placeholder="e.g. A-07"
               onChange={(event) => setBirdTag(event.target.value)}
-              className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]" />
+              className="input-field mt-1 block" />
           </label>
-          <label className="text-[11px] text-soft">
+          <label className="text-xs font-medium text-soft">
             Camera distance (cm)
             <input type="number" min="10" max="5000" step="1" value={distance} disabled={busy} placeholder="e.g. 100"
               onChange={(event) => setDistance(event.target.value)}
-              className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]" />
+              className="input-field mt-1 block" />
           </label>
-          <label className="text-[11px] text-soft">
+          <label className="text-xs font-medium text-soft">
             Breed
             <input type="text" maxLength={64} value={breed} disabled={busy}
               onChange={(event) => setBreed(event.target.value)}
-              className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]" />
+              className="input-field mt-1 block" />
           </label>
-          <label className="text-[11px] text-soft">
+          <label className="text-xs font-medium text-soft">
             Age (days)
             <input type="number" min="0" max="3650" step="1" value={age} disabled={busy}
               onChange={(event) => setAge(event.target.value)}
-              className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]" />
+              className="input-field mt-1 block" />
           </label>
         </div>
         <label className="mt-2 block text-[11px] text-soft">
           Notes
           <input type="text" maxLength={500} value={notes} disabled={busy}
             onChange={(event) => setNotes(event.target.value)}
-            className="mt-0.5 block w-full rounded-lg border border-ink/15 bg-paper px-2 py-1 text-[12px]" />
+            className="input-field mt-1 block" />
         </label>
       </details>
       {chicken.oil_yield_percent != null && (
-        <p className="mt-1 text-[11px] font-semibold text-sage-dark">
-          Calculated oil yield: {chicken.oil_yield_percent}%
+        <p className="mt-1 text-xs font-semibold text-sage-dark">
+          Oil yield: {chicken.oil_yield_percent}%
         </p>
       )}
       <div className="mt-2 flex items-center gap-3">
         <button
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-sage-dark px-3 py-1.5 text-[11px] font-semibold text-cream disabled:opacity-60"
+          className="btn btn-primary btn-sm"
         >
           {busy ? 'Saving…' : 'Save'}
         </button>
@@ -267,12 +266,12 @@ export default function MeasurementEditor({ chicken, onSaved }) {
             setMessage('');
             setOpen(false);
           }}
-          className="text-[11px] font-semibold text-muted underline"
+          className="btn btn-ghost btn-sm"
         >
           Cancel
         </button>
       </div>
-      {message && <p role="status" className="mt-1 text-[10.5px] text-muted">{message}</p>}
+      {message && <p role="status" className="mt-1 text-xs text-muted">{message}</p>}
     </form>
   );
 }

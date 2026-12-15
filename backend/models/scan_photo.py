@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
 from sqlalchemy.sql import func
 from database.base import Base
 
@@ -27,5 +27,8 @@ class ScanPhoto(Base):
     angle = Column(String(10), nullable=False, default="FRONT")
 
     image_url = Column(String(255), nullable=False)
+
+    # JSON: original / recovered / verified / user-confirmed / analysed chicken counts and how recovery ran.
+    detection_audit = Column(Text, nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

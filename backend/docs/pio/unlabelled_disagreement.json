@@ -1,0 +1,565 @@
+{
+  "purpose": "qualitative disagreement check, not accuracy",
+  "summary": {
+    "images": 90,
+    "same_count": 16,
+    "disagree": 74,
+    "candidate_more": 15,
+    "candidate_fewer": 59,
+    "over_limit": {
+      "existing": 15,
+      "candidate": 0
+    },
+    "zero_detections": {
+      "existing": 5,
+      "candidate": 26
+    },
+    "vs_ai_labels_NOT_INDEPENDENT": {
+      "images": 10,
+      "existing_exact": 7,
+      "candidate_exact": 1
+    }
+  },
+  "rows": [
+    {
+      "file": "debug_01e718f8fbde436183cd0695e1e44aaa.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": 3
+    },
+    {
+      "file": "debug_023306d1f5714a328729ba63dee897d1.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": 1
+    },
+    {
+      "file": "debug_0374632246ca4768a6cc90ef73d5d6ac.jpg",
+      "existing": 5,
+      "candidate": 0,
+      "ai_label_not_independent": 5
+    },
+    {
+      "file": "debug_03e3002fbdd24c44a7ecc6b7f030af31.jpg",
+      "existing": 1,
+      "candidate": 2,
+      "ai_label_not_independent": 1
+    },
+    {
+      "file": "debug_03fd6749c16045f4bfba3787b453295d.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_0ac2b8be58f5481e9ac65912c7256981.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_0aeb6d5590464191a951453a16709154.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_0e496d28e99247ca8801cf753b34191e.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_0ec697bb3fd44860a9403ae12671d7ed.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_145d26b374d744dc99de5b6a4770a00e.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_161627ef9cb94d68b6765a3e4e7db0bc.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_1cf1666389a9499193c2c211f6777463.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_217adf05130c413d9b3a30d7b45e5459.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_23dc458a4d694c30b813aad916fd0eb4.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_2535cb9e8b644ffbbabacfd65e20ba36.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_25b524f2fa8941479428c9c736455f5a.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": 1
+    },
+    {
+      "file": "debug_2708edb487b949ecbd3abd5d70a40625.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_277c4bf5007649479d598aeafc870680.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": 1
+    },
+    {
+      "file": "debug_288d1ada89844b41b1b966bd869c0e73.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_2a1d5c0dd1654235b346ef992505ecc1.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_2bb9db9025eb4740848c0f9691828042.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_2bfc7010221d4a319641981106b4a7d8.jpg",
+      "existing": 1,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_2e466fffad264b179169a37dfa3a2216.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_328413f8c4f042b5964efc2dc5d863b6.jpg",
+      "existing": 5,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_335eeb1677944336b0ac4c9ac6f59613.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_33bd948344cf427ab66cf874071c1f55.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_35222df6c5f24bccb995b2c1b9861426.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_3845ad62026144e29d5a2e00a3d401c7.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_46b4e2841e9440908723aaeda9c7cf47.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_470cbf6637594b96aea810a098408462.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_4776c9910a554781a875ca3391b5e492.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_47e624ea05714f5cbc2ee3db2c820b4d.jpg",
+      "existing": 5,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_489741e2856547ab9913d05bc65ca8a1.jpg",
+      "existing": 3,
+      "candidate": 4,
+      "ai_label_not_independent": 3
+    },
+    {
+      "file": "debug_53aa241792034d91a9d70fcf4d4c5c4e.jpg",
+      "existing": 3,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_5400b3153b27426aa58cc4f6be8e6049.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_573b2e9824ed4a438cfbf576507980b7.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_5a9e8e7b69f34c37bb67cfeaa5843ef4.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_5ab6ea23cc5f4d76bb03ea5113cd2d03.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_60d99753378f4a329aefe52ee0781854.jpg",
+      "existing": 5,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_60ef157f64314ef4be4032c76b51ca06.jpg",
+      "existing": 1,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_65a0ab165ac94e02be4f494248883a8a.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_670c14c19cb04894be31d03b21a653da.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_673e2aa40cd84afdb69603a09e80b633.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_684ebdacc4b945ce86eb600483851146.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_6f663fe619584cccb35b9ff66787e0b2.jpg",
+      "existing": 3,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_71026f85f91e4ef2928c5af9d100b3a8.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_72dbbefbd4b346c7b7f1dc7758528194.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_7375c1e922c64cd791e03aafef36b148.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_7823c27cc9ae437db9256d2aaaeb3a81.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_7d4a14f9080e47b6b8b0ab74381e8c70.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_8159fd7bf15a44f68266dd6966c8b06a.jpg",
+      "existing": 0,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_823637eedb23439486a6f1a57109360c.jpg",
+      "existing": 0,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_88b8619e236548c884874be034d8c1cb.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_8a120d186b7b4267bdca84cbb4be8984.jpg",
+      "existing": 1,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_8a679375bbea4fb0b275a8fc3b207c5e.jpg",
+      "existing": 3,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_8aedcd6a73304a6d97907584d3813d2a.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_9f8d8f17cf044ebe96bc8b6c1be74cbc.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_a02dc067a5384f94b81af117be2e9558.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_a27f6b426c7d44a9b031de71e2a31442.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_a75e5a23bbac4011854737c99da8a345.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_a9b0937c89b5402c8ec35d4627147b4a.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_b10439509f7b4522821052b8f6ca558d.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_b2258a1b53854b38b7c9fb1c1482b359.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_b64a4e4d8f474e9695e5ec6780737d0c.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_b92829498b6448ecb99cea0b8e05bc88.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_c2b05936e84d4c9381377af3c31920e2.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_c5a7137cbe7a453795d1e8c9613a0504.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_cb620be3ac55412e9cf922696c6600ea.jpg",
+      "existing": 0,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_cfc4277f68ff40c992ffc94e50a49319.jpg",
+      "existing": 0,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_d10c509ba8224df2846fae504316a6e4.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_d36418b611e24afab27aff52ab76a074.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_d3fb1de1cdea4178ad7b876d7758be99.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_d860d82af9ba49e59af3a5b9c6d8c96a.jpg",
+      "existing": 6,
+      "candidate": 2,
+      "ai_label_not_independent": 7
+    },
+    {
+      "file": "debug_da947b352ba445f88c32188bb7915280.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_db035bd479b64a0c9d8cebaa225c183e.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_db9718261afd4260aa822f65a37a6b25.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_dfc6ff30bbe54125b5a800e8dc40c58c.jpg",
+      "existing": 1,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_e23e46116bae4258a730cf0baa9a6e68.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_e4bec4ba9131418d8b52be475fdb5fe6.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_e756a1c2606244aeaa57d45775878518.jpg",
+      "existing": 5,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_ea0429c725c8401fbd71b5f337d33c2e.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_ecc000fdff2c42928ef9ec206c64b7e4.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_eeafafb312de48d5ab066e33f7aa6c1a.jpg",
+      "existing": 3,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_ef2c2e522f1c4fc79ba476a51a83010b.jpg",
+      "existing": 1,
+      "candidate": 2,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_f22e10b2c21d4b0f8f9d529501eec68a.jpg",
+      "existing": 0,
+      "candidate": 1,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_f3d8907db7b34224b0424c9b0a719c27.jpg",
+      "existing": 3,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_f5205b16c82a421186ef09d5babf24e2.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_f63370cde18d4316aabbd2427cd1b488.jpg",
+      "existing": 5,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_f736879e0e10416985863a6d03a54b28.jpg",
+      "existing": 27,
+      "candidate": 4,
+      "ai_label_not_independent": null
+    },
+    {
+      "file": "debug_fe7edbe8cd9648a1b8fc77803ac4abf2.jpg",
+      "existing": 1,
+      "candidate": 0,
+      "ai_label_not_independent": null
+    }
+  ]
+}

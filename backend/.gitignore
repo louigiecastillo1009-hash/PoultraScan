@@ -113,3 +113,13 @@ models/segmentation/*.onnx
 # Private client photographs and everything derived from them (labels, crops, masks, features, results). Never commit.
 dataset/
 datasets/
+
+# PIO detector training: generated runs, checkpoints and downloaded artifacts never go to Git or the deployment image.
+training/**/runs/
+training/**/pio_work/
+training/**/*_artifacts/
+training/**/*.pt
+training/**/*.onnx
+# Candidate detector weights are committed deliberately, only after approval (see docs/PIO_MODEL_INTEGRATION.md).
+models/candidates/*.onnx
+models/candidates/*.pt

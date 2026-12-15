@@ -79,4 +79,5 @@ def model_diagnostics() -> dict:
                       "file_present": os.path.exists(oil_file),
                       "problems": oil_estimator.last_problems()},
         "detector_file_present": os.path.exists(detector.MODEL_PATH),
+        "detector": detector.model_info(with_hash=True),
     }

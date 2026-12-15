@@ -55,7 +55,7 @@ export default function ProfileMenu() {
     <>
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-ink/25 backdrop-blur-[2px] transition-opacity"
+          className="fixed inset-0 z-40 bg-ink/20"
           onClick={() => setOpen(false)}
           aria-hidden="true"
         />
@@ -67,39 +67,39 @@ export default function ProfileMenu() {
           aria-label="Profile menu"
           aria-expanded={open}
           disabled={loggingOut}
-          className="h-9 w-9 rounded-full border border-line bg-paper p-0.5 ring-1 ring-ink/10 transition-all hover:ring-sage/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sage/50 disabled:opacity-60"
+          className="h-9 w-9 rounded-full border border-line bg-paper p-0.5 transition-colors hover:border-sage focus:outline-none focus-visible:ring-2 focus-visible:ring-sage/50 disabled:opacity-60"
         >
           <MiniAvatar fullname={user?.fullname} avatarUrl={user?.avatar_url} sizeClass="h-full w-full" />
         </button>
 
         {open && (
-          <div className="fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+4.25rem)] z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl border border-line bg-paper shadow-pop animate-menu-pop sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:max-h-none sm:w-60">
-            <div className="flex items-center gap-3 border-b border-line bg-cream-deep/40 px-4 py-3.5">
+          <div className="fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+3.75rem)] z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-line bg-paper shadow-pop animate-menu-pop sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:max-h-none sm:w-60">
+            <div className="flex items-center gap-3 border-b border-line bg-cream-deep/40 px-4 py-3">
               <MiniAvatar
                 fullname={user?.fullname}
                 avatarUrl={user?.avatar_url}
                 sizeClass="h-9 w-9 border-2 border-paper ring-1 ring-line"
               />
               <div className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate text-xs font-bold text-ink">{displayName}</span>
-                <span className="truncate text-[10px] text-muted">{displayEmail}</span>
+                <span className="truncate text-[13px] font-semibold text-ink">{displayName}</span>
+                <span className="truncate text-xs text-muted">{displayEmail}</span>
               </div>
             </div>
-            <div className="p-1.5">
+            <div className="p-1">
               {profileItems.map(({ id, label, icon: Icon, onClick }) => (
                 <button
                   key={id}
                   type="button"
                   onClick={onClick}
                   disabled={loggingOut}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors disabled:opacity-60 ${
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors disabled:opacity-60 ${
                     id === 'logout'
                       ? 'text-critical hover:bg-critical-soft'
                       : 'text-ink hover:bg-cream-deep'
                   }`}
                 >
                   <Icon className="text-base opacity-70" aria-hidden="true" />
-                  <span className="text-xs font-semibold">
+                  <span className="text-[13px] font-medium">
                     {id === 'logout' && loggingOut ? 'Logging out...' : label}
                   </span>
                 </button>

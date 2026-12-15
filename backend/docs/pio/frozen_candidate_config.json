@@ -1,0 +1,27 @@
+{
+  "frozen_at": "2026-12-15T11:31:47",
+  "note": "Frozen from VALIDATION results only, BEFORE any candidate evaluation on the test split.",
+  "candidate_sha256": "69fb8f880b060442f2261c5bd551c9f68bec30dd4e0287cfb0583dcc6f1a5705",
+  "selection_rule": {
+    "min_precision": 0.9,
+    "min_overlimit_detection": 0.99,
+    "max_false_overlimit": 0.01,
+    "order": "exact_count_accuracy desc, mae asc, f1 desc"
+  },
+  "configs_to_report_on_test": {
+    "A_production_default": {
+      "nms_iou": 0.5,
+      "min_box_side_fraction": 0.03,
+      "confidence": 0.5,
+      "why": "the application's current settings; no per-model configuration needed"
+    },
+    "B_rule_selected": {
+      "nms_iou": 0.5,
+      "min_box_side_fraction": 0.015,
+      "confidence": 0.55,
+      "why": "output of the pre-declared selection rule on val"
+    }
+  },
+  "tie_break_declared_before_test": "B is adopted only if its exact-count accuracy on test crops exceeds A's by at least 2 percentage points without more false over-limit alarms; otherwise A (production defaults) stays.",
+  "val_observation_not_adopted": "confidence 0.30-0.35 gave higher val exact count (65.7% / 64.2%) but violated the false over-limit constraint (2.5% of 1-6 crops) and lowered precision; revisit with smartphone-domain data."
+}

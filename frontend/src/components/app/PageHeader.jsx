@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { MdArrowBack } from 'react-icons/md';
 
+// One title per page. `description` is optional and should be a single short line. `eyebrow` is no longer
+// accepted: it only repeated the title.
 export default function PageHeader({
-  eyebrow,
   title,
   description,
   actions,
@@ -13,38 +14,28 @@ export default function PageHeader({
   titleClassName = '',
 }) {
   return (
-    <header className={`flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between ${className}`}>
+    <header className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${className}`}>
       <div className="min-w-0">
         {backTo && (
           <Link
             to={backTo}
-            className="mb-5 flex w-fit items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-olive transition-colors hover:text-ink"
+            className="mb-1.5 inline-flex w-fit items-center gap-1 text-xs font-medium text-muted transition-colors hover:text-ink"
           >
-            <MdArrowBack className="text-sm" />
+            <MdArrowBack className="text-sm" aria-hidden="true" />
             {backLabel}
           </Link>
         )}
 
-        {eyebrow && <span className="app-eyebrow">{eyebrow}</span>}
-
-        <h1
-          className={`app-display mt-3 max-w-3xl text-[clamp(2.15rem,4.5vw,3.5rem)] text-ink ${titleClassName}`}
-        >
+        <h1 className={`text-xl font-semibold tracking-[-0.01em] text-ink sm:text-2xl ${titleClassName}`}>
           {title}
         </h1>
 
-        {description && (
-          <p className="mt-3 max-w-2xl text-[13.5px] leading-6 text-soft sm:text-sm">
-            {description}
-          </p>
-        )}
+        {description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}
 
-        {meta && <div className="mt-5 flex flex-wrap items-center gap-2.5">{meta}</div>}
+        {meta && <div className="mt-2 flex flex-wrap items-center gap-2">{meta}</div>}
       </div>
 
-      {actions && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:justify-end">{actions}</div>
-      )}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }

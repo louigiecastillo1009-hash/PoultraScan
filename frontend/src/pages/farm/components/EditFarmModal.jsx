@@ -76,7 +76,7 @@ export default function EditFarmModal({ farm, onClose, onSave, saving, error }) 
 
   return (
     <FarmModalShell
-      title={farm ? 'Edit Farm' : 'Add Farm'}
+      title={farm ? 'Edit farm' : 'Add farm'}
       description={
         farm
           ? 'Update farm details and location.'
@@ -103,9 +103,9 @@ export default function EditFarmModal({ farm, onClose, onSave, saving, error }) 
                   Saving...
                 </>
               ) : farm ? (
-                'Save Changes'
+                'Save changes'
               ) : (
-                'Add Farm'
+                'Add farm'
               )}
             </Button>
           </div>
@@ -117,21 +117,21 @@ export default function EditFarmModal({ farm, onClose, onSave, saving, error }) 
           <div className="flex items-center justify-between gap-3">
             <span
               id="farm-photo-heading"
-              className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-olive"
+              className="text-[13px] font-semibold text-ink"
             >
               Farm photo
             </span>
-            <span className="text-[10.5px] text-muted">Optional</span>
+            <span className="text-xs text-muted">Optional</span>
           </div>
 
           <label
             htmlFor="farm-image-input"
-            className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-cream-deep/35 p-3 transition-colors hover:border-sage hover:bg-cream-deep/60 focus-within:border-sage"
+            className="group flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-line-strong bg-cream-deep/35 p-3 transition-colors hover:border-sage hover:bg-cream-deep/60 focus-within:border-sage"
           >
             {previewUrl ? (
-              <img src={previewUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+              <img src={previewUrl} alt="" className="h-12 w-12 shrink-0 rounded-md object-cover" />
             ) : (
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-sage-soft text-sage-dark">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-sage-soft text-sage-dark">
                 <MdImage className="text-xl" aria-hidden="true" />
               </span>
             )}
@@ -157,8 +157,8 @@ export default function EditFarmModal({ farm, onClose, onSave, saving, error }) 
         </section>
 
         <section aria-labelledby="farm-details-heading" className="space-y-4">
-          <h3 id="farm-details-heading" className="font-display text-lg font-medium text-ink">
-            Farm Details
+          <h3 id="farm-details-heading" className="text-[15px] font-semibold text-ink">
+            Farm details
           </h3>
 
           <TextField
@@ -195,10 +195,10 @@ export default function EditFarmModal({ farm, onClose, onSave, saving, error }) 
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 id="farm-location-heading" className="font-display text-lg font-medium text-ink">
+              <h3 id="farm-location-heading" className="text-[15px] font-semibold text-ink">
                 Location <span className="text-critical">*</span>
               </h3>
-              <p className="mt-0.5 text-[10.5px] text-muted">
+              <p className="mt-0.5 text-xs text-muted">
                 Select from region down to barangay.
               </p>
             </div>

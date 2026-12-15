@@ -1,24 +1,24 @@
 const tones = {
-  paper: 'border-ink/10 bg-paper text-ink shadow-card',
-  white: 'border-ink/10 bg-white text-ink shadow-card',
-  cream: 'border-ink/10 bg-cream-deep text-ink',
-  dark: 'border-ink bg-ink text-cream shadow-pop',
-  outline: 'border-ink/15 bg-transparent text-ink',
-  'outline-strong': 'border-ink/25 bg-transparent text-ink',
+  paper: 'border-line bg-paper text-ink shadow-card',
+  white: 'border-line bg-white text-ink shadow-card',
+  cream: 'border-line bg-cream-deep/60 text-ink',
+  dark: 'border-ink bg-ink text-cream',
+  outline: 'border-line-strong bg-transparent text-ink',
+  'outline-strong': 'border-ink/30 bg-transparent text-ink',
 };
 
 const paddings = {
   none: '',
-  sm: 'p-4',
-  md: 'p-5 sm:p-6',
-  lg: 'p-6 sm:p-8',
-  xl: 'p-6 sm:p-10',
+  sm: 'p-3 sm:p-4',
+  md: 'p-4 sm:p-5',
+  lg: 'p-5 sm:p-6',
+  xl: 'p-6 sm:p-8',
 };
 
 const radii = {
-  md: 'rounded-2xl',
-  lg: 'rounded-[1.5rem]',
-  xl: 'rounded-[1.75rem]',
+  md: 'rounded-lg',
+  lg: 'rounded-xl',
+  xl: 'rounded-xl',
 };
 
 export default function Surface({
@@ -32,7 +32,7 @@ export default function Surface({
 }) {
   return (
     <Tag
-      className={`border ${tones[tone] || tones.paper} ${paddings[padding] || paddings.md} ${
+      className={`border ${tones[tone] || tones.paper} ${padding in paddings ? paddings[padding] : paddings.md} ${
         radii[radius] || radii.lg
       } ${className}`}
       {...props}

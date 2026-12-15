@@ -40,6 +40,14 @@ class ScanParams:
     tile_time_budget_s: float = 8.0       # stop tiling (and say so) after this long
     tile_max_box_fraction: float = 0.60   # a box covering most of a tile is not a small bird
     small_box_fraction: float = 0.10      # auto-tile when typical box long side < this x image long side
+    # --- group scanning (application-level rule, applied AFTER detection; never truncates detector output) ---
+    max_group_size: int = 6               # more than this many detected chickens => ask for a smaller group
+    # --- missed-detection recovery (multiple-chicken scans only; bounded, runs only when evidence suggests a miss) ---
+    recovery_enabled: bool = True
+    recovery_min_side: int = 900          # smaller photos are not tiled: a tile would be the whole image anyway
+    recovery_weak_iou: float = 0.5        # a weak box counts as corroborated when an independent pass finds it at this IoU
+    recovery_crowd_overlap: float = 0.25  # neighbouring boxes overlapping more than this suggest a merged / missed bird
+    recovery_small_box_fraction: float = 0.18  # median box long side below this share of the image => look closer
     # --- recognition (is it a chicken?) ---
     weak_floor: float = 0.25              # detector boxes from here to min_confidence count as weak evidence
     gate_accept: float = 0.10             # on-device classifier score that agrees with a detector box

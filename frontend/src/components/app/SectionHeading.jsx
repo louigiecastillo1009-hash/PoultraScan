@@ -1,12 +1,9 @@
-export default function SectionHeading({ eyebrow, title, description, action, className = '' }) {
+export default function SectionHeading({ title, description, action, className = '' }) {
   return (
-    <div className={`flex flex-wrap items-end justify-between gap-4 ${className}`}>
+    <div className={`flex flex-wrap items-center justify-between gap-3 ${className}`}>
       <div className="min-w-0">
-        {eyebrow && <span className="app-eyebrow">{eyebrow}</span>}
-        <h2 className="mt-2 font-display text-[1.55rem] font-medium leading-tight tracking-[-0.02em] text-ink sm:text-[1.75rem]">
-          {title}
-        </h2>
-        {description && <p className="mt-1.5 max-w-xl text-[12.5px] leading-5 text-muted">{description}</p>}
+        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+        {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>

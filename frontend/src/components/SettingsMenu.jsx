@@ -25,7 +25,7 @@ export default function SettingsMenu() {
     <>
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-ink/25 backdrop-blur-[2px] transition-opacity"
+          className="fixed inset-0 z-40 bg-ink/25 transition-opacity"
           onClick={() => setOpen(false)}
           aria-hidden="true"
         />

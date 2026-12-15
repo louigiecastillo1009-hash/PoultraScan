@@ -27,27 +27,29 @@ export default function ReportedSymptomsPicker({ selected, onChange, disabled = 
     onChange(selected.includes(id) ? selected.filter((value) => value !== id) : [...selected, id]);
 
   return (
-    <details className="mx-auto mb-5 max-w-3xl rounded-2xl border border-ink/10 bg-paper p-4 shadow-card">
-      <summary className="cursor-pointer text-sm font-medium text-ink">
-        Signs you have noticed in the flock (optional)
-        {selected.length > 0 && <span className="ml-2 text-xs text-muted">{selected.length} selected</span>}
+    <details className="mx-auto mb-5 w-full max-w-3xl rounded-lg border border-line bg-paper">
+      <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-[13px] font-medium text-ink">
+        <span>Signs you noticed (optional)</span>
+        {selected.length > 0 && <span className="text-xs font-normal text-muted">{selected.length} selected</span>}
       </summary>
-      <p className="mt-2 text-xs text-muted">
-        A photo cannot show these. They are recorded as farmer-reported and kept separate from what the
-        camera observes.
-      </p>
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {options.map((option) => (
-          <label key={option.id} className="flex items-center gap-2 text-sm text-soft">
-            <input
-              type="checkbox"
-              checked={selected.includes(option.id)}
-              disabled={disabled}
-              onChange={() => toggle(option.id)}
-            />
-            {option.label}
-          </label>
-        ))}
+      <div className="border-t border-line px-3 py-3">
+        <p className="text-xs text-muted">
+          A photo cannot show these. They are recorded as farmer-reported, separate from what the camera sees.
+        </p>
+        <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
+          {options.map((option) => (
+            <label key={option.id} className="flex min-h-9 items-center gap-2 text-[13px] text-soft">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[#4D6938]"
+                checked={selected.includes(option.id)}
+                disabled={disabled}
+                onChange={() => toggle(option.id)}
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
       </div>
     </details>
   );

@@ -14,8 +14,20 @@ varies by breed, sex, feed, and management.
 MARKET_TARGET_KG = 1.5
 MARKET_TARGET_LABEL = "~45-day chicken"
 
+# Weight methods (services.weight_selection) that are an unvalidated AI visual guess. A guess that happens to reach the
+# target is not enough to claim a chicken is ready for sale, so those results read "Needs Checking" instead. Measured
+# (scale / typed) and calibrated-regression weights keep the existing rule unchanged.
+UNVALIDATED_WEIGHT_METHODS = ("legacy_visual",)
+NEEDS_CHECKING_NOTE = ("The weight is an estimate from the photo and has not been checked. "
+                       "Confirm the weight before deciding to sell.")
 
-def assess_market_readiness(weight_kg, healthy) -> dict:
+
+def _needs_checking(base: dict) -> dict:
+    return {**base, "market_ready": False, "market_status": "NEEDS_CHECKING",
+            "market_ready_label": MARKET_LABELS["NEEDS_CHECKING"], "market_ready_note": NEEDS_CHECKING_NOTE}
+
+
+def assess_market_readiness(weight_kg, healthy, weight_method=None) -> dict:
     """
     healthy: True (no issue), False (flagged), or None (not clearly assessed).
     Only a confirmed health flag blocks readiness; an inconclusive health
@@ -44,6 +56,9 @@ def assess_market_readiness(weight_kg, healthy) -> dict:
             "market_ready_label": MARKET_LABELS["NOT_MARKET_READY"],
             "market_ready_note": "A health issue was flagged in this scan.",
         }
+
+    if weight >= target and weight_method in UNVALIDATED_WEIGHT_METHODS:
+        return _needs_checking({"market_target_kg": target})
 
     if weight >= target:
         return {
@@ -75,7 +90,7 @@ SCREENING_STATUSES = {
 from utils.user_messages import MARKET_LABELS, PRELIMINARY_NOTE  # noqa: E402  (wording only; rules stay here)
 
 
-def decide_market_readiness(weight_kg, screening_status) -> dict:
+def decide_market_readiness(weight_kg, screening_status, weight_method=None) -> dict:
     """Deterministic readiness from a validated weight and the rule-based health screening.
 
     No AI provider ever calls or overrides this. An unresolved suspicion does not disqualify a
@@ -107,6 +122,8 @@ def decide_market_readiness(weight_kg, screening_status) -> dict:
     if weight_kg is None:
         return out("PENDING_ASSESSMENT", MARKET_LABELS["NEEDS_WEIGHT"],
                    f"No weight yet. Weigh the chicken and enter it. The market target is at least {target:g} kg for {MARKET_TARGET_LABEL}s.")
+    if weight_method in UNVALIDATED_WEIGHT_METHODS:
+        return _needs_checking(base)
     return {**base, "market_ready": True, "market_status": "MARKET_READY_PRELIMINARY",
             "market_ready_label": MARKET_LABELS["MARKET_READY_PRELIMINARY"],
             "market_ready_note": (f"{float(weight_kg):.2f} kg reaches the {target:g} kg market target for "

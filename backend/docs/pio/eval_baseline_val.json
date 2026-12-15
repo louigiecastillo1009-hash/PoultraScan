@@ -1,0 +1,363 @@
+{
+  "label": "baseline",
+  "split": "val",
+  "dataset": "datasets\\prepared\\pio_detection",
+  "model": {
+    "path": "models\\chicken_counter.onnx",
+    "sha256": "907f7cf0e7f7dcf55dcfa76e442113c3ab682958f5566e84ae8401ffcb502cd4",
+    "size_mb": 11.67,
+    "active": {
+      "mode": "legacy",
+      "requested": "legacy",
+      "file": "chicken_counter.onnx",
+      "present": true,
+      "fallback_reason": null,
+      "loaded": true,
+      "size_mb": 11.67,
+      "version": "legacy",
+      "sha256": "907f7cf0e7f7dcf55dcfa76e442113c3ab682958f5566e84ae8401ffcb502cd4"
+    },
+    "input_size": 640,
+    "output_layout": "channels_first"
+  },
+  "overrides": {
+    "nms_iou": null,
+    "min_box_side_fraction": null
+  },
+  "environment": {
+    "python": "3.13.13",
+    "machine": "AMD64",
+    "cpu_threads_for_onnx": 1,
+    "note": "single-thread CPU, same as the production default (SCAN_ONNX_THREADS=1)"
+  },
+  "operating_confidence": 0.5,
+  "floor": 0.01,
+  "results": {
+    "crops/production": {
+      "images": 204,
+      "subset": "crops",
+      "mode": "production",
+      "detection": {
+        "images": 204,
+        "gt_chickens": 714,
+        "predictions": 110,
+        "operating_confidence": 0.5,
+        "precision": 0.5454545454545454,
+        "recall": 0.08403361344537816,
+        "f1": 0.14563106796116507,
+        "mAP50": 0.1004760036375203,
+        "mAP50_95": 0.05423345893085894,
+        "true_positives": 60,
+        "false_positives": 50,
+        "duplicate_detections": 0,
+        "missed_chickens": 654
+      },
+      "counting": {
+        "images": 204,
+        "exact_count_accuracy": 0.06862745098039216,
+        "mae": 2.9901960784313726,
+        "bias": -2.9607843137254903,
+        "undercounted_images": 187,
+        "overcounted_images": 3
+      },
+      "counting_by_actual_count": {
+        "1": {
+          "images": 34,
+          "exact_count_accuracy": 0.3235294117647059,
+          "mae": 0.6764705882352942,
+          "bias": -0.5588235294117647,
+          "undercounted_images": 21,
+          "overcounted_images": 2
+        },
+        "2": {
+          "images": 34,
+          "exact_count_accuracy": 0.08823529411764706,
+          "mae": 1.5294117647058822,
+          "bias": -1.5294117647058822,
+          "undercounted_images": 31,
+          "overcounted_images": 0
+        },
+        "3": {
+          "images": 34,
+          "exact_count_accuracy": 0.0,
+          "mae": 2.4705882352941178,
+          "bias": -2.4705882352941178,
+          "undercounted_images": 34,
+          "overcounted_images": 0
+        },
+        "4": {
+          "images": 34,
+          "exact_count_accuracy": 0.0,
+          "mae": 3.3823529411764706,
+          "bias": -3.323529411764706,
+          "undercounted_images": 33,
+          "overcounted_images": 1
+        },
+        "5": {
+          "images": 34,
+          "exact_count_accuracy": 0.0,
+          "mae": 4.5588235294117645,
+          "bias": -4.5588235294117645,
+          "undercounted_images": 34,
+          "overcounted_images": 0
+        },
+        "6": {
+          "images": 34,
+          "exact_count_accuracy": 0.0,
+          "mae": 5.323529411764706,
+          "bias": -5.323529411764706,
+          "undercounted_images": 34,
+          "overcounted_images": 0
+        },
+        ">6": {
+          "images": 0
+        }
+      },
+      "over_limit": {
+        "limit": 6,
+        "images_over_limit": 0,
+        "images_within_limit": 204,
+        "over_limit_detected": null,
+        "false_over_limit_alarms": 0.0
+      },
+      "latency_ms": {
+        "median": 143.04675000039424,
+        "p95": 258.135465000305,
+        "mean": 162.99073578432166
+      },
+      "peak_rss_mb": 87.09375
+    },
+    "originals/production": {
+      "images": 223,
+      "subset": "originals",
+      "mode": "production",
+      "detection": {
+        "images": 223,
+        "gt_chickens": 62338,
+        "predictions": 1538,
+        "operating_confidence": 0.5,
+        "precision": 0.4616384915474642,
+        "recall": 0.011389521640091117,
+        "f1": 0.02223057173273217,
+        "mAP50": 0.021541285032841334,
+        "mAP50_95": 0.01224947892360039,
+        "true_positives": 710,
+        "false_positives": 828,
+        "duplicate_detections": 0,
+        "missed_chickens": 61628
+      },
+      "counting": {
+        "images": 223,
+        "exact_count_accuracy": 0.0,
+        "mae": 272.6457399103139,
+        "bias": -272.6457399103139,
+        "undercounted_images": 223,
+        "overcounted_images": 0
+      },
+      "counting_by_actual_count": {
+        "1": {
+          "images": 0
+        },
+        "2": {
+          "images": 0
+        },
+        "3": {
+          "images": 0
+        },
+        "4": {
+          "images": 0
+        },
+        "5": {
+          "images": 0
+        },
+        "6": {
+          "images": 0
+        },
+        ">6": {
+          "images": 223,
+          "exact_count_accuracy": 0.0,
+          "mae": 272.6457399103139,
+          "bias": -272.6457399103139,
+          "undercounted_images": 223,
+          "overcounted_images": 0
+        }
+      },
+      "over_limit": {
+        "limit": 6,
+        "images_over_limit": 223,
+        "images_within_limit": 0,
+        "over_limit_detected": 0.3452914798206278,
+        "false_over_limit_alarms": null
+      },
+      "latency_ms": {
+        "median": 152.34229999987292,
+        "p95": 261.0684399995078,
+        "mean": 168.60829686097756
+      },
+      "peak_rss_mb": 99.1015625
+    },
+    "crops/raw": {
+      "images": 204,
+      "subset": "crops",
+      "mode": "raw",
+      "detection": {
+        "images": 204,
+        "gt_chickens": 714,
+        "predictions": 111,
+        "operating_confidence": 0.5,
+        "precision": 0.5405405405405406,
+        "recall": 0.08403361344537816,
+        "f1": 0.14545454545454548,
+        "mAP50": 0.1242545634101753,
+        "mAP50_95": 0.06377311035766371,
+        "true_positives": 60,
+        "false_positives": 51,
+        "duplicate_detections": 0,
+        "missed_chickens": 654
+      },
+      "counting": {
+        "images": 204,
+        "exact_count_accuracy": 0.06862745098039216,
+        "mae": 2.9950980392156863,
+        "bias": -2.9558823529411766,
+        "undercounted_images": 187,
+        "overcounted_images": 3
+      },
+      "counting_by_actual_count": {
+        "1": {
+          "images": 34,
+          "exact_count_accuracy": 0.3235294117647059,
+          "mae": 0.6764705882352942,
+          "bias": -0.5588235294117647,
+          "undercounted_images": 21,
+          "overcounted_images": 2
+        },
+        "2": {
+          "images": 34,
+          "exact_count_accuracy": 0.08823529411764706,
+          "mae": 1.5294117647058822,
+          "bias": -1.5294117647058822,
+          "undercounted_images": 31,
+          "overcounted_images": 0
+        },
+        "3": {
+          "images": 34,
+          "exact_count_accuracy": 0.0,
+          "mae": 2.4705882352941178,
+          "bias": -2.4705882352941178,
+          "undercounted_images": 34,
+          "overcounted_images": 0
+        },
+        "4": {
+          "images": 34,
+          "exact_count_accuracy": 0.0,
+          "mae": 3.411764705882353,
+          "bias": -3.2941176470588234,
+          "undercounted_images": 33,
+          "overcounted_images": 1
+        },
+        "5": {
+          "images": 34,
+          "exact_count_accuracy": 0.0,
+          "mae": 4.5588235294117645,
+          "bias": -4.5588235294117645,
+          "undercounted_images": 34,
+          "overcounted_images": 0
+        },
+        "6": {
+          "images": 34,
+          "exact_count_accuracy": 0.0,
+          "mae": 5.323529411764706,
+          "bias": -5.323529411764706,
+          "undercounted_images": 34,
+          "overcounted_images": 0
+        },
+        ">6": {
+          "images": 0
+        }
+      },
+      "over_limit": {
+        "limit": 6,
+        "images_over_limit": 0,
+        "images_within_limit": 204,
+        "over_limit_detected": null,
+        "false_over_limit_alarms": 0.0
+      },
+      "latency_ms": {
+        "median": 137.00669999980164,
+        "p95": 235.2533400005086,
+        "mean": 149.27276274509532
+      },
+      "peak_rss_mb": 95.5
+    },
+    "originals/raw": {
+      "images": 223,
+      "subset": "originals",
+      "mode": "raw",
+      "detection": {
+        "images": 223,
+        "gt_chickens": 62338,
+        "predictions": 1556,
+        "operating_confidence": 0.5,
+        "precision": 0.46593830334190234,
+        "recall": 0.01163014533671276,
+        "f1": 0.022693836666979685,
+        "mAP50": 0.03129824638606385,
+        "mAP50_95": 0.015389740830753723,
+        "true_positives": 725,
+        "false_positives": 831,
+        "duplicate_detections": 0,
+        "missed_chickens": 61613
+      },
+      "counting": {
+        "images": 223,
+        "exact_count_accuracy": 0.0,
+        "mae": 272.56502242152465,
+        "bias": -272.56502242152465,
+        "undercounted_images": 223,
+        "overcounted_images": 0
+      },
+      "counting_by_actual_count": {
+        "1": {
+          "images": 0
+        },
+        "2": {
+          "images": 0
+        },
+        "3": {
+          "images": 0
+        },
+        "4": {
+          "images": 0
+        },
+        "5": {
+          "images": 0
+        },
+        "6": {
+          "images": 0
+        },
+        ">6": {
+          "images": 223,
+          "exact_count_accuracy": 0.0,
+          "mae": 272.56502242152465,
+          "bias": -272.56502242152465,
+          "undercounted_images": 223,
+          "overcounted_images": 0
+        }
+      },
+      "over_limit": {
+        "limit": 6,
+        "images_over_limit": 223,
+        "images_within_limit": 0,
+        "over_limit_detected": 0.34977578475336324,
+        "false_over_limit_alarms": null
+      },
+      "latency_ms": {
+        "median": 135.46909999968193,
+        "p95": 155.37432999972222,
+        "mean": 137.57373632292115
+      },
+      "peak_rss_mb": 100.81640625
+    }
+  }
+}

@@ -4,6 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "prepare:live": "node scripts/prepare-live-assets.mjs",
+    "predev": "node scripts/prepare-live-assets.mjs",
+    "prebuild": "node scripts/prepare-live-assets.mjs",
+    "test": "node --test",
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
@@ -13,6 +17,7 @@
     "@react-oauth/google": "^0.13.5",
     "@tailwindcss/vite": "^4.3.2",
     "lucide-react": "^1.23.0",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-icons": "^5.7.0",

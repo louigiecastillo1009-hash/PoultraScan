@@ -1,5 +1,3 @@
-export {default as ChickenPredictionCard } from './ChickenPredictionCard'
-export {default as DetailStat } from './DetailStat'
 export {default as FilterBar } from './FilterBar'
 export {default as HealthBreakdown } from './HealthBreakdown'
 export {default as MarketReadyBar } from './MarketReadyBar'

@@ -133,6 +133,7 @@ MARKET_LABELS = {
     "PENDING_HEALTH_REVIEW": "Needs health check",
     "PENDING_ASSESSMENT": "Needs further checking",
     "NEEDS_WEIGHT": "Needs weight measurement",
+    "NEEDS_CHECKING": "Needs Checking",
     "RESCAN_REQUIRED": "Retake the photo",
     "URGENT_EXAMINATION_REQUIRED": "Needs a vet check now",
 }
@@ -155,6 +156,8 @@ SCAN_MESSAGES = {
     "MULTIPLE_SINGLE": "Keep only one chicken in the frame.",
     "COUNT_UNCERTAIN": "We couldn't confirm there is only one chicken. Keep the chicken clear of other objects.",
     "SEARCHING": "Position the chicken inside the frame.",
+    "TOO_MANY": "Scan up to {max} chickens at a time.",
+    "POSSIBLE_MISSED": "Some chickens may have been missed. Try another scan.",
     "JUST_RIGHT": "Just right — Ready to capture.",
     "READY_TO_CAPTURE": "Ready to capture.",
     "BLURRY": "Hold the camera steady.",
@@ -178,6 +181,8 @@ UPLOAD_MESSAGES = {
     "MULTIPLE_SINGLE": "Multiple chickens detected. Use Multiple Chicken Scan.",
     "COUNT_UNCERTAIN": "We couldn't confirm there is only one chicken. Upload a clearer photo with the chicken apart from other objects.",
     "NO_CHICKEN": "No chicken detected. Try a clearer photo.",
+    "TOO_MANY": "Scan up to {max} chickens at a time.",
+    "POSSIBLE_MISSED": "Some chickens may have been missed. Try another scan.",
 }
 
 # --------------------------------------------------------------------------- errors

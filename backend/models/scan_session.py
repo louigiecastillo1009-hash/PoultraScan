@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, DateTime, Enum, ForeignKey
+from sqlalchemy import Column, Integer, String, DateTime, Enum, ForeignKey
 from sqlalchemy.sql import func
 from database.base import Base
 import enum
@@ -33,3 +33,8 @@ class ScanSession(Base):
     started_at = Column(DateTime(timezone=True), server_default=func.now())
 
     finished_at = Column(DateTime(timezone=True), nullable=True)
+
+    # Several scans of one scanning session share a batch_id. They are observations, never a unique-bird count.
+    batch_id = Column(String(40), nullable=True, index=True)
+    # Retried "start scan" requests carry the same id, so one tap can never create two sessions.
+    client_request_id = Column(String(64), nullable=True)

@@ -4,6 +4,11 @@ import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  // The live-detection worker uses dynamic import() (onnxruntime-web), which needs ES-module workers.
+  worker: { format: "es" },
+  // Use onnxruntime-web's "external wasm" build: the runtime files are served from /ort/ (see scripts/prepare-live-assets.mjs)
+  // instead of being copied a second time into dist/assets.
+  resolve: { conditions: ["onnxruntime-web-use-extern-wasm"] },
   plugins: [
     react(),
     tailwindcss(),

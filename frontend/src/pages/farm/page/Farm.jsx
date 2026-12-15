@@ -6,19 +6,8 @@ import { useFarm } from '../hooks/useFarm';
 import { useSaveFarm } from '../hooks/useCreateFarm';
 import { useActiveFarm } from '../../../context/activeFarmContext';
 import { deleteFarm } from '../api/farmApi';
-import {
-  DeleteFarmModal,
-  EditFarmModal,
-  FarmInfoCard,
-  RecentScansTable,
-} from '../components/index';
-import {
-  Button,
-  EmptyState,
-  Notice,
-  PageHeader,
-  PoultryScanLoader,
-} from '../../../components/index';
+import { DeleteFarmModal, EditFarmModal, FarmInfoCard, RecentScansTable } from '../components/index';
+import { Button, EmptyState, Notice, PageHeader, PoultryScanLoader } from '../../../components/index';
 
 export default function FarmDetails() {
   const { farmId } = useParams();
@@ -54,25 +43,23 @@ export default function FarmDetails() {
       await deleteFarm(farm.id);
       navigate('/farm');
     } catch (err) {
-      setDeleteError(err.message || 'Couldn’t delete farm. Try Again.');
+      setDeleteError(err.message || 'Couldn’t delete the farm. Try again.');
     } finally {
       setDeleting(false);
     }
   };
 
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Farm"
         backTo="/farm"
         backLabel="Farms"
-        title={farm?.farm_name || 'Farm Details'}
-        description="Manage this farm and track its flock health."
+        title={farm?.farm_name || 'Farm'}
         actions={
           <>
-            <Button onClick={handleOpenModal}>
+            <Button variant="secondary" onClick={handleOpenModal}>
               <MdEdit className="text-lg" aria-hidden="true" />
-              {farm ? 'Edit Farm' : 'Add Farm'}
+              {farm ? 'Edit' : 'Add farm'}
             </Button>
             {farm && (
               <Button variant="danger-ghost" onClick={() => setDeleteOpen(true)}>
@@ -85,24 +72,23 @@ export default function FarmDetails() {
       />
 
       {loading && (
-        <div className="mt-8 flex flex-col items-center justify-center rounded-[1.5rem] border border-ink/10 bg-paper py-20">
-          <PoultryScanLoader size={48} label="Loading..." />
+        <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-paper py-16">
+          <PoultryScanLoader size={40} label="Loading…" />
         </div>
       )}
 
       {error && !loading && (
         <Notice
           tone="error"
-          title="Couldn't Load Farm"
-          className="mt-8"
+          title="Unable to load this farm."
           action={
             <div className="flex flex-wrap gap-2">
               <Button variant="danger-ghost" size="sm" onClick={refetch}>
                 <MdRefresh className="text-base" aria-hidden="true" />
-                Try Again
+                Retry
               </Button>
               <Button variant="ghost" size="sm" onClick={() => navigate('/farm')}>
-                Back to Farms
+                Back to farms
               </Button>
             </div>
           }
@@ -112,7 +98,7 @@ export default function FarmDetails() {
       )}
 
       {!loading && !error && farm && (
-        <div className="mt-8 space-y-5">
+        <>
           <FarmInfoCard
             farmName={farm.farm_name}
             location={farm.location}
@@ -121,20 +107,19 @@ export default function FarmDetails() {
             isActive={farm.id === activeFarmId}
           />
 
-          <RecentScansTable farmId={farm.id} />
-        </div>
+          <RecentScansTable farmId={farm.id} farmName={farm.farm_name} location={farm.location} />
+        </>
       )}
 
       {!loading && !error && !farm && (
         <EmptyState
           icon={MdAgriculture}
-          title="No Farm Yet"
-          description="Add a farm to track flock health."
-          className="mt-8"
+          title="No farm yet."
+          description="Add a farm to save scans."
           action={
             <Button onClick={handleOpenModal}>
               <MdAgriculture className="text-lg" aria-hidden="true" />
-              Add Farm
+              Add farm
             </Button>
           }
         />

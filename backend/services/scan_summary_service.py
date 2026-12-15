@@ -36,8 +36,12 @@ class ScanSummaryService:
         return summary
 
     @staticmethod
-    def get_all(db: Session, skip: int = 0, limit: int = 100) -> list[ScanSummary]:
-        return db.query(ScanSummary).offset(skip).limit(limit).all()
+    def get_all(db: Session, skip: int = 0, limit: int = 100, owned_sessions=None) -> list[ScanSummary]:
+        """`owned_sessions`: sub-query of the caller's scan-session ids. Routes always pass it."""
+        query = db.query(ScanSummary)
+        if owned_sessions is not None:
+            query = query.filter(ScanSummary.scan_session_id.in_(owned_sessions))
+        return query.offset(max(0, skip)).limit(max(1, min(limit, 200))).all()
 
     @staticmethod
     def update(db: Session, summary_id: int, data: UpdateScanSummarySchema) -> ScanSummary:

@@ -22,6 +22,7 @@ from models.chicken_image import ChickenImage
 from models.ai_prediction import AIPrediction
 from models.scan_photo import ScanPhoto
 from services.scan_validation_service import prepare_image, normalise_mode, rejection_message, _vision_check
+from scan_cv.config import load_params
 from scan_cv.detector import DetectorUnavailable
 from scan_cv.pipeline import analyze
 from utils.gemini_image_counter import ImageQualityError
@@ -64,6 +65,15 @@ class DetectionService:
         if reason:
             raise ImageQualityError(reason)
         return prepared, result
+
+    @staticmethod
+    def _audit(validation: dict | None) -> dict | None:
+        """Original / recovered / verified counts and how recovery ran, kept for debugging and authorised research."""
+        if not validation or not validation.get("count_audit"):
+            return None
+        audit = dict(validation["count_audit"])
+        audit["analyzed"] = None            # filled when the individual analysis finishes
+        return audit
 
     @staticmethod
     def _attach_top_view(db: Session, scan_session_id: int, image_bytes: bytes, same_chicken: bool | None) -> dict:
@@ -163,6 +173,9 @@ class DetectionService:
             }
         else:
             gemini_result = count_chickens_with_gemini(image_bytes)
+            limit = load_params().max_group_size
+            if gemini_result["total_chickens"] > limit:       # the batch rule applies to every counting path
+                raise ImageQualityError(SCAN_MESSAGES["TOO_MANY"].format(max=limit))
 
         total_chickens = gemini_result["total_chickens"]
         confidence_note = gemini_result["confidence_note"]
@@ -204,10 +217,12 @@ class DetectionService:
         # chicken from THIS image without the frontend re-uploading it.
         # Keep original dimensions: boxes and the frontend preview use these pixels.
         image_url = save_compressed_image(image_bytes, preserve_pixels=True)
+        audit = DetectionService._audit(validation)
         scan_photo = ScanPhoto(
             scan_session_id=scan_session_id,
             angle=angle,
             image_url=image_url,
+            detection_audit=json.dumps(audit, separators=(",", ":")) if audit else None,
         )
         db.add(scan_photo)
         db.flush()  # get scan_photo.id before inserting detections
@@ -291,6 +306,9 @@ class DetectionService:
             "box_format": "center_xywh_pixels",
             "detections": detections,
             "raw_response": gemini_result["raw_response"],
+            "count_audit": audit,
+            "group_limit": validation.get("group_limit") if validation else None,
+            "notice": ((validation.get("guidance") or {}).get("notice")) if validation else None,
             "validation": {
                 "validated": validation is not None,
                 "mode": validation["mode"] if validation else None,

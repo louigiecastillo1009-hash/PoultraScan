@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Float, DECIMAL, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, Column, Integer, Float, DECIMAL, DateTime, ForeignKey, String, Text, false
 from sqlalchemy.sql import func
 from database.base import Base
 
@@ -64,5 +64,7 @@ class DetectedChicken(Base):
     weight_model_version = Column(String(50))
     # JSON: pixel/ratio features of the instance mask (scan_cv.segmentation). No pixel mask is stored.
     mask_features = Column(Text)
+    # A detection the farmer removed: kept for audit and research, excluded from results, totals and analysis.
+    user_removed = Column(Boolean, nullable=False, default=False, server_default=false())
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

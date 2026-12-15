@@ -1,0 +1,91 @@
+{
+  "tool": "scripts/prepare_pio_dataset.py",
+  "seed": 42,
+  "hash_distance": 6,
+  "fractions": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "crop_quota_per_count": {
+    "train": 160,
+    "val": 34,
+    "test": 34
+  },
+  "source": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\PIO",
+  "output": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\prepared\\pio_detection",
+  "source_images_used": 1487,
+  "invalid_label_rows_dropped": {
+    "invalid_box_size": 5
+  },
+  "exact_duplicate_groups": 122,
+  "components": 788,
+  "largest_components": [
+    259,
+    36,
+    28,
+    24,
+    17
+  ],
+  "official_split_components_that_mixed_train_and_val": 79,
+  "split_policy": "whole near-duplicate components are assigned to one split; crops stay in their source image's split",
+  "crop_policy": {
+    "keep_visible_fraction": 0.7,
+    "ignore_below": 0.15,
+    "rejects_ambiguous_partial_chickens": true,
+    "crop_native_pixels_no_resize": true,
+    "max_crops_per_image_per_count": 2,
+    "max_crop_overlap_iou": 0.3
+  },
+  "images_per_split": {
+    "val": 223,
+    "test": 223,
+    "train": 1041
+  },
+  "crops_per_split": {
+    "train": 960,
+    "val": 204,
+    "test": 204
+  },
+  "crops_by_count": {
+    "train": {
+      "1": 160,
+      "2": 160,
+      "3": 160,
+      "4": 160,
+      "5": 160,
+      "6": 160
+    },
+    "val": {
+      "1": 34,
+      "2": 34,
+      "3": 34,
+      "4": 34,
+      "5": 34,
+      "6": 34
+    },
+    "test": {
+      "1": 34,
+      "2": 34,
+      "3": 34,
+      "4": 34,
+      "5": 34,
+      "6": 34
+    }
+  },
+  "crops_distinct_source_images": 502,
+  "dry_run": false,
+  "verification": {
+    "files_checked": 2855,
+    "per_split": {
+      "val": 427,
+      "test": 427,
+      "train": 2001
+    },
+    "problems": [],
+    "problem_count": 0,
+    "no_source_image_in_two_splits": true,
+    "no_component_in_two_splits": true
+  },
+  "seconds": 354.6
+}

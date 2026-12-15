@@ -1,15 +1,25 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database.database import get_db
 from controllers.scan_summary_controller import ScanSummaryController
 from schemas.scan_summary_schema import CreateScanSummarySchema, UpdateScanSummarySchema
 from middleware.auth_middleware import get_current_user_id
+from models.scan_summary import ScanSummary
+from utils.ownership import owned_session_ids, require_owned_session
 
 router = APIRouter(
     prefix="/api/scan-summaries",
     tags=["Scan Summaries"]
 )
+
+
+def _own_summary(db: Session, summary_id: int, user_id: int) -> None:
+    """404 unless the summary belongs to a scan on one of the caller's farms."""
+    summary = db.query(ScanSummary.scan_session_id).filter(ScanSummary.id == summary_id).first()
+    if summary is None:
+        raise HTTPException(404, "Scan summary not found")
+    require_owned_session(db, summary.scan_session_id, user_id)
 
 
 @router.post("/")
@@ -18,6 +28,7 @@ def create_scan_summary(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
+    require_owned_session(db, data.scan_session_id, current_user_id)
     return ScanSummaryController.create(data, db)
 
 
@@ -50,6 +61,7 @@ def get_scan_summary_by_id(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
+    _own_summary(db, summary_id, current_user_id)
     return ScanSummaryController.get_by_id(summary_id, db)
 
 
@@ -59,6 +71,7 @@ def get_scan_summary_by_session(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
+    require_owned_session(db, scan_session_id, current_user_id)
     return ScanSummaryController.get_by_scan_session_id(scan_session_id, db)
 
 
@@ -69,7 +82,7 @@ def get_all_scan_summaries(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ScanSummaryController.get_all(skip, limit, db)
+    return ScanSummaryController.get_all(skip, limit, db, owned_session_ids(db, current_user_id))
 
 
 @router.put("/{summary_id}")
@@ -79,6 +92,7 @@ def update_scan_summary(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
+    _own_summary(db, summary_id, current_user_id)
     return ScanSummaryController.update(summary_id, data, db)
 
 
@@ -88,6 +102,7 @@ def delete_scan_summary(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
+    _own_summary(db, summary_id, current_user_id)
     return ScanSummaryController.delete(summary_id, db)
 
 
@@ -97,4 +112,5 @@ def generate_scan_summary(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
+    require_owned_session(db, scan_session_id, current_user_id)
     return ScanSummaryController.generate_for_session(scan_session_id, db)

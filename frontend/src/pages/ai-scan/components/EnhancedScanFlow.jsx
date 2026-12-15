@@ -11,18 +11,18 @@ import CameraCaptureModal from './CameraCaptureModal';
 function PhotoSlot({ label, preview, checking, hasPhoto, busy, onRetake, onReplace }) {
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[11px] font-semibold text-ink">{label}</p>
-      <div className="relative aspect-video overflow-hidden rounded-xl border border-ink/10 bg-cream-deep/45">
+      <p className="text-xs font-semibold text-ink">{label}</p>
+      <div className="relative aspect-video overflow-hidden rounded-lg border border-line bg-cream-deep/60">
         {preview ? (
           <img src={preview} alt={`${label} preview`} className="h-full w-full object-cover" />
         ) : (
-          <span className="flex h-full items-center justify-center text-[11px] text-muted">
+          <span className="flex h-full items-center justify-center text-xs text-muted">
             {checking ? 'Checking photo…' : 'Not added yet'}
           </span>
         )}
       </div>
       {hasPhoto && (
-        <div className="flex gap-3 text-[11px] font-semibold text-sage-dark">
+        <div className="flex gap-3 text-xs font-semibold text-sage-dark">
           <button type="button" disabled={busy} className="underline" onClick={onRetake}>Retake</button>
           <button type="button" disabled={busy} className="underline" onClick={onReplace}>Replace photo</button>
         </div>
@@ -86,7 +86,7 @@ export default function EnhancedScanFlow({ onStart, onCancel, busy = false }) {
   const number = step === 'side' ? 1 : 2;
 
   return (
-    <div className="mx-auto w-full max-w-3xl rounded-[1.75rem] border border-ink/10 bg-paper p-4 shadow-card sm:p-5">
+    <div className="mx-auto w-full max-w-3xl rounded-xl border border-line bg-paper p-4 shadow-card sm:p-5">
       <input
         ref={inputRef}
         type="file"
@@ -99,9 +99,8 @@ export default function EnhancedScanFlow({ onStart, onCancel, busy = false }) {
 
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-olive">Enhanced Scan</p>
-          <h2 className="mt-1 text-base font-semibold text-ink">{text.title}</h2>
-          <p className="text-[12.5px] text-soft">{text.help}</p>
+          <h2 className="text-[15px] font-semibold text-ink">{text.title}</h2>
+          <p className="mt-0.5 text-[13px] text-soft">{text.help}</p>
         </div>
         <div className="flex gap-1" role="img" aria-label={`Photo ${number} of 2`}>
           {['side', 'top'].map((key) => (
@@ -128,15 +127,15 @@ export default function EnhancedScanFlow({ onStart, onCancel, busy = false }) {
         ))}
       </div>
 
-      {message && <Notice tone="error" title="Photo not accepted" className="mt-4">{message}</Notice>}
+      {message && <Notice tone="error" title="Photo not accepted." className="mt-4">{message}</Notice>}
 
       {step !== 'review' ? (
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <Button variant="secondary" className="h-12 w-full" disabled={busy || checking != null} onClick={() => chooseFile(step)}>
-            <MdUpload className="text-lg text-sage-dark" aria-hidden="true" />
+          <Button variant="secondary" className="w-full" disabled={busy || checking != null} onClick={() => chooseFile(step)}>
+            <MdUpload className="text-lg" aria-hidden="true" />
             Upload photo
           </Button>
-          <Button className="h-12 w-full" disabled={busy || checking != null} onClick={() => setCameraFor(step)}>
+          <Button className="w-full" disabled={busy || checking != null} onClick={() => setCameraFor(step)}>
             <MdPhotoCamera className="text-lg" aria-hidden="true" />
             Capture
           </Button>
@@ -154,7 +153,7 @@ export default function EnhancedScanFlow({ onStart, onCancel, busy = false }) {
             Both photos show the same chicken.
           </label>
           <Button
-            className="mt-4 h-12 w-full"
+            className="mt-4 w-full"
             disabled={busy || !canStart(photos)}
             onClick={() => onStart({ side: photos.side, top: photos.top, sameChicken: true })}
           >
@@ -163,8 +162,8 @@ export default function EnhancedScanFlow({ onStart, onCancel, busy = false }) {
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap justify-between gap-3 text-[12px] font-semibold text-sage-dark">
-        <button type="button" disabled={busy} className="underline" onClick={onCancel}>Back to Quick Scan</button>
+      <div className="mt-4 flex flex-wrap justify-between gap-3 text-xs font-semibold text-sage-dark">
+        <button type="button" disabled={busy} className="underline" onClick={onCancel}>Back to quick scan</button>
         {(photos.side || photos.top) && (
           <button
             type="button"

@@ -7,20 +7,20 @@ const run = (obsList, view = initialView()) => obsList.reduce((v, o) => step(v, 
 const READY = { code: 'READY' };
 
 test('the required instructions for each situation', () => {
-  assert.equal(classify({ code: 'NO_CHICKEN' }).text, 'Position the chicken inside the frame.');
+  assert.equal(classify({ code: 'NO_CHICKEN' }).text, 'Keep chickens visible.');
   assert.equal(classify({ code: 'TOO_FAR' }).text, 'Move closer.');
-  assert.equal(classify({ code: 'TOO_CLOSE' }).text, 'Move farther away.');
-  assert.equal(classify({ code: 'PARTIALLY_VISIBLE' }).text, 'Keep the whole chicken visible.');
-  assert.equal(classify({ code: 'IMPROVE_LIGHTING', message: 'Find a brighter area.' }).text, 'Find a brighter area.');
-  assert.equal(classify({ code: 'HOLD_STEADY' }).text, 'Hold the camera steady.');
+  assert.equal(classify({ code: 'TOO_CLOSE' }).text, 'Move back.');
+  assert.equal(classify({ code: 'PARTIALLY_VISIBLE' }).text, 'Keep chickens visible.');
+  assert.equal(classify({ code: 'IMPROVE_LIGHTING', message: 'Find a brighter area.' }).text, 'Find better lighting.');
+  assert.equal(classify({ code: 'HOLD_STEADY' }).text, 'Hold steady.');
   assert.equal(classify({ code: 'MULTIPLE_DETECTED' }).text, 'Keep only one chicken in the frame.');
-  assert.equal(classify({ code: 'READY' }).text, 'Ready to capture.');
+  assert.equal(classify({ code: 'READY' }).text, 'Ready to scan.');
 });
 
 test('framing hints say closer / farther from the picture, never a distance', () => {
   assert.equal(classify({ code: 'INSUFFICIENT_FRAMING', framing: 'small' }).text, 'Move closer.');
-  assert.equal(classify({ code: 'INSUFFICIENT_FRAMING', framing: 'large' }).text, 'Move farther away.');
-  assert.equal(classify({ code: 'INSUFFICIENT_FRAMING' }).text, 'Keep the whole chicken visible.');
+  assert.equal(classify({ code: 'INSUFFICIENT_FRAMING', framing: 'large' }).text, 'Move back.');
+  assert.equal(classify({ code: 'INSUFFICIENT_FRAMING' }).text, 'Keep chickens visible.');
   for (const code of ['TOO_FAR', 'TOO_CLOSE', 'INSUFFICIENT_FRAMING', 'COUNT_ONLY']) {
     assert.doesNotMatch(classify({ code, framing: 'small' }).text, /\d|cm|metre|meter/i);
   }
@@ -42,7 +42,7 @@ test('a one-check flip does not change the instruction (no flicker)', () => {
   v = step(v, { code: 'TOO_FAR' });            // back: still the same, pending cleared
   assert.equal(v.text, 'Move closer.');
   v = run([{ code: 'TOO_CLOSE' }, { code: 'TOO_CLOSE' }], v);   // two in a row: now it changes
-  assert.equal(v.text, 'Move farther away.');
+  assert.equal(v.text, 'Move back.');
 });
 
 test('alternating far/close/far/close never settles on a changing message', () => {
@@ -55,19 +55,19 @@ test('alternating far/close/far/close never settles on a changing message', () =
   assert.deepEqual([...seen], ['Move closer.']);
 });
 
-test('ready needs consecutive good checks: Just right, then Ready to capture', () => {
+test('ready needs consecutive good checks: Hold steady, then Ready to scan', () => {
   let v = run([{ code: 'TOO_FAR' }, { code: 'TOO_FAR' }]);
   v = step(v, READY);
   assert.equal(v.canCapture, false);
   assert.equal(v.text, 'Move closer.');             // first ready check is not enough
   v = step(v, READY);
   assert.equal(v.phase, PHASE.STABILIZING);
-  assert.equal(v.text, 'Just right — Ready to capture.');
+  assert.equal(v.text, 'Hold steady.');
   assert.equal(v.tone, TONE.OK);
   assert.equal(v.canCapture, false);               // not yet
   v = step(v, READY);
   assert.equal(v.phase, PHASE.READY);
-  assert.equal(v.text, 'Ready to capture.');
+  assert.equal(v.text, 'Ready to scan.');
   assert.equal(v.canCapture, true);
 });
 
@@ -82,7 +82,7 @@ test('the capture button does not blink on a single bad check, but leaves ready 
   assert.equal(v.canCapture, true);
   v = step(v, { code: 'NO_CHICKEN' });             // second bad in a row
   assert.equal(v.canCapture, false);
-  assert.equal(v.text, 'Position the chicken inside the frame.');
+  assert.equal(v.text, 'Keep chickens visible.');
 });
 
 test('capture is enabled only in the ready phase', () => {
@@ -94,7 +94,7 @@ test('capture is enabled only in the ready phase', () => {
 
 test('camera movement is shown as hold steady and never as ready', () => {
   const v = run([{ code: 'READY', moving: true }, { code: 'READY', moving: true }, { code: 'READY', moving: true }]);
-  assert.equal(v.text, 'Hold the camera steady.');
+  assert.equal(v.text, 'Hold steady.');
   assert.equal(v.canCapture, false);
 });
 

@@ -1,0 +1,49 @@
+{
+  "detector": {
+    "mode": "legacy",
+    "requested": "legacy",
+    "file": "chicken_counter.onnx",
+    "present": true,
+    "fallback_reason": null,
+    "loaded": true,
+    "size_mb": 11.67,
+    "version": "legacy",
+    "sha256": "907f7cf0e7f7dcf55dcfa76e442113c3ab682958f5566e84ae8401ffcb502cd4"
+  },
+  "python": "3.13.13",
+  "machine": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+  "onnx_threads": 1,
+  "cold_load_s": 0.23,
+  "rss_mb": {
+    "before_import": 36,
+    "after_load": 80,
+    "peak_during_inference": 92
+  },
+  "latency": {
+    "crops_1_chickens": {
+      "n": 23,
+      "median_ms": 140.8,
+      "mean_ms": 149.7,
+      "p95_ms": 234.8
+    },
+    "crops_3_chickens": {
+      "n": 23,
+      "median_ms": 142.8,
+      "mean_ms": 159.9,
+      "p95_ms": 250.7
+    },
+    "crops_6_chickens": {
+      "n": 23,
+      "median_ms": 139.6,
+      "mean_ms": 144.5,
+      "p95_ms": 158.3
+    },
+    "crowded_full_frame": {
+      "n": 13,
+      "median_ms": 138.7,
+      "mean_ms": 146.4,
+      "p95_ms": 187.6
+    }
+  },
+  "caveat": "local single-thread CPU, idle machine; not a production capacity claim"
+}

@@ -18,17 +18,21 @@ import time
 import cv2
 import numpy as np
 
+from . import output_adapter
 from .config import ScanParams
 
-MODEL_PATH = os.getenv(
-    "SCAN_DETECTOR_MODEL",
-    os.path.join(os.path.dirname(os.path.dirname(__file__)), "models", "chicken_counter.onnx"),
-)
+BACKEND_DIR = os.path.dirname(os.path.dirname(__file__))
+# The existing production detector. SCAN_DETECTOR_MODEL (an explicit file path) still overrides it exactly as before.
+MODEL_PATH = os.getenv("SCAN_DETECTOR_MODEL", os.path.join(BACKEND_DIR, "models", "chicken_counter.onnx"))
+EXPLICIT_OVERRIDE = bool(os.getenv("SCAN_DETECTOR_MODEL"))
 PAD_VALUE = 114
 
 _session = None
 _input_name = None
 _input_size = 640
+_layout = "channels_first"       # output layout of the loaded model (see output_adapter); the legacy layout by default
+_class_index = 0
+_active = {"mode": "legacy", "path": None, "fallback_reason": None, "requested": "legacy"}
 _lock = threading.Lock()
 logger = logging.getLogger("poultry.cv")
 
@@ -44,38 +48,131 @@ def _threads() -> int:
         return 1
 
 
+def requested_mode() -> str:
+    """CHICKEN_DETECTOR_MODEL: `legacy` (default, the existing detector) or `candidate`. Anything else means legacy."""
+    return "candidate" if os.getenv("CHICKEN_DETECTOR_MODEL", "legacy").strip().lower() == "candidate" else "legacy"
+
+
+def candidate_path() -> str | None:
+    raw = os.getenv("CHICKEN_DETECTOR_CANDIDATE_PATH", "").strip()
+    if not raw:
+        return None
+    return raw if os.path.isabs(raw) else os.path.join(BACKEND_DIR, raw)
+
+
+def sidecar_metadata(path: str) -> dict:
+    """`<model>_metadata.json` written by the training notebook, if present (version, classes, provenance)."""
+    import json
+    side = os.path.splitext(path)[0] + "_metadata.json"
+    try:
+        with open(side, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _create_session(path: str):
+    import onnxruntime as ort
+
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = _threads()   # a 0.5 CPU instance gains nothing from more
+    options.inter_op_num_threads = 1
+    options.enable_cpu_mem_arena = False        # return buffers instead of hoarding them
+    options.enable_mem_pattern = False
+    options.log_severity_level = 3
+    return ort.InferenceSession(path, options, providers=["CPUExecutionProvider"])
+
+
+def _validated(session) -> tuple[int, str]:
+    """Refuse a model whose contract this server cannot decode. Returns (input size, output layout)."""
+    shape = session.get_inputs()[0].shape
+    if len(shape) != 4 or not all(isinstance(d, int) for d in shape[1:]) or shape[1] != 3 or shape[2] != shape[3]:
+        raise DetectorUnavailable(f"unsupported detector input shape {shape}")
+    return int(shape[2]), output_adapter.describe(session.get_outputs()[0].shape)   # raises UnsupportedOutput
+
+
+def _select() -> tuple[str, str, str | None]:
+    """(path, mode, fallback_reason). Rollback = unset CHICKEN_DETECTOR_MODEL (or set it to `legacy`)."""
+    if EXPLICIT_OVERRIDE:
+        return MODEL_PATH, "override", None
+    if requested_mode() == "candidate":
+        cand = candidate_path()
+        if not cand:
+            return MODEL_PATH, "legacy", "candidate requested but CHICKEN_DETECTOR_CANDIDATE_PATH is not set"
+        if not os.path.exists(cand):
+            return MODEL_PATH, "legacy", "candidate requested but its file is missing"
+        return cand, "candidate", None
+    return MODEL_PATH, "legacy", None
+
+
+def reset() -> None:
+    """Drop the loaded session so the next call re-reads the configuration (tests, controlled switching)."""
+    global _session
+    with _lock:
+        _session = None
+
+
 def _get_model():
-    """Returns the ONNX session, creating it once (thread-safe)."""
-    global _session, _input_name, _input_size
+    """Returns the ONNX session, creating it once (thread-safe). A candidate that fails validation falls back to legacy."""
+    global _session, _input_name, _input_size, _layout, _class_index, _active
     with _lock:
         if _session is None:
-            if not os.path.exists(MODEL_PATH):
+            path, mode, reason = _select()
+            if not os.path.exists(path):
                 raise DetectorUnavailable("Detection model file is missing.")
             try:
                 from utils.runtime_info import snapshot
                 before, started = snapshot(), time.perf_counter()
-                import onnxruntime as ort
-
-                options = ort.SessionOptions()
-                options.intra_op_num_threads = _threads()   # a 0.5 CPU instance gains nothing from more
-                options.inter_op_num_threads = 1
-                options.enable_cpu_mem_arena = False        # return buffers instead of hoarding them
-                options.enable_mem_pattern = False
-                options.log_severity_level = 3
-                session = ort.InferenceSession(MODEL_PATH, options, providers=["CPUExecutionProvider"])
-                shape = session.get_inputs()[0].shape
-                _input_size = int(shape[2]) if isinstance(shape[2], int) else 640
+                try:
+                    session = _create_session(path)
+                    size, layout = _validated(session)
+                except Exception as exc:  # noqa: BLE001
+                    if mode != "candidate":
+                        raise
+                    logger.warning("candidate detector rejected (%s); using the legacy detector", exc)
+                    path, mode, reason = MODEL_PATH, "legacy", f"candidate rejected: {exc}"
+                    session = _create_session(path)
+                    size, layout = _validated(session)
+                index = sidecar_metadata(path).get("chicken_class_index", 0)
+                _input_size, _layout = size, layout
+                _class_index = index if isinstance(index, int) and index >= 0 else 0
                 _input_name = session.get_inputs()[0].name
+                _active = {"mode": mode, "path": path, "fallback_reason": reason, "requested": requested_mode()}
                 _session = session
                 after = snapshot()
-                logger.info("detector loaded in %.1fs rss_mb %s -> %s (container limit %s MB)",
-                            time.perf_counter() - started, before["rss_mb"], after["rss_mb"],
-                            after["memory_limit_mb"])
+                logger.info("detector (%s) loaded in %.1fs rss_mb %s -> %s (container limit %s MB)", mode,
+                            time.perf_counter() - started, before["rss_mb"], after["rss_mb"], after["memory_limit_mb"])
             except DetectorUnavailable:
                 raise
             except Exception as exc:  # noqa: BLE001
                 raise DetectorUnavailable("Detection model failed to load.") from exc
         return _session
+
+
+_hash_cache: dict = {}
+
+
+def model_info(with_hash: bool = False) -> dict:
+    """Which detector is active and what it is (no secrets). Hashing is optional: it reads the whole 12 MB file once."""
+    import hashlib
+    path = _active["path"] or _select()[0]
+    info = {"mode": _active["mode"], "requested": requested_mode(), "file": os.path.basename(path), "present": os.path.exists(path),
+            "fallback_reason": _active["fallback_reason"], "loaded": _session is not None}
+    if os.path.exists(path):
+        info["size_mb"] = round(os.path.getsize(path) / 1048576, 2)
+        meta = sidecar_metadata(path)
+        info["version"] = meta.get("version") or meta.get("name") or ("legacy" if info["mode"] == "legacy" else "unversioned")
+        if with_hash:
+            key = (path, os.path.getsize(path), int(os.path.getmtime(path)))
+            if key not in _hash_cache:
+                h = hashlib.sha256()
+                with open(path, "rb") as fh:
+                    for chunk in iter(lambda: fh.read(1 << 20), b""):
+                        h.update(chunk)
+                _hash_cache[key] = h.hexdigest()
+            info["sha256"] = _hash_cache[key]
+    return info
 
 
 def letterbox(image: np.ndarray, size: int) -> tuple[np.ndarray, float, float, float]:
@@ -125,7 +222,7 @@ def filter_false_positives(boxes: list[dict], width: int, height: int, params: S
 def postprocess(output: np.ndarray, scale: float, pad_x: float, pad_y: float, width: int, height: int,
                 params: ScanParams) -> list[dict]:
     """output: (1, 5, N) = cx, cy, w, h, score in letterboxed pixels."""
-    pred = output[0].T                                                  # (N, 5)
+    pred = output_adapter.canonical_rows(output, _class_index, _layout)  # (N, 5): cx, cy, w, h, score
     keep = pred[:, 4] >= params.min_confidence
     pred = pred[keep]
     if pred.shape[0] == 0:

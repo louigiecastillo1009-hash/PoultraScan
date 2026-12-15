@@ -1,89 +1,38 @@
-import { MdCheckCircle } from 'react-icons/md';
-
-import EmptyState from '../../../components/app/EmptyState';
 import Surface from '../../../components/app/Surface';
+import SectionHeading from '../../../components/app/SectionHeading';
 
-const palette = ['#4D6938', '#B1A03E', '#6E8C56', '#B3261E', '#CCB4A0'];
+const titleCase = (text) => text.charAt(0) + text.slice(1).toLowerCase();
 
+// Not-healthy chickens by observed condition: a ranked bar list (counts), not a pie.
 export default function AnomalyChart({ diseaseBreakdown = [], totalAnomalies = 0 }) {
-  const topDiseases = diseaseBreakdown.slice(0, 4);
-  const otherCount = diseaseBreakdown.slice(4).reduce((sum, disease) => sum + disease.count, 0);
-
-  const segments = [
-    ...topDiseases.map((disease, index) => ({
-      label: disease.disease.charAt(0) + disease.disease.slice(1).toLowerCase(),
-      value: disease.count,
-      color: palette[index % palette.length],
-    })),
-    ...(otherCount > 0
-      ? [{ label: 'Other', value: otherCount, color: '#CCB4A0' }]
-      : []),
-  ];
-
-  let cumulative = 0;
-  const gradientStops = segments.map((segment) => {
-    const start = (cumulative / totalAnomalies) * 360;
-    cumulative += segment.value;
-    const end = (cumulative / totalAnomalies) * 360;
-    return `${segment.color} ${start}deg ${end}deg`;
-  });
+  const rows = diseaseBreakdown.slice(0, 6);
+  const max = Math.max(1, ...rows.map((row) => row.count));
 
   return (
-    <Surface className="flex flex-col lg:col-span-6">
-      <div>
-        <h2 className="font-display text-[1.25rem] font-medium tracking-[-0.02em] text-ink">
-          Unhealthy
-        </h2>
-        <p className="mt-0.5 text-[10.5px] text-muted">By condition</p>
-      </div>
+    <Surface className="flex flex-col">
+      <SectionHeading title="Not healthy by condition" />
 
-      {totalAnomalies === 0 ? (
-        <div className="mt-4 flex flex-1 items-center justify-center">
-          <EmptyState
-            icon={MdCheckCircle}
-            title="No Unhealthy Chickens"
-            description="Unhealthy chickens from completed scans appear here."
-            className="w-full border-0 bg-transparent px-2 py-6"
-          />
-        </div>
+      {totalAnomalies === 0 || rows.length === 0 ? (
+        <p className="mt-4 text-[13px] text-muted">No unhealthy chickens in completed scans.</p>
       ) : (
-        <>
-          <div className="flex flex-1 items-center justify-center py-7">
-            <div
-              className="relative h-44 w-44 rounded-full"
-              style={{ background: `conic-gradient(${gradientStops.join(', ')})` }}
-              role="img"
-              aria-label={`${totalAnomalies} unhealthy chickens`}
-            >
-              <div className="absolute inset-0 m-[24px] flex flex-col items-center justify-center rounded-full bg-paper">
-                <span className="font-display text-[2.5rem] font-medium leading-none tracking-[-0.03em] text-ink">
-                  {totalAnomalies}
-                </span>
-                <span className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-muted">
-                  Total
+        <ul className="mt-4 flex flex-col gap-3">
+          {rows.map((row) => (
+            <li key={row.disease}>
+              <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                <span className="truncate text-ink">{titleCase(row.disease)}</span>
+                <span className="font-semibold tabular-nums text-ink">
+                  {row.count}
+                  <span className="ml-1 font-normal text-muted">
+                    ({Math.round((row.count / totalAnomalies) * 100)}%)
+                  </span>
                 </span>
               </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2.5 border-t border-ink/10 pt-4">
-            {segments.map((segment) => (
-              <div key={segment.label} className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
-                    style={{ backgroundColor: segment.color }}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate text-[11.5px] font-medium text-soft">{segment.label}</span>
-                </div>
-                <span className="text-[11.5px] font-bold text-ink">
-                  {Math.round((segment.value / totalAnomalies) * 100)}%
-                </span>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-cream-deep" aria-hidden="true">
+                <div className="h-full rounded-full bg-critical/80" style={{ width: `${(row.count / max) * 100}%` }} />
               </div>
-            ))}
-          </div>
-        </>
+            </li>
+          ))}
+        </ul>
       )}
     </Surface>
   );

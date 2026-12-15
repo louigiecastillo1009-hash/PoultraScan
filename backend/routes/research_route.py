@@ -54,6 +54,16 @@ def scan_research_samples(scan_id: int, user_id: int = Depends(get_current_user_
     return {"samples": research_collection.for_scan(db, user_id, scan_id)}
 
 
+@router.post("/scan/{scan_id}/review")
+def review_scan_samples(scan_id: int, body: SampleReview, user_id: int = Depends(get_current_user_id),
+                        db: Session = Depends(get_db)):
+    """Accept or reject every chicken of ONE scan (the "Regression Data" buttons). Owner-only; never trains a model."""
+    try:
+        return {"samples": research_collection.review_scan(db, user_id, scan_id, body.decision, body.reason)}
+    except LookupError as error:
+        raise HTTPException(404, str(error))
+
+
 @router.get("/samples/by-chickens")
 def research_samples_by_chickens(ids: str, user_id: int = Depends(get_current_user_id), db: Session = Depends(get_db)):
     """Research state for the chickens on the results screen (ids=1,2,3). Reuses stored scan data; no AI calls."""
@@ -72,7 +82,7 @@ def review_research_sample(sample_id: int, body: SampleReview, user_id: int = De
     except LookupError as error:
         raise HTTPException(404, str(error))
     except research_collection.NotEligible as error:
-        raise HTTPException(409, {"message": "Not eligible for regression.", "reasons": error.reasons})
+        raise HTTPException(409, {"message": "This record can no longer be reviewed.", "reasons": error.reasons})
     return research_collection._public(sample)
 
 

@@ -5,12 +5,23 @@ import { Button, Surface } from '../../../components/index';
 
 /**
  * Compact "Regression Data" section below the chicken results.
- * The backend collects eligible scale-labelled chickens automatically; the user only confirms or excludes them.
- * Nothing here accepts typed weights, and the screen never claims "added" before the server confirms it.
- * Research never affects the scan itself: any failure to load simply hides the section.
+ * The backend collects eligible scale-labelled chickens automatically; the user only accepts or rejects them.
+ * Nothing here accepts typed weights, and the screen never claims anything before the server confirms it.
+ * Status wording stays modest: "Approved for training" is the user's approval of an eligible sample, not a
+ * claim about the dataset. Research never affects the scan itself: any failure to load simply hides the section.
  */
 function scaleText(sample) {
   return `${sample.label_source === 'user' ? 'Weight' : 'Scale reading'}: ${sample.label_kg} kg`;
+}
+
+// "Approved for training" is only said when the server says the sample can really train (verified weight and
+// eligible). Any other accepted sample is simply kept for research.
+function statusOf(sample) {
+  if (sample.review_status === 'REJECTED') return { text: 'Rejected', className: 'text-muted' };
+  if (sample.review_status === 'ACCEPTED' && sample.training_eligible !== false && sample.eligibility_status !== 'INELIGIBLE') {
+    return { text: 'Approved for training', className: 'text-sage-dark' };
+  }
+  return { text: 'Saved for research', className: 'text-muted' };
 }
 
 export default function ResearchApproval({ chickens }) {
@@ -31,66 +42,80 @@ export default function ResearchApproval({ chickens }) {
     }
     ResearchAPI.byChickens(ids)
       .then((data) => !cancelled && setSamples(data?.samples ?? []))
-      .catch(() => !cancelled && setSamples([]));   // research is optional: never disturb the scan results
+      .catch(() => !cancelled && setSamples([])); // research is optional: never disturb the scan results
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idKey]);
 
-  const review = useCallback(async (sample, decision) => {
-    if (busyId !== null) return;                       // ignore repeated clicks while a request is running
-    setBusyId(sample.id);
-    setErrorId(null);
-    try {
-      const updated = await ResearchAPI.review(sample.id, decision);
-      setSamples((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));   // only after the server confirmed
-    } catch {
-      setErrorId(sample.id);
-    } finally {
-      setBusyId(null);
-    }
-  }, [busyId]);
+  const review = useCallback(
+    async (sample, decision) => {
+      if (busyId !== null) return; // ignore repeated clicks while a request is running
+      setBusyId(sample.id);
+      setErrorId(null);
+      try {
+        const updated = await ResearchAPI.review(sample.id, decision);
+        setSamples((prev) => prev.map((s) => (s.id === updated.id ? updated : s))); // only after the server confirmed
+      } catch {
+        setErrorId(sample.id);
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [busyId]
+  );
 
-  const actionable = samples.filter((s) => s.eligibility_status === 'ELIGIBLE' || s.review_status !== 'PENDING');
-  const ineligible = samples.length > 0 && actionable.length === 0;
+  // Every completed scan can be accepted or rejected; the server decides what is actually eligible for training.
+  const actionable = samples;
   if (!samples.length) return null;
 
   return (
-    <Surface tone="cream" padding="sm" radius="md" aria-label="Regression data" className="space-y-3">
-      <h3 className="text-sm font-semibold text-ink">Regression Data</h3>
-      {ineligible && <p className="text-[13px] text-muted">Actual weight required for training.</p>}
-      {actionable.map((sample, index) => {
-        const busy = busyId === sample.id;
-        return (
-          <div key={sample.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 text-[13px] text-ink">
-              {actionable.length > 1 && <span className="font-semibold">Chicken {index + 1} · </span>}
-              {sample.label_kg != null && <span>{scaleText(sample)}</span>}
-              {sample.review_status === 'PENDING' && <p className="text-muted">Is this measurement correct?</p>}
-              {sample.review_status === 'ACCEPTED' && <p className="text-sage-dark">Added to training dataset.</p>}
-              {sample.review_status === 'REJECTED' && <p className="text-muted">Excluded from training dataset.</p>}
-              {errorId === sample.id && (
-                <p role="alert" className="text-critical">Could not save. Try again.</p>
-              )}
-            </div>
-            <div className="flex gap-2">
-              {sample.review_status !== 'REJECTED' && (
-                <Button variant="secondary" size="sm" loading={busy} disabled={busyId !== null}
-                        onClick={() => review(sample, 'REJECTED')}>
-                  {sample.review_status === 'ACCEPTED' ? 'Undo' : 'Reject'}
-                </Button>
-              )}
-              {sample.review_status !== 'ACCEPTED' && (
-                <Button variant="sage" size="sm" loading={busy} disabled={busyId !== null}
-                        onClick={() => review(sample, 'ACCEPTED')}>
-                  {sample.review_status === 'REJECTED' ? 'Undo' : 'Accept'}
-                </Button>
-              )}
-            </div>
-          </div>
-        );
-      })}
+    <Surface padding="none" aria-label="Regression data" className="overflow-hidden">
+      <div className="border-b border-line px-4 py-3">
+        <h3 className="text-[15px] font-semibold text-ink">Regression Data</h3>
+        <p className="text-xs text-muted">Help improve future scans.</p>
+      </div>
+      <ul className="divide-y divide-line">
+        {actionable.map((sample, index) => {
+          const busy = busyId === sample.id;
+          const status = statusOf(sample);
+          return (
+            <li key={sample.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 text-[13px] text-ink">
+                <span className="font-medium">
+                  {actionable.length > 1 ? `Chicken ${index + 1}` : 'Chicken'}
+                  {sample.label_kg != null && <span className="font-normal text-soft"> · {scaleText(sample)}</span>}
+                </span>
+                <p className={`text-xs ${status.className}`}>{status.text}</p>
+                {errorId === sample.id && (
+                  <p role="alert" className="text-xs text-critical">
+                    Could not save. Try again.
+                  </p>
+                )}
+              </div>
+              <div className="flex gap-2">
+                {sample.review_status !== 'ACCEPTED' && (
+                  <Button size="sm" loading={busy} disabled={busyId !== null} onClick={() => review(sample, 'ACCEPTED')}>
+                    {sample.review_status === 'REJECTED' ? 'Undo' : 'Accept'}
+                  </Button>
+                )}
+                {sample.review_status !== 'REJECTED' && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={busy}
+                    disabled={busyId !== null}
+                    onClick={() => review(sample, 'REJECTED')}
+                  >
+                    {sample.review_status === 'ACCEPTED' ? 'Undo' : 'Reject'}
+                  </Button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </Surface>
   );
 }

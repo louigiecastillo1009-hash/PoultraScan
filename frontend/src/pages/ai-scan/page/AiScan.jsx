@@ -368,9 +368,8 @@ export default function AiScan() {
   return (
     <div>
       <PageHeader
-        eyebrow="Scan"
         title="Scan Flock"
-        description="Photograph your flock to count chickens and estimate weight, oil yield, and visible condition. Results are estimates, not a diagnosis."
+        description="Count chickens and estimate weight, oil and visible condition."
         actions={
           <Button variant="secondary" onClick={() => navigate('/scan/history')}>
             <MdHistory className="text-lg" aria-hidden="true" />
@@ -379,7 +378,7 @@ export default function AiScan() {
         }
       />
 
-      <div className="mt-7">
+      <div className="mt-6">
         {scanState === 'scanning' && farmId && (
           <ScanModeSelector mode={scanMode} onChange={handleModeChange} disabled={isProcessing} />
         )}
@@ -399,30 +398,30 @@ export default function AiScan() {
           />
         )}
         {scanState === 'scanning' && farmId && scanMode === 'multiple' && scanMethod === 'quick' && (
-          <div className="mx-auto mb-5 max-w-3xl rounded-2xl border border-ink/10 bg-paper p-4 shadow-card">
-            <label className="flex items-center gap-2 text-sm font-medium text-ink">
-              <input type="checkbox" checked={multiAngle} disabled={isProcessing}
+          <div className="mx-auto mb-5 max-w-3xl rounded-lg border border-line bg-paper px-3 py-2">
+            <label className="flex min-h-9 items-center gap-2 text-[13px] font-medium text-ink">
+              <input type="checkbox" className="h-4 w-4 accent-[#4D6938]" checked={multiAngle} disabled={isProcessing}
                 onChange={(event) => {
                   setMultiAngle(event.target.checked);
                   setPhotos([]);
                   setAngle('FRONT');
                   setStageNotice(null);
                 }} />
-              Multiple Angles
+              Multiple angles
             </label>
             {multiAngle && <>
-              <p className="mt-2 text-sm text-muted">Add front, back, left or right photos. Select several files at once and they are assigned in order; each angle is analyzed independently, so the same bird may appear more than once. These are observations, not a unique flock count.</p>
-              <label className="mt-3 flex items-center gap-2 text-sm text-soft">
-                Next Angle
+              <p className="mt-1 text-xs leading-5 text-muted">Add front, back, left or right photos. Each angle is analyzed on its own, so the same chicken may appear more than once. Counts are observations, not a unique flock count.</p>
+              <label className="mt-3 flex items-center gap-2 text-[13px] text-soft">
+                Next angle
                 <select value={angle} disabled={isProcessing} onChange={(event) => setAngle(event.target.value)}
-                  className="rounded-lg border border-ink/15 bg-paper px-2 py-1 text-sm">
+                  className="input-field w-auto py-1">
                   {ANGLES.map((value) => <option key={value}>{value}</option>)}
                 </select>
               </label>
               {photos.length > 0 && (
                 <ul className="mt-3 space-y-2">
                   {photos.map((photo) => (
-                    <li key={photo.angle} className="flex items-center justify-between gap-3 rounded-xl border border-ink/10 bg-cream-deep/45 px-3 py-2 text-sm">
+                    <li key={photo.angle} className="flex items-center justify-between gap-3 rounded-lg bg-cream-deep/60 px-3 py-2 text-[13px]">
                       <span className="truncate"><strong>{photo.angle}</strong> · {photo.file.name}</span>
                       <button type="button" disabled={isProcessing}
                         className="text-xs font-semibold text-sage-dark underline"
@@ -438,7 +437,7 @@ export default function AiScan() {
                 </ul>
               )}
               {stageNotice && (
-                <p role="status" className="mt-3 rounded-xl border border-[#E8D7B4] bg-warn-soft px-3 py-2 text-xs text-warn">
+                <p role="status" className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
                   {stageNotice}
                 </p>
               )}
@@ -448,16 +447,6 @@ export default function AiScan() {
             </>}
           </div>
         )}
-        {farmId && (
-          <Notice
-            tone="info"
-            title="Saved to Active Farm"
-            className="mx-auto mb-5 max-w-3xl"
-          >
-            Every scan is saved to the selected farm&apos;s history.
-          </Notice>
-        )}
-
         {!farmId ? (
           <NoActiveFarmNotice />
         ) : scanState === 'scanning' && scanMethod === 'enhanced' && enhancedAllowed(scanMode) ? (
@@ -504,11 +493,11 @@ export default function AiScan() {
       )}
 
       {providerNotice && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/75 p-4">
-          <section role="dialog" aria-modal="true" aria-labelledby="provider-notice-title" className="max-w-md rounded-2xl bg-paper p-6 shadow-pop">
-            <h2 id="provider-notice-title" className="text-xl font-semibold">Analysis Unavailable</h2>
-            <p className="my-4">{providerNotice}</p>
-            <p className="mb-4 text-sm">Available results are kept. Free limits may reset later or tomorrow; an exact reset time is not available.</p>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/60 p-4">
+          <section role="dialog" aria-modal="true" aria-labelledby="provider-notice-title" className="max-w-md rounded-xl bg-paper p-5 shadow-pop">
+            <h2 id="provider-notice-title" className="text-lg font-semibold text-ink">Analysis unavailable</h2>
+            <p className="my-3 text-[13px] leading-5 text-soft">{providerNotice}</p>
+            <p className="mb-4 text-xs leading-5 text-muted">Available results are kept. Free limits may reset later or tomorrow; an exact reset time is not available.</p>
             <Button autoFocus onClick={() => setProviderNotice(null)}>Close</Button>
           </section>
         </div>

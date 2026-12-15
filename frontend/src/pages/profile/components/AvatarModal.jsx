@@ -52,7 +52,6 @@ export default function AvatarModal({
       onClose={() => {
         if (!saving) onCancel();
       }}
-      eyebrow="Photo"
       title="Profile Photo"
       description="Upload a photo or choose an illustrated icon."
       icon={<MdPhotoCamera className="text-lg" />}

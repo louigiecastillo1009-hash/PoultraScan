@@ -68,16 +68,63 @@ def test_reject_excludes_from_training_and_keeps_the_scan(db):
     assert db.get(DetectedChicken, 1) is not None and db.query(AIPrediction).count() == 1
 
 
-# --- Test 3: AI-only estimate is never a label; Accept cannot bypass ------------------------------------------
-def test_ai_only_weight_is_ineligible_and_accept_cannot_bypass(db):
+# --- Test 3: AI-only estimate is never a label; research Accept cannot turn it into one ------------------------
+def test_ai_only_weight_can_be_accepted_for_research_but_never_trains(db):
     add_chicken(db, 1, screening={"estimated_weight": 1.5}, ai=1.5)
     rc.sync(db, 1)
     s = only(db)
     assert s["eligibility_status"] == "INELIGIBLE" and s["label_kg"] is None and s["ai_estimate_kg"] == 1.5
-    with pytest.raises(rc.NotEligible) as err:
-        rc.review(db, 1, s["id"], "ACCEPTED")
-    assert "no_verified_scale_reading" in err.value.reasons
-    assert only(db)["review_status"] == "PENDING" and rc.approved_rows(db, 1) == []
+    assert s["weight_basis"] == "estimated" and s["training_eligible"] is False
+    accepted = rc.review(db, 1, s["id"], "ACCEPTED")                     # research acceptance is always available
+    assert accepted.review_status == "ACCEPTED" and accepted.eligibility_status == "INELIGIBLE"
+    assert "no_verified_scale_reading" in only(db)["eligibility_reasons"]
+    assert only(db)["label_kg"] is None and rc.approved_rows(db, 1) == []   # ...but it is NEVER a supervised label
+
+
+def test_a_scan_with_no_usable_weight_can_still_be_reviewed_and_stays_out_of_training(db):
+    add_chicken(db, 1, screening=None, ai=None)
+    rc.sync(db, 1)
+    s = only(db)
+    assert s["weight_basis"] == "none" and s["training_eligible"] is False
+    assert rc.review(db, 1, s["id"], "ACCEPTED").review_status == "ACCEPTED"
+    assert rc.approved_rows(db, 1) == []
+    assert rc.stats(db, 1)["research_accepted_not_for_training"] == 1
+
+
+def test_rejected_research_is_excluded_everywhere(db):
+    add_chicken(db, 1)
+    rc.sync(db, 1)
+    sid = only(db)["id"]
+    rc.review(db, 1, sid, "REJECTED")
+    assert rc.approved_rows(db, 1) == [] and only(db)["review_status"] == "REJECTED"
+
+
+def test_verified_weight_basis_and_training_eligibility_are_reported(db):
+    add_chicken(db, 1, ai=1.5)
+    rc.sync(db, 1)
+    s = only(db)
+    assert s["weight_basis"] == "verified" and s["training_eligible"] is True
+
+
+def test_reviewing_a_whole_scan_keeps_each_chicken_independent(db):
+    add_chicken(db, 1)                                                         # verified scale reading
+    add_chicken(db, 2, screening={"estimated_weight": 1.5}, ai=1.5)            # estimate only
+    add_chicken(db, 3, screening=None, ai=None)                                # nothing usable
+    out = rc.review_scan(db, 1, 1, "ACCEPTED")
+    assert [s["review_status"] for s in out] == ["ACCEPTED"] * 3
+    assert [r["id"] for r in rc.approved_rows(db, 1)] == [f"rs{out[0]['id']}"]  # only the verified chicken may train
+    assert [s["weight_basis"] for s in out] == ["verified", "estimated", "none"]
+    rc.review_scan(db, 1, 1, "REJECTED")
+    assert rc.approved_rows(db, 1) == []
+
+
+def test_bulk_review_cannot_touch_another_farmers_scan(db):
+    add_chicken(db, 1, session_id=1)
+    add_chicken(db, 2, session_id=2)
+    rc.sync(db, 1)
+    with pytest.raises(LookupError):
+        rc.review_scan(db, 2, 1, "ACCEPTED")                                   # user 2 does not own scan 1
+    assert rc.list_samples(db, 1)[0]["review_status"] == "PENDING"
 
 
 # --- Test 4: duplicate acceptance -------------------------------------------------------------------------
@@ -110,9 +157,9 @@ def test_unreadable_or_unsafe_scale_never_yields_a_label(db, screening):
     rc.sync(db, 1)
     s = only(db)
     assert s["eligibility_status"] == "INELIGIBLE" and s["label_kg"] is None
-    with pytest.raises(rc.NotEligible):
-        rc.review(db, 1, s["id"], "ACCEPTED")
-    assert rc.approved_rows(db, 1) == []
+    rc.review(db, 1, s["id"], "ACCEPTED")                                    # research acceptance only...
+    assert only(db)["eligibility_status"] == "INELIGIBLE" and only(db)["label_kg"] is None
+    assert rc.approved_rows(db, 1) == []                                      # ...an unsafe reading never becomes a label
 
 
 @pytest.mark.parametrize("kwargs,reason", [
@@ -156,16 +203,16 @@ def test_accepted_then_rejected_leaves_future_datasets_and_keeps_history(db):
     assert len(rc.approved_rows(db, 1)) == 1 and rc.dataset_version(rc.approved_rows(db, 1)) == v1
 
 
-def test_rejected_to_accepted_is_rechecked_and_refused_when_no_longer_eligible(db):
+def test_rejected_to_accepted_is_rechecked_and_no_longer_trains_when_ineligible(db):
     add_chicken(db, 1)
     rc.sync(db, 1)
     sid = only(db)["id"]
     rc.review(db, 1, sid, "REJECTED")
     db.query(DetectedChicken).filter_by(id=1).one().mask_features = json.dumps({"reliable": False})
     db.commit()
-    with pytest.raises(rc.NotEligible):
-        rc.review(db, 1, sid, "ACCEPTED")
-    assert only(db)["review_status"] == "REJECTED"
+    rc.review(db, 1, sid, "ACCEPTED")                                         # eligibility is re-evaluated on Accept
+    assert only(db)["review_status"] == "ACCEPTED" and only(db)["eligibility_status"] == "INELIGIBLE"
+    assert rc.approved_rows(db, 1) == []                                      # the stale ELIGIBLE state cannot leak into training
 
 
 def test_sync_never_overrides_a_human_decision(db):

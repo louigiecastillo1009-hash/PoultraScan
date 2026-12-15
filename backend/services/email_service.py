@@ -217,7 +217,7 @@ class EmailService:
 
         features = [
             ("Scan your flock", "Snap a photo to count chickens and spot early signs of illness."),
-            ("Track your farms", "Keep every farm, scan session and journal entry in one place."),
+            ("Track your farms", "Keep every farm and every saved scan result in one place."),
             ("Get smart insights", "Receive AI-powered care tips and health summaries for your birds."),
         ]
         feature_rows = "".join(

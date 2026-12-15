@@ -1,0 +1,761 @@
+{
+  "generated": "2026-12-15 08:40",
+  "root": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\PIO",
+  "documentation": {
+    "Readme.txt": "present",
+    "FilePrefixCode.xlsx": "present",
+    "classes.txt": "Pollo",
+    "dataset.yaml": "train: /app/data/images/train | val: /app/data/images/val |  | nc: 1 | names: ['Pollo']"
+  },
+  "class_mapping_verified_from_files": {
+    "classes.txt": "Pollo",
+    "label_class_ids_found": "see annotation_problems (only class 0 allowed)"
+  },
+  "splits": [
+    {
+      "name": "train",
+      "images_dir": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\PIO\\data\\images\\train",
+      "labels_dir": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\PIO\\data\\labels\\train",
+      "has_labels": true,
+      "image_files": 1035,
+      "label_files": 1035,
+      "images_without_label": [],
+      "labels_without_image": [],
+      "valid_images": 1035,
+      "corrupted_images": [],
+      "file_formats": {
+        ".jpg": 1035
+      },
+      "resolutions": {
+        "1920x1080": 1000,
+        "1920x1088": 35
+      },
+      "aspect_ratios": {
+        "1.78": 1000,
+        "1.76": 35
+      },
+      "exact_duplicate_groups": [
+        [
+          "C-W1-0005",
+          "C-W2-0161"
+        ],
+        [
+          "C-W1-0009",
+          "C-W1-0134"
+        ],
+        [
+          "C-W1-0121",
+          "C-W1-0136"
+        ],
+        [
+          "C-W2-0027",
+          "C-W2-0181"
+        ],
+        [
+          "C-W2-0115",
+          "C-W2-0186"
+        ],
+        [
+          "C-W2-0116",
+          "C-W2-0187"
+        ],
+        [
+          "C-W2-0117",
+          "C-W2-0188"
+        ],
+        [
+          "C-W3-0005",
+          "C-W3-0065"
+        ],
+        [
+          "C-W3-0006",
+          "C-W3-0066"
+        ],
+        [
+          "C-W3-0008",
+          "C-W3-0014"
+        ],
+        [
+          "C-W3-0050",
+          "C-W3-0092"
+        ],
+        [
+          "C-W4-0006",
+          "C-W4-0065",
+          "C-W4-0099"
+        ],
+        [
+          "C-W4-0007",
+          "C-W4-0066",
+          "C-W4-0100"
+        ],
+        [
+          "C-W4-0008",
+          "C-W4-0067",
+          "C-W4-0101"
+        ],
+        [
+          "C-W4-0009",
+          "C-W4-0075"
+        ],
+        [
+          "C-W4-0058",
+          "C-W4-0081"
+        ],
+        [
+          "C-W4-0059",
+          "C-W4-0082"
+        ],
+        [
+          "C-W4-0060",
+          "C-W4-0083"
+        ],
+        [
+          "C-W4-0061",
+          "C-W4-0084"
+        ],
+        [
+          "C-W4-0062",
+          "C-W4-0085"
+        ],
+        [
+          "C-W4-0063",
+          "C-W4-0086"
+        ],
+        [
+          "C-W4-0068",
+          "C-W4-0102"
+        ],
+        [
+          "C-W6-0002",
+          "C-W6-0007"
+        ],
+        [
+          "P-W2-0003",
+          "P-W2-0009"
+        ],
+        [
+          "P-W2-0004",
+          "P-W2-0010"
+        ],
+        [
+          "P-W2-0005",
+          "P-W2-0011"
+        ],
+        [
+          "P-W2-0006",
+          "P-W2-0012"
+        ],
+        [
+          "P-W3-0008",
+          "P-W3-0027"
+        ],
+        [
+          "P-W3-0009",
+          "P-W3-0028"
+        ],
+        [
+          "P-W3-0010",
+          "P-W3-0026"
+        ],
+        [
+          "P-W4-0007",
+          "P-W4-0052"
+        ],
+        [
+          "P-W4-0008",
+          "P-W4-0053"
+        ],
+        [
+          "P-W4-0009",
+          "P-W4-0054"
+        ],
+        [
+          "P-W4-0030",
+          "P-W4-0055"
+        ],
+        [
+          "P-W4-0031",
+          "P-W4-0056"
+        ],
+        [
+          "P-W4-0032",
+          "P-W4-0057"
+        ],
+        [
+          "P-W4-0033",
+          "P-W4-0058"
+        ],
+        [
+          "P-W4-0034",
+          "P-W4-0059"
+        ],
+        [
+          "P-W4-0035",
+          "P-W4-0060"
+        ],
+        [
+          "P-W4-0036",
+          "P-W4-0061"
+        ],
+        [
+          "P-W4-0037",
+          "P-W4-0062"
+        ],
+        [
+          "P-W5-0002",
+          "P-W5-0022"
+        ],
+        [
+          "P-W6-0005",
+          "P-W6-0012"
+        ]
+      ],
+      "brightness_mean_percentiles": {
+        "0": 72.27874373070988,
+        "5": 93.8382137827932,
+        "25": 104.9011578896605,
+        "50": 108.92303530092593,
+        "75": 114.5312907503858,
+        "95": 119.68013329475309,
+        "100": 126.36133386948529
+      },
+      "annotation_files_parsed": 1035,
+      "empty_annotation_files": [],
+      "chicken_instances": 253426,
+      "annotation_problems": {
+        "invalid_box_size": 3
+      },
+      "annotation_problem_examples": {
+        "invalid_box_size": [
+          "C-W3-0016:332 w=0.0 h=0.000926",
+          "C-W3-0063:334 w=0.0 h=0.000926",
+          "C-W6-0128:149 w=0.0 h=0.000926"
+        ]
+      },
+      "duplicate_boxes": 119,
+      "boxes_touching_image_edge": 24737,
+      "chickens_per_image": {
+        "min": 1,
+        "median": 211,
+        "mean": 244.86,
+        "max": 1151
+      },
+      "count_distribution": {
+        "0": 0,
+        "1": 1,
+        "2": 1,
+        "3": 0,
+        "4": 0,
+        "5": 3,
+        "6": 0,
+        "7-10": 1,
+        "11-20": 4,
+        "21-50": 110,
+        ">50": 915
+      },
+      "images_with_1_to_6_chickens": 5,
+      "share_images_1_to_6": 0.48,
+      "box_size": {
+        "long_side_fraction_percentiles": {
+          "1": 0.017463,
+          "10": 0.026852,
+          "50": 0.046296,
+          "90": 0.094444,
+          "99": 0.149074
+        },
+        "long_side_pixels_percentiles": {
+          "1": 20.999488,
+          "10": 32.0004,
+          "50": 54.0,
+          "90": 110.00016,
+          "99": 168.99948
+        },
+        "small_boxes_under_32px": 24296,
+        "small_boxes_share_pct": 9.59
+      },
+      "acquisition_groups": {
+        "C-W1": 145,
+        "C-W2": 200,
+        "C-W3": 119,
+        "C-W4": 110,
+        "C-W5": 14,
+        "C-W6": 149,
+        "K": 19,
+        "P-W1": 81,
+        "P-W2": 28,
+        "P-W3": 41,
+        "P-W4": 81,
+        "P-W5": 23,
+        "P-W6": 25
+      },
+      "environments": {
+        "commercial": 737,
+        "undocumented:K": 19,
+        "prototype": 279
+      },
+      "undocumented_prefix_files": [
+        "K-505",
+        "K-506",
+        "K-507",
+        "K-508",
+        "K-511",
+        "K-512",
+        "K-513",
+        "K-514",
+        "K-515",
+        "K-516",
+        "K-517",
+        "K-528",
+        "K-529",
+        "K-530",
+        "K-531",
+        "K-532",
+        "K-570",
+        "K-571",
+        "K-575"
+      ],
+      "undocumented_prefix_count": 19,
+      "seconds": 135.7
+    },
+    {
+      "name": "val",
+      "images_dir": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\PIO\\data\\images\\val",
+      "labels_dir": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\PIO\\data\\labels\\val",
+      "has_labels": true,
+      "image_files": 452,
+      "label_files": 452,
+      "images_without_label": [],
+      "labels_without_image": [],
+      "valid_images": 452,
+      "corrupted_images": [],
+      "file_formats": {
+        ".jpg": 452
+      },
+      "resolutions": {
+        "1920x1080": 452
+      },
+      "aspect_ratios": {
+        "1.78": 452
+      },
+      "exact_duplicate_groups": [
+        [
+          "C-W3-V0013",
+          "C-W3-V0042"
+        ],
+        [
+          "C-W3-V0015",
+          "C-W3-V0020"
+        ],
+        [
+          "C-W3-V0016",
+          "C-W3-V0023"
+        ],
+        [
+          "C-W3-V0033",
+          "C-W3-V0062"
+        ],
+        [
+          "C-W3-V0034",
+          "C-W3-V0063"
+        ],
+        [
+          "C-W3-V0035",
+          "C-W3-V0064"
+        ],
+        [
+          "C-W3-V0061",
+          "P-W3-V0007"
+        ],
+        [
+          "C-W4-V0006",
+          "C-W4-V0019"
+        ],
+        [
+          "C-W4-V0024",
+          "C-W4-V0056"
+        ],
+        [
+          "C-W4-V0025",
+          "C-W4-V0057"
+        ],
+        [
+          "C-W4-V0026",
+          "C-W4-V0058"
+        ],
+        [
+          "C-W4-V0027",
+          "C-W4-V0059"
+        ],
+        [
+          "C-W4-V0028",
+          "C-W4-V0060"
+        ],
+        [
+          "C-W4-V0029",
+          "C-W4-V0061"
+        ],
+        [
+          "C-W4-V0030",
+          "C-W4-V0062"
+        ],
+        [
+          "C-W4-V0031",
+          "C-W4-V0063"
+        ],
+        [
+          "P-W1-V0022",
+          "P-W1-V0045"
+        ],
+        [
+          "P-W1-V0023",
+          "P-W1-V0046"
+        ],
+        [
+          "P-W1-V0024",
+          "P-W1-V0047"
+        ],
+        [
+          "P-W1-V0025",
+          "P-W1-V0048"
+        ],
+        [
+          "P-W1-V0026",
+          "P-W1-V0049"
+        ],
+        [
+          "P-W2-V0015",
+          "P-W2-V0017"
+        ],
+        [
+          "P-W2-V0016",
+          "P-W2-V0018"
+        ],
+        [
+          "P-W3-V0008",
+          "P-W3-V0026"
+        ]
+      ],
+      "brightness_mean_percentiles": {
+        "0": 73.97542148919753,
+        "5": 90.90389805169752,
+        "25": 103.50260706018518,
+        "50": 107.51317057291666,
+        "75": 111.80081862461421,
+        "95": 118.33850197723766,
+        "100": 124.3626104359568
+      },
+      "annotation_files_parsed": 452,
+      "empty_annotation_files": [],
+      "chicken_instances": 73857,
+      "annotation_problems": {
+        "invalid_box_size": 2
+      },
+      "annotation_problem_examples": {
+        "invalid_box_size": [
+          "C-W3-V0038:301 w=0.0 h=0.000926",
+          "P-W2-V0014:86 w=0.0 h=0.001852"
+        ]
+      },
+      "duplicate_boxes": 50,
+      "boxes_touching_image_edge": 8218,
+      "chickens_per_image": {
+        "min": 3,
+        "median": 115.0,
+        "mean": 163.4,
+        "max": 594
+      },
+      "count_distribution": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 1,
+        "4": 1,
+        "5": 0,
+        "6": 0,
+        "7-10": 1,
+        "11-20": 1,
+        "21-50": 91,
+        ">50": 357
+      },
+      "images_with_1_to_6_chickens": 2,
+      "share_images_1_to_6": 0.44,
+      "box_size": {
+        "long_side_fraction_percentiles": {
+          "1": 0.021111724000000005,
+          "10": 0.032407,
+          "50": 0.056481,
+          "90": 0.103704,
+          "99": 0.151852
+        },
+        "long_side_pixels_percentiles": {
+          "1": 26.00064,
+          "10": 39.00096,
+          "50": 67.31856,
+          "90": 119.99988,
+          "99": 171.00022080000002
+        },
+        "small_boxes_under_32px": 2321,
+        "small_boxes_share_pct": 3.14
+      },
+      "acquisition_groups": {
+        "C-W1": 14,
+        "C-W2": 61,
+        "C-W3": 65,
+        "C-W4": 63,
+        "C-W5": 3,
+        "C-W6": 62,
+        "P-W1": 49,
+        "P-W2": 18,
+        "P-W3": 26,
+        "P-W4": 64,
+        "P-W5": 15,
+        "P-W6": 12
+      },
+      "environments": {
+        "commercial": 268,
+        "prototype": 184
+      },
+      "undocumented_prefix_files": [],
+      "undocumented_prefix_count": 0,
+      "seconds": 73.3
+    },
+    {
+      "name": "test_2025",
+      "images_dir": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\PIO\\Test 2025",
+      "labels_dir": null,
+      "has_labels": false,
+      "image_files": 73,
+      "label_files": 0,
+      "images_without_label": [],
+      "labels_without_image": [],
+      "valid_images": 73,
+      "corrupted_images": [],
+      "file_formats": {
+        ".jpg": 73
+      },
+      "resolutions": {
+        "1920x1080": 73
+      },
+      "aspect_ratios": {
+        "1.78": 73
+      },
+      "exact_duplicate_groups": [],
+      "brightness_mean_percentiles": {
+        "0": 105.12892939814814,
+        "5": 107.21333381558642,
+        "25": 109.50704378858025,
+        "50": 112.60164014274692,
+        "75": 115.4572516396605,
+        "95": 120.04881066743826,
+        "100": 120.85986786265433
+      },
+      "acquisition_groups": {
+        "D02": 6,
+        "D03": 3,
+        "D04": 7,
+        "D08": 26,
+        "D14": 6,
+        "D15": 7,
+        "D16": 3,
+        "D17": 6,
+        "D18": 2,
+        "D19": 2,
+        "D20": 5
+      },
+      "environments": {
+        "test-2025": 73
+      },
+      "undocumented_prefix_files": [
+        "5_2025_D02_20250124075509_frame39038",
+        "5_2025_D02_20250124091348_frame96829",
+        "5_2025_D02_20250124212959_frame81300",
+        "5_2025_D02_20250125194702_frame75057",
+        "5_2025_D02_20250125194702_frame75283",
+        "5_2025_D02_20250125222419_frame38341",
+        "5_2025_D03_20250120152947_frame121875",
+        "5_2025_D03_20250120204422_frame25329",
+        "5_2025_D03_20250125093152_frame127983",
+        "5_2025_D04_20250120113114_frame139493",
+        "5_2025_D04_20250121055413_frame110527",
+        "5_2025_D04_20250121225828_frame93108",
+        "5_2025_D04_20250131112706_frame127458",
+        "5_2025_D04_20250131191949_frame102767",
+        "5_2025_D04_20250131191949_frame119461",
+        "5_2025_D04_20250201031229_frame64386",
+        "5_2025_D08_20250122055133_frame30957",
+        "5_2025_D08_20250125021201_frame102914",
+        "5_2025_D08_20250125021201_frame16689",
+        "5_2025_D08_20250126093931_frame112158",
+        "5_2025_D08_20250127040032_frame139000",
+        "5_2025_D08_20250127182522_frame79386",
+        "5_2025_D08_20250127182522_frame99783",
+        "5_2025_D08_20250128021712_frame02612",
+        "5_2025_D08_20250128140501_frame30415",
+        "5_2025_D08_20250128203815_frame94709",
+        "5_2025_D08_20250129094440_frame53605",
+        "5_2025_D08_20250130064302_frame76584",
+        "5_2025_D08_20250205200023_frame63359",
+        "5_2025_D08_20250206074811_frame07728",
+        "5_2025_D08_20250206233156_frame110678",
+        "5_2025_D08_20250208145122_frame75206",
+        "5_2025_D08_20250209142702_frame106832",
+        "5_2025_D08_20250210140239_frame116964",
+        "5_2025_D08_20250210140239_frame45050",
+        "5_2025_D08_20250211030904_frame129510",
+        "5_2025_D08_20250211070502_frame58639",
+        "5_2025_D08_20250212040320_frame105307",
+        "5_2025_D08_20250212040320_frame19400",
+        "5_2025_D08_20250212040320_frame37311",
+        "5_2025_D08_20250215052739_frame88759",
+        "5_2025_D08_20250215064620_frame65514",
+        "5_2025_D14_20250120125149_frame38851",
+        "5_2025_D14_20250120220211_frame129660",
+        "5_2025_D14_20250120220211_frame87852",
+        "5_2025_D14_20250121150427_frame37975",
+        "5_2025_D14_20250121150427_frame50491",
+        "5_2025_D14_20250121150427_frame64353",
+        "5_2025_D15_20250121164222_frame106690",
+        "5_2025_D15_20250121164222_frame12238"
+      ],
+      "undocumented_prefix_count": 73,
+      "seconds": 7.7
+    }
+  ],
+  "leakage": {
+    "max_hamming_distance": 4,
+    "near_duplicate_pairs_within_split": {
+      "test_2025": 9,
+      "train": 3603,
+      "val": 419
+    },
+    "near_duplicate_pairs_across_splits": 2749,
+    "across_split_examples": [
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W1-0050",
+        "distance": 3
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W1-0094",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W1-0095",
+        "distance": 3
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W1-0096",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0002",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0009",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0010",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0028",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0041",
+        "distance": 3
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0042",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0048",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0069",
+        "distance": 2
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0070",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0078",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0082",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0085",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0087",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0090",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0093",
+        "distance": 4
+      },
+      {
+        "a": "test_2025/5_2025_D08_20250127182522_frame99783",
+        "b": "train/C-W2-0094",
+        "distance": 4
+      }
+    ],
+    "images_in_train_with_a_near_duplicate_in_val": 291,
+    "images_in_val_with_a_near_duplicate_in_train": 181
+  },
+  "sequence_adjacency": {
+    "train": {
+      "adjacent_pairs_checked": 1022,
+      "adjacent_pairs_visually_similar_hamming_le_10": 261,
+      "share_pct": 25.5
+    },
+    "val": {
+      "adjacent_pairs_checked": 440,
+      "adjacent_pairs_visually_similar_hamming_le_10": 97,
+      "share_pct": 22.0
+    },
+    "test_2025": {
+      "adjacent_pairs_checked": 62,
+      "adjacent_pairs_visually_similar_hamming_le_10": 3,
+      "share_pct": 4.8
+    }
+  },
+  "notes": [
+    "Class 0 is named `Pollo` (Spanish for chicken) in classes.txt / dataset.yaml; the prepared dataset renames it `chicken` without changing ids.",
+    "The official 2025 test folder ships WITHOUT annotation files unless the section above says otherwise: it can show behaviour (counts, boxes drawn) but cannot produce precision / recall / mAP.",
+    "File prefixes document only environment (Commercial/Prototype) and week; they do not identify the source video, flock or session. Group-aware splitting can therefore only use environment + week, which is coarse.",
+    "Near-duplicate detection uses a perceptual hash; it flags visually near-identical frames, not semantic identity."
+  ]
+}

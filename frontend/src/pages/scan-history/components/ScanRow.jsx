@@ -1,15 +1,22 @@
 import { useState } from 'react';
-import { MdDelete, MdHourglassEmpty, MdVisibility } from 'react-icons/md';
+import { MdDeleteOutline, MdOutlineVisibility } from 'react-icons/md';
 
+import { ActionMenu } from '../../../components/index';
 import { thumbnailSrc } from '../../../utils/thumbnailSrc';
 import { formatDateTime } from '../../../utils/formatDateTime';
 import { ConfirmDeleteModal, HealthBreakdown, MarketReadyBar, StatusBadge } from './index';
 
+export function sourceLabel(scan) {
+  return scan.scan_type === 'WEBCAM' ? 'Camera' : scan.scan_type === 'UPLOAD' ? 'Upload' : null;
+}
+
 export default function ScanRow({ scan, onDelete, onView }) {
   const { date, time } = formatDateTime(scan.started_at);
   const src = thumbnailSrc(scan.thumbnail_url);
+  const source = sourceLabel(scan);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const processing = scan.status === 'PROCESSING';
 
   const handleConfirmDelete = async () => {
     setDeleting(true);
@@ -20,57 +27,49 @@ export default function ScanRow({ scan, onDelete, onView }) {
 
   return (
     <>
-      <tr className="group transition-colors hover:bg-cream-deep/40">
-        <td className="py-4 pl-2">
-          <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-cream-deep">
-            {src ? (
-              <img className="h-full w-full object-cover" src={src} alt="" />
-            ) : (
-              <MdHourglassEmpty className="animate-pulse text-lg text-muted" aria-hidden="true" />
-            )}
-          </div>
+      <tr>
+        <td>
+          <button
+            type="button"
+            onClick={() => onView(scan)}
+            disabled={processing}
+            aria-label={`View scan for ${scan.farm_name}, ${date} ${time}`}
+            className="group flex items-center gap-3 rounded-lg text-left disabled:cursor-not-allowed"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-cream-deep">
+              {src && <img className="h-full w-full object-cover" src={src} alt="" />}
+            </span>
+            <span className="min-w-0">
+              <span className="block whitespace-nowrap font-medium text-ink group-hover:underline">{date}</span>
+              <span className="block whitespace-nowrap text-xs text-muted">
+                {time}
+                {source && ` · ${source}`}
+              </span>
+            </span>
+          </button>
         </td>
-        <td className="whitespace-nowrap px-3 py-4">
-          <p className="text-[12.5px] font-semibold text-ink">{date}</p>
-          <p className="text-[10.5px] text-muted">{time}</p>
+        <td className="max-w-[200px]">
+          <span className="block truncate font-medium text-ink">{scan.farm_name}</span>
+          <span className="block truncate text-xs text-muted">{scan.location}</span>
         </td>
-        <td className="max-w-[170px] px-3 py-4">
-          <p className="truncate text-[12.5px] font-semibold text-ink">{scan.farm_name}</p>
-          <p className="truncate text-[10.5px] text-muted">{scan.location}</p>
+        <td className="num">{scan.total_detected ?? <span className="text-muted">Not recorded</span>}</td>
+        <td>
+          <HealthBreakdown healthy={scan.healthy_count} diseased={scan.diseased_count} total={scan.total_detected} />
         </td>
-        <td className="px-3 py-4">
-          <HealthBreakdown
-            healthy={scan.healthy_count}
-            diseased={scan.diseased_count}
-            total={scan.total_detected}
-          />
-        </td>
-        <td className="px-3 py-4">
+        <td className="hidden lg:table-cell">
           <MarketReadyBar ready={scan.market_ready_count} total={scan.total_detected} />
         </td>
-        <td className="whitespace-nowrap px-3 py-4">
+        <td className="whitespace-nowrap">
           <StatusBadge status={scan.status} />
         </td>
-        <td className="py-4 pr-2 text-right">
-          <div className="flex items-center justify-end gap-1 opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 [@media(hover:none)]:opacity-100">
-            <button
-              type="button"
-              onClick={() => onView(scan)}
-              disabled={scan.status === 'PROCESSING'}
-              aria-label={`View scan for ${scan.farm_name}`}
-              className="rounded-full p-2 text-soft transition-colors hover:bg-cream-deep hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <MdVisibility className="text-lg" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmOpen(true)}
-              aria-label={`Delete scan for ${scan.farm_name}`}
-              className="rounded-full p-2 text-soft transition-colors hover:bg-critical-soft hover:text-critical"
-            >
-              <MdDelete className="text-lg" aria-hidden="true" />
-            </button>
-          </div>
+        <td className="text-right">
+          <ActionMenu
+            label={`Actions for scan on ${date}`}
+            items={[
+              { label: 'View details', icon: MdOutlineVisibility, onSelect: () => onView(scan), disabled: processing },
+              { label: 'Delete', icon: MdDeleteOutline, danger: true, onSelect: () => setConfirmOpen(true) },
+            ]}
+          />
         </td>
       </tr>
 

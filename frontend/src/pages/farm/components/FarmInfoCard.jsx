@@ -1,87 +1,42 @@
-import { MdAgriculture, MdCheckCircle, MdGridView, MdLocationOn } from 'react-icons/md';
+import { MdAgriculture } from 'react-icons/md';
 
 import Surface from '../../../components/app/Surface';
+import { Badge } from '../../../components/index';
 import { thumbnailSrc } from '../../../utils/thumbnailSrc';
 
-export default function FarmInfoCard({
-  farmName,
-  location,
-  capacity,
-  imageUrl,
-  isActive = false,
-}) {
-  const details = [
-    {
-      icon: MdLocationOn,
-      label: 'Location',
-      value: location || 'No location',
-    },
-    {
-      icon: MdGridView,
-      label: 'Capacity',
-      value:
-        capacity != null ? `${Number(capacity).toLocaleString()} chickens` : 'Not specified',
-    },
-  ];
-
+// Compact farm profile: photo, name and two facts. No stat cards.
+export default function FarmInfoCard({ farmName, location, capacity, imageUrl, isActive = false }) {
   return (
-    <Surface padding="none" className="overflow-hidden">
-      <div className="flex flex-col md:flex-row">
-        <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-cream-deep md:aspect-auto md:min-h-[280px] md:w-[40%]">
-          {imageUrl ? (
-            <img
-              alt={`${farmName || 'Farm'} photo`}
-              className="absolute inset-0 h-full w-full object-cover"
-              src={thumbnailSrc(imageUrl)}
-            />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-sage-soft to-cream-deep text-sage-dark">
-              <MdAgriculture className="text-5xl opacity-80" aria-hidden="true" />
-            </div>
-          )}
+    <Surface className="flex items-center gap-4">
+      <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-cream-deep text-sage-dark sm:h-20 sm:w-20">
+        {imageUrl ? (
+          <img alt={`${farmName || 'Farm'} photo`} className="h-full w-full object-cover" src={thumbnailSrc(imageUrl)} />
+        ) : (
+          <MdAgriculture className="text-3xl" aria-hidden="true" />
+        )}
+      </span>
 
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent" />
-
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="break-words text-base font-semibold text-ink">{farmName || 'Unnamed farm'}</h2>
           {isActive && (
-            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-paper/95 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-sage-dark shadow-sm ring-1 ring-sage/15 backdrop-blur-sm">
-              <span className="h-1.5 w-1.5 rounded-full bg-sage-dark" aria-hidden="true" />
-              Active Farm
-            </span>
+            <Badge tone="success" size="sm">
+              Used for scans
+            </Badge>
           )}
         </div>
-
-        <div className="flex min-w-0 flex-1 flex-col justify-center p-5 sm:p-6 md:p-8">
-          <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-olive">Farm profile</p>
-          <h2 className="mt-2 break-words font-display text-[1.75rem] font-medium leading-tight tracking-[-0.025em] text-ink sm:text-[2rem]">
-            {farmName || 'Unnamed Farm'}
-          </h2>
-
-          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {details.map(({ icon: Icon, label, value }) => (
-              <div
-                key={label}
-                className="flex min-w-0 items-start gap-3 rounded-2xl border border-ink/10 bg-cream-deep/45 p-3.5"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-paper text-sage-dark">
-                  <Icon className="text-lg" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted">{label}</p>
-                  <p className="mt-1 break-words text-[12.5px] font-semibold leading-relaxed text-ink">
-                    {value}
-                  </p>
-                </div>
-              </div>
-            ))}
+        <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-[13px] sm:grid-cols-2">
+          <div className="flex gap-2">
+            <dt className="text-muted">Location</dt>
+            <dd className="min-w-0 break-words font-medium text-ink">{location || 'No location'}</dd>
           </div>
-
-          {isActive && (
-            <p className="mt-4 inline-flex items-center gap-1.5 text-[11.5px] font-medium text-sage-dark">
-              <MdCheckCircle className="text-base" aria-hidden="true" />
-              New scans are saved here.
-            </p>
-          )}
-        </div>
+          <div className="flex gap-2">
+            <dt className="text-muted">Capacity</dt>
+            <dd className="font-medium tabular-nums text-ink">
+              {capacity != null ? `${Number(capacity).toLocaleString()} chickens` : 'Not specified'}
+            </dd>
+          </div>
+        </dl>
       </div>
     </Surface>
   );

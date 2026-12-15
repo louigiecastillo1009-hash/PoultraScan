@@ -11,7 +11,7 @@ test('every screening status has a label and a one-line summary', () => {
 
 test('health wording comes from the stable code, not the stored (possibly old) label', () => {
   const old = { status: 'NO_VISIBLE_ABNORMALITIES', status_label: 'No visible abnormalities in assessed regions' };
-  assert.equal(healthText(old).label, 'No visible health issues detected');
+  assert.equal(healthText(old).label, 'Healthy');
   assert.equal(healthText({ status: 'SOMETHING_NEW', status_label: 'Kept' }).label, 'Kept');
   assert.equal(healthText(null).label, 'Health check unavailable');
 });

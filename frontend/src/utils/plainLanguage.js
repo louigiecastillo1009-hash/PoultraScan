@@ -11,27 +11,27 @@
 // ---- health screening ------------------------------------------------------------------------
 export const HEALTH = {
   NO_VISIBLE_ABNORMALITIES: {
-    label: 'No visible health issues detected',
-    summary: 'The visible parts of the chicken appear normal. A photo cannot confirm a chicken is healthy.',
+    label: 'Healthy',
+    summary: 'No visible signs of illness were found. A photo cannot confirm a chicken is disease-free.',
   },
   POSSIBLE_VISIBLE_ABNORMALITIES: {
-    label: 'Possible health issues',
+    label: 'Not Healthy',
     summary: 'Something unusual was seen. Watch this chicken and check it again.',
   },
   FURTHER_EXAMINATION_RECOMMENDED: {
-    label: 'Further health checks recommended',
+    label: 'Not Healthy',
     summary: 'The signs seen need a closer look. Ask a veterinarian to check this chicken.',
   },
   URGENT_VET_ASSESSMENT: {
-    label: 'Urgent: see a veterinarian',
+    label: 'Not Healthy',
     summary: 'Serious signs were seen. Keep this chicken apart and contact a veterinarian now.',
   },
   INSUFFICIENT_VISUAL_EVIDENCE: {
-    label: 'Unable to check health clearly',
+    label: 'Unclear',
     summary: 'The photo did not show enough to check this chicken. Take a clearer photo.',
   },
   RESCAN_REQUIRED: {
-    label: 'Please retake the photo',
+    label: 'Unclear',
     summary: 'The chicken could not be checked from this photo. Retake it with the whole bird in view.',
   },
 };
@@ -74,6 +74,7 @@ export const MARKET_BY_STATUS = {
   PENDING_ASSESSMENT: 'Needs further checking',
   RESCAN_REQUIRED: 'Retake the photo',
   URGENT_EXAMINATION_REQUIRED: 'Needs a vet check now',
+  NEEDS_CHECKING: 'Needs Checking',
 };
 const MARKET_LEGACY = {
   'Market ready': 'Ready for market',

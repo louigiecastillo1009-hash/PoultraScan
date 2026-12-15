@@ -1,5 +1,5 @@
 export function formatDateTime(iso) {
-  if (!iso) return { date: '--', time: '--' };
+  if (!iso) return { date: 'Not recorded', time: '' };
   const d = new Date(iso);
   return {
     date: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }),

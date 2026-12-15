@@ -4,8 +4,6 @@ import {
   MdArrowForward,
   MdCameraAlt,
   MdCheckCircle,
-  MdHealthAndSafety,
-  MdOutlineAgriculture,
   MdUpload,
 } from 'react-icons/md';
 
@@ -91,10 +89,8 @@ export default function QuickScanModal({ isOpen, onClose, farmId }) {
     <ModalShell
       open
       onClose={handleClose}
-      eyebrow="Quick Check"
       title="Quick Scan"
-      description="Take or upload a photo for a quick flock check."
-      icon={<MdCameraAlt className="text-lg" />}
+      description="Take or upload one photo."
       size="sm"
     >
       <input
@@ -107,87 +103,63 @@ export default function QuickScanModal({ isOpen, onClose, farmId }) {
 
       {!hasFarm && (
         <div className="flex flex-col gap-3">
-          <Notice tone="warning" title="Select a Farm">
+          <Notice tone="warning" title="Select a farm first.">
             Add a farm before scanning.
           </Notice>
           <Button className="w-full" onClick={handleGoToFarms}>
-            <MdOutlineAgriculture className="text-lg" aria-hidden="true" />
-            Add Farm
-            <MdArrowForward className="text-lg" aria-hidden="true" />
+            Add farm
           </Button>
         </div>
       )}
 
       {hasFarm && status === 'idle' && (
         <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={handleCaptureClick}
-            className="flex flex-col items-center gap-2 rounded-2xl border border-ink bg-ink px-4 py-7 text-cream transition-colors hover:bg-olive"
-          >
-            <MdCameraAlt className="text-2xl text-gold" aria-hidden="true" />
-            <span className="text-[12.5px] font-semibold">Capture</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleUploadClick}
-            className="flex flex-col items-center gap-2 rounded-2xl border border-line-strong bg-paper px-4 py-7 text-ink transition-colors hover:border-sage hover:bg-cream-deep"
-          >
-            <MdUpload className="text-2xl text-sage-dark" aria-hidden="true" />
-            <span className="text-[12.5px] font-semibold">Upload</span>
-          </button>
+          <Button variant="secondary" onClick={handleUploadClick}>
+            <MdUpload className="text-lg" aria-hidden="true" />
+            Upload
+          </Button>
+          <Button onClick={handleCaptureClick}>
+            <MdCameraAlt className="text-lg" aria-hidden="true" />
+            Capture
+          </Button>
         </div>
       )}
 
       {hasFarm && status === 'processing' && (
         <div className="py-10">
-          <PoultryScanLoader size={48} label="Analyzing flock..." />
+          <PoultryScanLoader size={40} label="Analyzing…" />
         </div>
       )}
 
       {hasFarm && status === 'error' && (
         <div className="flex flex-col gap-3">
-          <Notice tone="error" title="Quick Scan Failed">
+          <Notice tone="error" title="Scan not completed.">
             {error}
           </Notice>
           <Button variant="secondary" className="w-full" onClick={reset}>
-            Try Again
+            Try again
           </Button>
         </div>
       )}
 
       {hasFarm && status === 'done' && summary && (
         <div className="flex flex-col gap-4">
-          {summary.unavailableMessage && <Notice tone="warning" title="Analysis Unavailable">{summary.unavailableMessage}</Notice>}
-          <div className="flex items-center gap-2 rounded-xl border border-[#CFDDB8] bg-success-soft px-3 py-2.5">
-            <MdCheckCircle className="flex-shrink-0 text-lg text-sage-dark" aria-hidden="true" />
-            <span className="text-[12px] font-semibold text-sage-dark">
-              {summary.chickenCount} {summary.chickenCount === 1 ? 'chicken' : 'chickens'} scanned ·{' '}
-              {summary.flaggedCount > 0
-                ? `${summary.flaggedCount} flagged`
-                : 'no health issues flagged'}
-            </span>
-          </div>
+          {summary.unavailableMessage && <Notice tone="warning" title="Analysis unavailable.">{summary.unavailableMessage}</Notice>}
+          <p className="flex items-center gap-2 text-[13px] font-medium text-ink">
+            <MdCheckCircle className="shrink-0 text-lg text-sage-dark" aria-hidden="true" />
+            {summary.chickenCount} {summary.chickenCount === 1 ? 'chicken' : 'chickens'} scanned ·{' '}
+            {summary.flaggedCount > 0 ? `${summary.flaggedCount} not healthy` : 'none flagged'}
+          </p>
 
           {summary.topDisease && (
-            <div className={`flex items-center justify-between rounded-xl border px-3 py-2.5 ${severity.bg}`}>
-              <div className="flex items-center gap-2">
-                <MdHealthAndSafety className={`text-lg ${severity.text}`} aria-hidden="true" />
-                <span className={`text-[12.5px] font-bold ${severity.text}`}>
-                  {summary.topDisease}
-                </span>
-              </div>
-              <span className="flex items-center gap-1.5">
-                <span className={`h-1.5 w-1.5 rounded-full ${severity.dot}`} aria-hidden="true" />
-                <span className={`text-[9px] font-bold uppercase tracking-[0.12em] ${severity.text}`}>
-                  {severityText}
-                </span>
-              </span>
-            </div>
+            <p className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-[13px] ${severity.bg}`}>
+              <span className={`min-w-0 font-medium ${severity.text}`}>Observed: {summary.topDisease}</span>
+              <span className={`shrink-0 text-xs ${severity.text}`}>{severityText}</span>
+            </p>
           )}
 
           <Button className="w-full" onClick={handleMoreInfo}>
-            More Info
+            View details
             <MdArrowForward className="text-lg" aria-hidden="true" />
           </Button>
         </div>

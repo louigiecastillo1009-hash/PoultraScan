@@ -345,11 +345,31 @@ class AIPredictionService:
         }
 
     @staticmethod
-    def _readiness(weight, healthy, screening_status):
-        """Screened chickens use the deterministic screening-aware rule; legacy records keep the old one."""
+    def _record_analyzed(db, photos, detected_chickens, chickens_result) -> None:
+        """Fill `analyzed` in each photo's count audit: how many of ITS detected chickens got a usable assessment."""
+        try:
+            usable = {c["detected_chicken_id"] for c in chickens_result if c.get("assessable") is not False}
+            per_photo: dict[int, int] = {}
+            for chicken in detected_chickens:
+                if chicken.id in usable and chicken.scan_photo_id is not None:
+                    per_photo[chicken.scan_photo_id] = per_photo.get(chicken.scan_photo_id, 0) + 1
+            for photo in photos:
+                if not photo.detection_audit:
+                    continue
+                audit = json.loads(photo.detection_audit)
+                audit["analyzed"] = per_photo.get(photo.id, 0)
+                photo.detection_audit = json.dumps(audit, separators=(",", ":"))
+            db.commit()
+        except Exception:  # noqa: BLE001 - an audit note must never fail a scan
+            db.rollback()
+
+    @staticmethod
+    def _readiness(weight, healthy, screening_status, weight_method=None):
+        """Screened chickens use the deterministic screening-aware rule; legacy records keep the old one.
+        `weight_method` lets the rule refuse an affirmative "ready" that rests on an unvalidated AI visual guess."""
         if screening_status in SCREENING_STATUSES:
-            return decide_market_readiness(weight, screening_status)
-        return assess_market_readiness(weight, healthy)
+            return decide_market_readiness(weight, screening_status, weight_method)
+        return assess_market_readiness(weight, healthy, weight_method)
 
     # Validation statuses that still allow visual health screening.
     HEALTH_ELIGIBLE = ("READY", "TOO_CLOSE", "TOO_FAR", "INSUFFICIENT_FRAMING", "AI_CONFIRMED")
@@ -427,7 +447,8 @@ class AIPredictionService:
             if prediction is not None else None
         )
         readiness = AIPredictionService._readiness(
-            effective["effective_weight"], healthy, getattr(prediction, "screening_status", None))
+            effective["effective_weight"], healthy, getattr(prediction, "screening_status", None),
+            effective["weight_method"])
         return {
             "detected_chicken_id": chicken.id,
             "measured_weight_kg": float(chicken.measured_weight_kg) if chicken.measured_weight_kg is not None else None,
@@ -731,7 +752,7 @@ class AIPredictionService:
             else (float(estimated_oil) if estimated_oil is not None else None)
         )
         readiness = AIPredictionService._readiness(
-            effective_weight, healthy, screening["status"] if screening else None)
+            effective_weight, healthy, screening["status"] if screening else None, weight_info["weight_method"])
 
         processing_time_ms = int((time.time() - start_time) * 1000)
 
@@ -1042,6 +1063,12 @@ class AIPredictionService:
         # Everything past this point is DB writes — no additional vision
         # quota is used no matter how many chickens.
         chickens_result = []
+        # One result per detected chicken, in the same order. A provider answer that does not line up must never be
+        # zipped (zip truncates silently and would attach Chicken 2's findings to Chicken 3).
+        if not (len(detected_chickens) == len(crops) == len(classifications) == len(insights_list) == len(angles)):
+            logger.error("scan=%s result/chicken count mismatch chickens=%d crops=%d classifications=%d insights=%d",
+                         scan_session_id, len(detected_chickens), len(crops), len(classifications), len(insights_list))
+            raise HTTPException(status.HTTP_502_BAD_GATEWAY, ERRORS["analysis_failed"])
         try:
             for chicken, crop_bytes, classification, insights, angle in zip(
                 detected_chickens, crops, classifications, insights_list, angles
@@ -1060,6 +1087,8 @@ class AIPredictionService:
         aggregate = AIPredictionService._aggregate(chickens_result, skipped)
         total_oil_ml = round(sum(c["effective_oil_ml"] or 0 for c in chickens_result), 2)
         market_ready_count = sum(1 for c in chickens_result if c["market_ready"])
+
+        AIPredictionService._record_analyzed(db, photos, detected_chickens, chickens_result)
 
         if session:
             session.status = ScanStatus.FAILED if quota_exhausted else ScanStatus.COMPLETED
@@ -1110,6 +1139,7 @@ class AIPredictionService:
                     scan_session_id, len(chickens_result), obs_meta.get("requests"),
                     obs_meta.get("providers"), (obs_meta.get("review") or {}).get("requests"), timings)
         return {
+            "scan_session_id": scan_session_id,
             "chickens": chickens_result,
             "quota_exhausted": quota_exhausted,
             "quota_message": AIPredictionService.QUOTA_EXHAUSTED_MESSAGE if quota_exhausted else None,
@@ -1145,7 +1175,7 @@ class AIPredictionService:
             effective = AIPredictionService._effective_values(chicken, prediction)
             healthy = AIPredictionService._is_healthy(prediction.disease, confidence)
             readiness = AIPredictionService._readiness(
-                effective["effective_weight"], healthy, prediction.screening_status)
+                effective["effective_weight"], healthy, prediction.screening_status, effective["weight_method"])
             results.append({
                 "detected_chicken_id": chicken.id,
                 "measured_weight_kg": float(chicken.measured_weight_kg) if chicken.measured_weight_kg is not None else None,

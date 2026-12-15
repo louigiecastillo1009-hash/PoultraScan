@@ -200,16 +200,16 @@ export default function FarmLocationSelect({
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-olive">{label}</span>
+      <span className="text-xs font-semibold text-soft">{label}</span>
 
       {error ? (
-        <div className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[#E9C4BE] bg-critical-soft px-3 text-[12px] font-medium text-critical">
+        <div className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-[#E9C4BE] bg-critical-soft px-3 text-[12px] font-medium text-critical">
           <span className="truncate">{error}</span>
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              className="flex shrink-0 items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-sage-dark hover:underline"
+              className="flex shrink-0 items-center gap-1 text-xs font-semibold text-sage-dark hover:underline"
             >
               <MdRefresh className="text-base" />
               Retry

@@ -1,0 +1,281 @@
+{
+  "pt": "models/chicken_counter.pt",
+  "onnx": "models/chicken_counter.onnx",
+  "images": 40,
+  "confidence": 0.5,
+  "iou": 0.5,
+  "identical_counts": 26,
+  "total_boxes": {
+    "pytorch": 42,
+    "onnx": 55,
+    "matched_iou_0.5": 37
+  },
+  "mean_matched_iou": 0.9846738022935357,
+  "mean_abs_confidence_gap": 0.041672737211794465,
+  "contract": {
+    "opset": [
+      17
+    ],
+    "input": [
+      "images",
+      [
+        1,
+        3,
+        640,
+        640
+      ],
+      "tensor(float)"
+    ],
+    "output": [
+      "output0",
+      [
+        1,
+        5,
+        8400
+      ]
+    ]
+  },
+  "per_image": [
+    {
+      "image": "C-W1-0001.jpg",
+      "pytorch": 4,
+      "onnx": 5,
+      "matched": 4
+    },
+    {
+      "image": "C-W1-0002.jpg",
+      "pytorch": 4,
+      "onnx": 5,
+      "matched": 4
+    },
+    {
+      "image": "C-W1-0013.jpg",
+      "pytorch": 2,
+      "onnx": 2,
+      "matched": 2
+    },
+    {
+      "image": "C-W1-0014.jpg",
+      "pytorch": 1,
+      "onnx": 1,
+      "matched": 1
+    },
+    {
+      "image": "C-W1-0015.jpg",
+      "pytorch": 0,
+      "onnx": 2,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0016.jpg",
+      "pytorch": 1,
+      "onnx": 1,
+      "matched": 1
+    },
+    {
+      "image": "C-W1-0019.jpg",
+      "pytorch": 1,
+      "onnx": 1,
+      "matched": 1
+    },
+    {
+      "image": "C-W1-0020.jpg",
+      "pytorch": 2,
+      "onnx": 2,
+      "matched": 2
+    },
+    {
+      "image": "C-W1-0021.jpg",
+      "pytorch": 2,
+      "onnx": 3,
+      "matched": 2
+    },
+    {
+      "image": "C-W1-0022.jpg",
+      "pytorch": 1,
+      "onnx": 3,
+      "matched": 1
+    },
+    {
+      "image": "C-W1-0022__c00n6.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0023.jpg",
+      "pytorch": 1,
+      "onnx": 2,
+      "matched": 1
+    },
+    {
+      "image": "C-W1-0024.jpg",
+      "pytorch": 2,
+      "onnx": 2,
+      "matched": 1
+    },
+    {
+      "image": "C-W1-0025.jpg",
+      "pytorch": 2,
+      "onnx": 3,
+      "matched": 2
+    },
+    {
+      "image": "C-W1-0025__c00n5.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0026.jpg",
+      "pytorch": 4,
+      "onnx": 4,
+      "matched": 4
+    },
+    {
+      "image": "C-W1-0029.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0029__c00n4.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0044.jpg",
+      "pytorch": 0,
+      "onnx": 1,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0046.jpg",
+      "pytorch": 2,
+      "onnx": 1,
+      "matched": 1
+    },
+    {
+      "image": "C-W1-0046__c00n3.jpg",
+      "pytorch": 1,
+      "onnx": 2,
+      "matched": 1
+    },
+    {
+      "image": "C-W1-0046__c01n3.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0046__c02n2.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0046__c03n5.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0047.jpg",
+      "pytorch": 3,
+      "onnx": 4,
+      "matched": 2
+    },
+    {
+      "image": "C-W1-0047__c00n5.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0048.jpg",
+      "pytorch": 1,
+      "onnx": 3,
+      "matched": 1
+    },
+    {
+      "image": "C-W1-0049.jpg",
+      "pytorch": 2,
+      "onnx": 2,
+      "matched": 2
+    },
+    {
+      "image": "C-W1-0052.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0053.jpg",
+      "pytorch": 0,
+      "onnx": 1,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0053__c00n6.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0053__c01n2.jpg",
+      "pytorch": 1,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0055.jpg",
+      "pytorch": 3,
+      "onnx": 3,
+      "matched": 2
+    },
+    {
+      "image": "C-W1-0056.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0083.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0083__c00n3.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0083__c01n3.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0083__c02n1.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "C-W1-0084.jpg",
+      "pytorch": 2,
+      "onnx": 2,
+      "matched": 2
+    },
+    {
+      "image": "C-W1-0084__c00n3.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    }
+  ],
+  "note": "PyTorch uses Ultralytics preprocessing; the ONNX goes through scan_cv.detector (OpenCV letterbox). Small differences are expected."
+}

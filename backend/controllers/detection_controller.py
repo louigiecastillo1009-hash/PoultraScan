@@ -21,10 +21,10 @@ logger = logging.getLogger("poultry.detection")
 
 MAX_FILE_SIZE_MB = 10
 
-# Temporary debug folder — lets us visually inspect exactly what bytes
-# are being sent to Gemini, to rule out corruption during conversion.
+# Developer-only: keep a copy of each converted upload. OFF by default because /static is publicly served and the
+# photos are users' private farm images. Enable with SCAN_DEBUG_SAVE_UPLOADS=true on a local machine only.
 DEBUG_DIR = os.path.join("static", "debug_uploads")
-os.makedirs(DEBUG_DIR, exist_ok=True)
+SAVE_DEBUG_UPLOADS = os.getenv("SCAN_DEBUG_SAVE_UPLOADS", "false").strip().lower() in {"1", "true", "yes"}
 
 
 class DetectionController:
@@ -72,14 +72,10 @@ class DetectionController:
                 detail=ERRORS["invalid_image"]
             )
 
-        # DEBUG: save the exact converted bytes we're about to send to
-        # Gemini, so we can open the file and visually confirm it's
-        # still a valid, recognizable photo (not corrupted/blank/rotated).
-        debug_filename = f"debug_{uuid.uuid4().hex}.jpg"
-        debug_path = os.path.join(DEBUG_DIR, debug_filename)
-        with open(debug_path, "wb") as f:
-            f.write(jpeg_bytes)
-        print(f"[IMAGE DEBUG] Saved converted image sent to Gemini at: {debug_path}")
+        if SAVE_DEBUG_UPLOADS:
+            os.makedirs(DEBUG_DIR, exist_ok=True)
+            with open(os.path.join(DEBUG_DIR, f"debug_{uuid.uuid4().hex}.jpg"), "wb") as f:
+                f.write(jpeg_bytes)
 
         return jpeg_bytes
 

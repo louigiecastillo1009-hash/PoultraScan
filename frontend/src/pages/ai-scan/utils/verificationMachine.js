@@ -28,17 +28,17 @@ export const READY_AFTER = 3;     // consecutive ready checks -> "Ready to captu
 export const LEAVE_READY_AFTER = 2;
 
 const TEXT = {
-  searching: 'Position the chicken inside the frame.',
+  searching: 'Keep chickens visible.',
   closer: 'Move closer.',
-  farther: 'Move farther away.',
-  whole: 'Keep the whole chicken visible.',
-  steady: 'Hold the camera steady.',
-  light: 'Find a brighter area.',
+  farther: 'Move back.',
+  whole: 'Keep chickens visible.',
+  steady: 'Hold steady.',
+  light: 'Find better lighting.',
   single: 'Keep only one chicken in the frame.',
-  justRight: 'Just right — Ready to capture.',
-  ready: 'Ready to capture.',
+  justRight: 'Hold steady.',
+  ready: 'Ready to scan.',
   processing: 'Checking photo…',
-  paused: 'Live checking paused. You can still capture.',
+  paused: 'Live check paused. You can still capture.',
   starting: 'Getting ready…',
 };
 
@@ -48,7 +48,7 @@ const want = (phase, tone, text) => ({ phase, tone, text, key: `${phase}|${text}
 export function classify(obs) {
   if (!obs || obs.starting) return want(PHASE.SEARCHING, TONE.NEUTRAL, TEXT.starting);
   if (obs.moving) return want(PHASE.QUALITY, TONE.WARN, TEXT.steady);
-  const { code, message, framing } = obs;
+  const { code, framing } = obs;
   switch (code) {
     case 'READY':
       return want(PHASE.READY, TONE.OK, TEXT.ready);
@@ -58,11 +58,11 @@ export function classify(obs) {
     case 'HOLD_STEADY':
       return want(PHASE.QUALITY, TONE.WARN, TEXT.steady);
     case 'IMPROVE_LIGHTING':
-      return want(PHASE.QUALITY, TONE.WARN, message || TEXT.light);
+      return want(PHASE.QUALITY, TONE.WARN, TEXT.light);
     case 'MULTIPLE_DETECTED':
       return want(PHASE.MULTIPLE, TONE.BAD, TEXT.single);
     case 'COUNT_UNCERTAIN':
-      return want(PHASE.POSITIONING, TONE.WARN, message || 'Keep the chicken clear of other objects.');
+      return want(PHASE.POSITIONING, TONE.WARN, TEXT.whole);
     case 'TOO_FAR':
     case 'COUNT_ONLY':
       return want(PHASE.POSITIONING, TONE.WARN, TEXT.closer);
@@ -75,7 +75,7 @@ export function classify(obs) {
       return want(PHASE.POSITIONING, TONE.WARN, TEXT.whole);
     case 'OBSTRUCTED':
     case 'LOW_CONFIDENCE':
-      return want(PHASE.POSITIONING, TONE.WARN, message || TEXT.whole);
+      return want(PHASE.POSITIONING, TONE.WARN, TEXT.whole);
     default:
       return want(PHASE.SEARCHING, TONE.NEUTRAL, TEXT.searching);
   }

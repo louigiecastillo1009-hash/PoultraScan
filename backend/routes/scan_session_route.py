@@ -18,7 +18,7 @@ def create_scan_session(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ScanSessionController.create(data, db)
+    return ScanSessionController.create(data, db, current_user_id)
 
 
 @router.get("/{session_id}")
@@ -27,7 +27,7 @@ def get_scan_session_by_id(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ScanSessionController.get_by_id(session_id, db)
+    return ScanSessionController.get_by_id(session_id, db, current_user_id)
 
 
 @router.get("/farm/{farm_id}")
@@ -36,7 +36,7 @@ def get_scan_sessions_by_farm(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ScanSessionController.get_by_farm_id(farm_id, db)
+    return ScanSessionController.get_by_farm_id(farm_id, db, current_user_id)
 
 
 @router.get("/")
@@ -46,7 +46,7 @@ def get_all_scan_sessions(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ScanSessionController.get_all(skip, limit, db)
+    return ScanSessionController.get_all(skip, limit, db, current_user_id)
 
 
 @router.put("/{session_id}/status")
@@ -56,7 +56,7 @@ def update_scan_session_status(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ScanSessionController.update_status(session_id, data, db)
+    return ScanSessionController.update_status(session_id, data, db, current_user_id)
 
 
 @router.delete("/{session_id}")
@@ -65,4 +65,4 @@ def delete_scan_session(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ScanSessionController.delete(session_id, db)
+    return ScanSessionController.delete(session_id, db, current_user_id)

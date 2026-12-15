@@ -1,26 +1,25 @@
-import { useEffect, useState } from 'react';
-import {
-  MdAgriculture,
-  MdCheckCircle,
-  MdErrorOutline,
-  MdHealthAndSafety,
-  MdHourglassEmpty,
-  MdOpacity,
-  MdOutlineNotes,
-  MdOutlinePets,
-  MdScale,
-} from 'react-icons/md';
+import { useEffect, useMemo, useState } from 'react';
 
-import { Button, ModalShell } from '../../../components/index';
+import { ModalShell } from '../../../components/index';
 import { PoultryScanLoader } from '../../../components/ui';
 import { formatDateTime } from '../../../utils/formatDateTime';
 import { thumbnailSrc } from '../../../utils/thumbnailSrc';
 import { getPredictionsBySession } from '../api/aiPredictionApi';
-import ChickenPredictionCard from './ChickenPredictionCard';
-import ManualScanLog from './ManualScanLog';
-import DetailStat from './DetailStat';
+import { ChickenTable } from '../../ai-scan/components';
+import { presentChicken } from '../../ai-scan/components/resultPresentation';
+import { HEALTH_NOTE, formatWholeEstimate, healthState, totalOil } from '../../../utils/scanPresentation';
 import StatusBadge from './StatusBadge';
-import { formatWholeEstimate } from '../../../utils/scanPresentation';
+
+function Fact({ label, children }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="mt-0.5 text-[13px] font-semibold tabular-nums text-ink">{children}</dd>
+    </div>
+  );
+}
+
+const NOT_RECORDED = <span className="font-normal text-muted">Not recorded</span>;
 
 export default function ScanDetailModal({ scan, onClose }) {
   const [chickens, setChickens] = useState([]);
@@ -35,169 +34,110 @@ export default function ScanDetailModal({ scan, onClose }) {
       .finally(() => setLoadingChickens(false));
   }, [scan]);
 
+  const presented = useMemo(() => chickens.map(presentChicken), [chickens]);
+
   if (!scan) return null;
+
+  // A farm's scan record has no stored totals, so they are worked out from the chickens listed below
+  // (the same figures shown there; nothing is recalculated or invented).
+  const derived = presented.length
+    ? (() => {
+        const weights = presented.map((chicken) => chicken.display_weight).filter((value) => value != null);
+        return {
+          total: presented.length,
+          healthy: presented.filter((chicken) => healthState(chicken).key === 'clear').length,
+          notHealthy: presented.filter((chicken) => healthState(chicken).key === 'concern').length,
+          avgWeight: weights.length ? Math.round((weights.reduce((sum, value) => sum + value, 0) / weights.length) * 100) / 100 : null,
+          oil: totalOil(presented),
+        };
+      })()
+    : null;
+  const total = scan.total_detected ?? derived?.total ?? null;
+  const healthyCount = scan.healthy_count ?? derived?.healthy ?? null;
+  const notHealthyCount = scan.diseased_count ?? derived?.notHealthy ?? null;
+  const avgWeight = scan.average_weight ?? derived?.avgWeight ?? null;
+  const oilMl = scan.estimated_total_oil_ml ?? derived?.oil ?? null;
 
   const handleMeasurementSaved = (updated) => {
     setChickens((previous) =>
       previous.map((chicken) =>
-        chicken.detected_chicken_id === updated.detected_chicken_id
-          ? { ...chicken, ...updated }
-          : chicken
+        chicken.detected_chicken_id === updated.detected_chicken_id ? { ...chicken, ...updated } : chicken
       )
     );
   };
 
   const marketReadyValue = chickens.length
-    ? `${chickens.filter((chicken) => chicken.market_ready).length}/${chickens.length}`
+    ? `${chickens.filter((chicken) => chicken.market_ready).length} of ${chickens.length}`
     : scan.total_detected
-      ? `${scan.market_ready_count ?? 0}/${scan.total_detected}`
-      : 'Not recorded';
+      ? `${scan.market_ready_count ?? 0} of ${scan.total_detected}`
+      : null;
 
   const { date, time } = formatDateTime(scan.started_at);
-  const { date: finishedDate, time: finishedTime } = formatDateTime(scan.finished_at);
+  const finished = scan.finished_at ? formatDateTime(scan.finished_at) : null;
   const src = thumbnailSrc(scan.thumbnail_url);
-  const diseasedTone = scan.diseased_count > 0 ? 'bad' : 'good';
 
   return (
     <ModalShell
       open
       onClose={onClose}
-      eyebrow={`Scan #${scan.scan_session_id}`}
       title={scan.farm_name}
-      description={scan.location}
-      icon={<MdAgriculture className="text-lg" />}
-      size="lg"
-      footer={
-        <Button type="button" className="w-full" onClick={onClose}>
-          Close
-        </Button>
-      }
+      description={`${scan.location} · Scan #${scan.scan_session_id}`}
+      size="xl"
     >
       <div className="flex flex-col gap-5">
-        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-ink/10 bg-cream-deep">
-          {src ? (
-            <img src={src} alt={`Scan of ${scan.farm_name}`} className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <MdHourglassEmpty className="animate-pulse text-4xl text-muted" aria-hidden="true" />
+        <div className={`grid grid-cols-1 gap-4 ${src ? 'md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}>
+          {src && (
+            <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-line bg-cream-deep">
+              <img src={src} alt={`Scan of ${scan.farm_name}`} className="h-full w-full object-cover" />
             </div>
           )}
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-ink/35 to-transparent" />
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={scan.status} />
+              <span className="text-xs text-muted">
+                {scan.scan_type === 'WEBCAM' ? 'Camera' : 'Upload'} · {date}, {time}
+                {finished && ` · finished ${finished.time}`}
+              </span>
+            </div>
 
-          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-paper/95 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-soft shadow-sm backdrop-blur-sm">
-            <MdAgriculture className="text-[13px]" aria-hidden="true" />
-            {scan.scan_type === 'WEBCAM' ? 'Live Capture' : 'Uploaded Image'}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <StatusBadge status={scan.status} />
-          <span className="text-[10.5px] text-muted">Started {date} at {time}</span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-ink/10 bg-cream-deep/45 p-3 sm:p-4">
-            <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-olive">
-              Started
-            </p>
-            <p className="text-[12.5px] font-semibold text-ink">{date}</p>
-            <p className="text-[10.5px] text-muted">{time}</p>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+              <Fact label="Chickens">{total ?? NOT_RECORDED}</Fact>
+              <Fact label="Healthy">{healthyCount ?? NOT_RECORDED}</Fact>
+              <Fact label="Not healthy">
+                <span className={notHealthyCount > 0 ? 'text-critical' : ''}>{notHealthyCount ?? NOT_RECORDED}</span>
+              </Fact>
+              <Fact label="Avg. weight">{avgWeight != null ? `${avgWeight} kg` : NOT_RECORDED}</Fact>
+              <Fact label="Oil (est.)">
+                {oilMl != null ? `~${formatWholeEstimate(oilMl) ?? 0} mL` : NOT_RECORDED}
+              </Fact>
+              <Fact label="Market ready">{marketReadyValue ?? NOT_RECORDED}</Fact>
+            </dl>
           </div>
-          <div className="rounded-xl border border-ink/10 bg-cream-deep/45 p-3 sm:p-4">
-            <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-olive">
-              Finished
-            </p>
-            <p className="text-[12.5px] font-semibold text-ink">
-              {scan.finished_at ? finishedDate : 'Not finished'}
-            </p>
-            <p className="text-[10.5px] text-muted">
-              {scan.finished_at ? finishedTime : 'In progress'}
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
-          <DetailStat
-            icon={MdOutlinePets}
-            label="Detected"
-            value={scan.total_detected ?? 'Not recorded'}
-          />
-          <DetailStat
-            icon={MdCheckCircle}
-            label="Healthy"
-            value={scan.healthy_count ?? 'Not recorded'}
-            tone="good"
-          />
-          <DetailStat
-            icon={MdErrorOutline}
-            label="Not Healthy"
-            value={scan.diseased_count ?? 'Not recorded'}
-            tone={diseasedTone}
-          />
-          <DetailStat
-            icon={MdScale}
-            label="Avg. Weight"
-            value={scan.average_weight != null ? `${scan.average_weight} kg` : 'Not recorded'}
-          />
-          <DetailStat
-            icon={MdOpacity}
-            label="Oil (Est.)"
-            value={
-              scan.estimated_total_oil_ml != null
-                ? `~${formatWholeEstimate(scan.estimated_total_oil_ml) ?? 0} mL`
-                : 'Not recorded'
-            }
-          />
-          <DetailStat
-            icon={MdHealthAndSafety}
-            label="Market Ready"
-            value={marketReadyValue}
-            tone="good"
-          />
         </div>
 
         {scan.remarks && (
-          <div className="rounded-2xl border border-ink/10 bg-sage-soft p-4">
-            <div className="mb-2 flex items-center gap-2">
-              <MdOutlineNotes className="text-base text-sage-dark" aria-hidden="true" />
-              <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-olive">
-                Remarks
-              </span>
-            </div>
-            <p className="text-[12.5px] leading-relaxed text-soft">{scan.remarks}</p>
-          </div>
+          <p className="rounded-lg bg-cream-deep/60 px-3 py-2 text-[13px] text-soft">
+            <span className="font-semibold text-ink">Remarks: </span>
+            {scan.remarks}
+          </p>
         )}
 
-        <details className="rounded-xl border border-ink/10 p-4">
-          <summary className="cursor-pointer text-sm font-semibold">Manual Logs (Optional)</summary>
-          <ManualScanLog key={scan.scan_session_id} scan={scan} />
-        </details>
-        <div className="flex flex-col gap-2.5">
-          <h3 className="font-display text-[1.15rem] font-medium text-ink">
-            Chicken Results
-          </h3>
+        <section aria-label="Chicken results" className="flex flex-col gap-2">
+          <h3 className="text-[15px] font-semibold text-ink">Chicken results</h3>
           {loadingChickens ? (
             <div className="flex justify-center py-6">
-              <PoultryScanLoader size={36} label={null} />
+              <PoultryScanLoader size={28} label={null} />
             </div>
-          ) : chickens.length === 0 ? (
-            <div className="flex items-center gap-2 rounded-xl border border-ink/10 bg-cream-deep/45 px-4 py-3">
-              <MdOutlinePets className="text-lg text-muted" aria-hidden="true" />
-              <p className="text-[11.5px] italic text-muted">No per-chicken data available.</p>
-            </div>
+          ) : presented.length === 0 ? (
+            <p className="rounded-lg bg-cream-deep/60 px-3 py-3 text-[13px] text-muted">No chicken results for this scan.</p>
           ) : (
-            <div className="flex flex-col gap-2">
-              {chickens.map((chicken, index) => (
-                <ChickenPredictionCard
-                  key={chicken.detected_chicken_id ?? chicken.tracking_id ?? index}
-                  chicken={chicken}
-                  onMeasurementSaved={handleMeasurementSaved}
-                />
-              ))}
-            </div>
+            <>
+              <ChickenTable chickens={presented} onMeasurementSaved={handleMeasurementSaved} />
+              <p className="text-xs text-muted">{HEALTH_NOTE}</p>
+            </>
           )}
-        </div>
+        </section>
       </div>
     </ModalShell>
   );

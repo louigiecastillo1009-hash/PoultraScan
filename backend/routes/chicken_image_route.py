@@ -18,7 +18,7 @@ def create_chicken_image(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ChickenImageController.create(data, db)
+    return ChickenImageController.create(data, db, current_user_id)
 
 
 @router.get("/chicken/{detected_chicken_id}")
@@ -27,7 +27,7 @@ def get_images_by_detected_chicken(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ChickenImageController.get_by_detected_chicken_id(detected_chicken_id, db)
+    return ChickenImageController.get_by_detected_chicken_id(detected_chicken_id, db, current_user_id)
 
 
 @router.get("/{image_id}")
@@ -36,7 +36,7 @@ def get_chicken_image_by_id(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ChickenImageController.get_by_id(image_id, db)
+    return ChickenImageController.get_by_id(image_id, db, current_user_id)
 
 
 @router.get("/")
@@ -46,7 +46,7 @@ def get_all_chicken_images(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ChickenImageController.get_all(skip, limit, db)
+    return ChickenImageController.get_all(skip, limit, db, current_user_id)
 
 
 @router.delete("/{image_id}")
@@ -55,4 +55,4 @@ def delete_chicken_image(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id)
 ):
-    return ChickenImageController.delete(image_id, db)
+    return ChickenImageController.delete(image_id, db, current_user_id)

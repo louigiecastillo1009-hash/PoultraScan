@@ -1,27 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  MdAdd,
-  MdAgriculture,
-  MdClose,
-  MdGridView,
-  MdRefresh,
-  MdSearch,
-  MdTrendingUp,
-} from 'react-icons/md';
+import { MdAdd, MdAgriculture, MdClose, MdRefresh, MdSearch } from 'react-icons/md';
 
 import { useFarms } from '../hooks/useFarms';
 import { useSaveFarm } from '../hooks/useCreateFarm';
 import { useActiveFarm } from '../../../context/activeFarmContext';
-import {
-  Badge,
-  Button,
-  EmptyState,
-  Notice,
-  PageHeader,
-} from '../../../components/index';
+import { Button, EmptyState, Notice, PageHeader, Surface } from '../../../components/index';
 
-import { EditFarmModal, FarmCard, StatPill } from '../components/index';
+import { EditFarmModal, FarmCard } from '../components/index';
+import { FarmRow } from '../components/FarmCard';
 
 export default function FarmsList() {
   const navigate = useNavigate();
@@ -40,9 +27,7 @@ export default function FarmsList() {
     const q = query.trim().toLowerCase();
     if (!q) return farms;
     return farms?.filter(
-      (farm) =>
-        farm.farm_name?.toLowerCase().includes(q) ||
-        farm.location?.toLowerCase().includes(q)
+      (farm) => farm.farm_name?.toLowerCase().includes(q) || farm.location?.toLowerCase().includes(q)
     );
   }, [farms, query]);
 
@@ -58,133 +43,109 @@ export default function FarmsList() {
 
   const hasFarms = farms?.length > 0;
 
+  // One summary line instead of stat cards. Only real values from the farm list.
+  const summary = hasFarms
+    ? `${farms.length} ${farms.length === 1 ? 'farm' : 'farms'} · ${totalCapacity.toLocaleString()} chickens capacity${
+        activeFarm ? ` · Scans save to ${activeFarm.farm_name}` : ''
+      }`
+    : undefined;
+
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Farms"
         title="Farms"
-        description="Manage your farms and choose where new scans are saved."
+        description={loading ? undefined : summary}
         actions={
           <Button onClick={() => setAddOpen(true)}>
             <MdAdd className="text-lg" aria-hidden="true" />
-            Add Farm
+            Add farm
           </Button>
         }
       />
 
-      <section aria-label="Farm summary" className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        <StatPill
-          label="Farms"
-          value={farms?.length ?? 0}
-          icon={MdGridView}
-          loading={loading}
-        />
-        <StatPill
-          label="Capacity"
-          value={totalCapacity.toLocaleString()}
-          icon={MdTrendingUp}
-          tone="gold"
-          caption="Total chickens"
-          loading={loading}
-        />
-        <div className="col-span-2 lg:col-span-1">
-          <StatPill
-            label="Active Farm"
-            value={activeFarm?.farm_name || 'None'}
-            icon={MdAgriculture}
-            tone={activeFarm ? 'green' : 'muted'}
-            valueClassName="text-[15px] sm:text-[17px]"
-            caption={
-              activeFarm
-                ? 'New scans are saved here.'
-                : 'Select a farm below.'
-            }
-            loading={loading}
+      {hasFarms && (
+        <div className="relative w-full sm:max-w-xs">
+          <MdSearch
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-muted"
+            aria-hidden="true"
           />
-        </div>
-      </section>
-
-      <section aria-labelledby="farm-records-heading" className="mt-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <h2
-              id="farm-records-heading"
-              className="font-display text-[1.5rem] font-medium tracking-[-0.02em] text-ink"
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search farms"
+            aria-label="Search farms"
+            className="input-field pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:bg-cream-deep hover:text-ink"
             >
-              All Farms
-            </h2>
-            {hasFarms && (
-              <Badge tone="neutral" size="sm">
-                {farms.length}
-              </Badge>
-            )}
-          </div>
-
-          {hasFarms && (
-            <div className="relative w-full sm:w-[19rem]">
-              <MdSearch
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-muted"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search farms..."
-                aria-label="Search farms"
-                className="input-field h-11 pl-10 pr-10 text-[16px] sm:text-sm [&::-webkit-search-cancel-button]:hidden"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  aria-label="Clear Search"
-                  className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-cream-deep hover:text-ink"
-                >
-                  <MdClose className="text-base" />
-                </button>
-              )}
-            </div>
+              <MdClose className="text-base" aria-hidden="true" />
+            </button>
           )}
         </div>
+      )}
 
-        {loading && (
-          <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-            {[...Array(3)].map((_, index) => (
-              <div
-                key={index}
-                className="flex animate-pulse flex-row overflow-hidden rounded-[1.5rem] border border-ink/10 bg-paper sm:flex-col"
-              >
-                <div className="w-[96px] shrink-0 self-stretch bg-cream-deep sm:aspect-[16/9] sm:w-full sm:self-auto" />
-                <div className="flex-1 space-y-3 p-4 sm:p-5">
-                  <div className="h-3.5 w-3/4 rounded bg-cream-deep" />
-                  <div className="h-3 w-full rounded bg-cream-deep/70" />
-                  <div className="h-3 w-2/3 rounded bg-cream-deep/70" />
-                  <div className="mt-4 h-9 w-full rounded-full bg-cream-deep/70" />
-                </div>
-              </div>
-            ))}
+      {loading && (
+        <div role="status" aria-label="Loading" className="flex flex-col gap-3">
+          {[...Array(3)].map((_, index) => (
+            <div key={index} className="skeleton h-14" />
+          ))}
+        </div>
+      )}
+
+      {error && !loading && (
+        <Notice
+          tone="error"
+          title="Unable to load farms."
+          action={
+            <Button variant="danger-ghost" size="sm" onClick={refetch}>
+              <MdRefresh className="text-base" aria-hidden="true" />
+              Retry
+            </Button>
+          }
+        >
+          {error}
+        </Notice>
+      )}
+
+      {!loading && !error && hasFarms && filteredFarms?.length > 0 && (
+        <Surface padding="none" className="overflow-hidden">
+          <div className="hidden md:block">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Farm</th>
+                  <th scope="col">Location</th>
+                  <th scope="col" className="num">
+                    Capacity
+                  </th>
+                  <th scope="col">
+                    <span className="sr-only">Use for scans</span>
+                  </th>
+                  <th scope="col">
+                    <span className="sr-only">Open</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredFarms.map((farm) => (
+                  <FarmRow
+                    key={farm.id}
+                    farm={farm}
+                    isActive={farm.id === activeFarmId}
+                    onSelectActive={() => setActiveFarmId(farm.id)}
+                    onOpenDetails={() => navigate(`/farm/${farm.id}`)}
+                  />
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-
-        {error && !loading && (
-          <Notice
-            tone="error"
-            title="Couldn't Load Farms"
-            className="mt-4"
-            action={
-              <Button variant="danger-ghost" size="sm" onClick={refetch}>
-                <MdRefresh className="text-base" aria-hidden="true" />
-                Try Again
-              </Button>
-            }
-          >
-            {error}
-          </Notice>
-        )}
-
-        {!loading && !error && hasFarms && filteredFarms?.length > 0 && (
-          <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+          <ul className="divide-y divide-line md:hidden">
             {filteredFarms.map((farm) => (
               <FarmCard
                 key={farm.id}
@@ -194,39 +155,36 @@ export default function FarmsList() {
                 onOpenDetails={() => navigate(`/farm/${farm.id}`)}
               />
             ))}
-          </div>
-        )}
+          </ul>
+        </Surface>
+      )}
 
-        {!loading && !error && hasFarms && filteredFarms?.length === 0 && (
-          <EmptyState
-            icon={MdSearch}
-            title={`No results for “${query}”`}
-            description="Try another name or location."
-            className="mt-4"
-            action={
-              <Button variant="secondary" size="sm" onClick={() => setQuery('')}>
-                <MdClose className="text-base" aria-hidden="true" />
-                Clear Search
-              </Button>
-            }
-          />
-        )}
+      {!loading && !error && hasFarms && filteredFarms?.length === 0 && (
+        <EmptyState
+          icon={MdSearch}
+          title="No results found."
+          description="Try another name or location."
+          action={
+            <Button variant="secondary" size="sm" onClick={() => setQuery('')}>
+              Clear search
+            </Button>
+          }
+        />
+      )}
 
-        {!loading && !error && !hasFarms && (
-          <EmptyState
-            icon={MdAgriculture}
-            title="No Farms Yet"
-            description="Add a farm to start saving scans."
-            className="mt-4"
-            action={
-              <Button onClick={() => setAddOpen(true)}>
-                <MdAdd className="text-lg" aria-hidden="true" />
-                Add Farm
-              </Button>
-            }
-          />
-        )}
-      </section>
+      {!loading && !error && !hasFarms && (
+        <EmptyState
+          icon={MdAgriculture}
+          title="No farms yet."
+          description="Add a farm to start saving scans."
+          action={
+            <Button onClick={() => setAddOpen(true)}>
+              <MdAdd className="text-lg" aria-hidden="true" />
+              Add farm
+            </Button>
+          }
+        />
+      )}
 
       {addOpen && (
         <EditFarmModal

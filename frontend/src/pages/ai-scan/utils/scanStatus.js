@@ -6,13 +6,15 @@ export const SCAN_MODES = {
     id: 'single',
     title: 'Single chicken scan',
     short: 'Single chicken',
+    distance: '1 m',
     description:
       'One chicken, checked for framing, sharpness and lighting before capture. Best for the most reliable result.',
   },
   multiple: {
     id: 'multiple',
     title: 'Multiple chicken scan',
-    short: 'Multiple chickens',
+    short: 'Up to 6 chickens',
+    distance: '2 m',
     description:
       'Detect several chickens in one photo. Each is validated on its own, and only ready chickens are analyzed.',
   },

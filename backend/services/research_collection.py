@@ -1,9 +1,14 @@
 """Automatic research-dataset collection with human Accept / Reject review.
 
 Two independent states per sample:
-  eligibility_status  ELIGIBLE | INELIGIBLE   - decided by the system from OBJECTIVE evidence only
-  review_status       PENDING | ACCEPTED | REJECTED - decided by the chicken's owner
+  eligibility_status  ELIGIBLE | INELIGIBLE   - SUPERVISED-TRAINING eligibility, from OBJECTIVE evidence only
+  review_status       PENDING | ACCEPTED | REJECTED - research review, decided by the chicken's owner
 
+Every completed scan can be reviewed (Accept / Reject), whatever it measured:
+  verified weight (scale / typed)  -> may become a supervised weight label once ACCEPTED *and* ELIGIBLE
+  estimated weight only            -> ACCEPTED means "keep for research / later verification"; never a label
+  no usable weight                 -> ACCEPTED keeps the eligible image/detection features for research; never a label
+  REJECTED                         -> excluded from every dataset
 A sample trains only when review is ACCEPTED *and* eligibility is ELIGIBLE. Accept re-checks eligibility on the stored
 scan data (no AI/CV is re-run), so human approval can never turn an AI estimate into a measurement.
 
@@ -41,7 +46,8 @@ class DecisionError(ValueError):
 
 
 class NotEligible(Exception):
-    """Accept refused: the scan data no longer supports a valid physical weight label."""
+    """Kept for API compatibility. Accept is no longer refused for a missing weight label (research acceptance is
+    separate from training eligibility); it is raised only when the chicken record itself no longer exists."""
 
     def __init__(self, reasons):
         super().__init__("Not eligible for regression")
@@ -103,8 +109,19 @@ def eligibility(chicken, prediction) -> dict:
     if (screening.get("scale_reading") or {}).get("dual_vision_conflict"):
         reasons.append("second_reader_disagrees")
     ok = not reasons
+    ai_estimate = _ai_estimate(prediction)
+    # What kind of weight evidence this chicken has (independent of whether it may train a model).
+    basis = "verified" if label is not None and MIN_KG <= label <= MAX_KG else ("estimated" if ai_estimate is not None else "none")
     return {"eligible": ok, "reasons": reasons, "label_kg": label if ok else None, "label_source": source if ok else None,
-            "label_verification": verification if ok else None, "features": features, "ai_estimate_kg": _ai_estimate(prediction)}
+            "label_verification": verification if ok else None, "features": features, "ai_estimate_kg": ai_estimate,
+            "weight_basis": basis}
+
+
+def _basis(sample: ResearchSample) -> str:
+    """verified | estimated | none, derived from the stored sample (no schema change)."""
+    if sample.label_kg is not None:
+        return "verified"
+    return "estimated" if sample.ai_estimate_kg is not None else "none"
 
 
 def _apply(sample: ResearchSample, verdict: dict):
@@ -167,9 +184,10 @@ def review(db, user_id: int, sample_id: int, decision: str, reason: str | None =
             "eligible": False, "reasons": ["scan_missing"], "label_kg": None, "label_source": None,
             "label_verification": None, "features": None, "ai_estimate_kg": None}
         _apply(sample, verdict)
-        if not verdict["eligible"]:
-            db.commit()                                   # eligibility problem is recorded; review is unchanged
+        if chicken is None:
+            db.commit()
             raise NotEligible(verdict["reasons"])
+        # Otherwise accept for research. Training still needs an ELIGIBLE sample (see approved_rows).
     if sample.review_status == decision:
         db.commit()
         return sample                                     # repeated click: no second event, no duplicate row
@@ -190,6 +208,7 @@ def _public(s: ResearchSample) -> dict:
             "eligibility_reasons": (s.eligibility_reasons or "").split(",") if s.eligibility_reasons else [],
             "label_kg": float(s.label_kg) if s.label_kg is not None else None, "label_source": s.label_source,
             "label_verification": s.label_verification,
+            "weight_basis": _basis(s), "training_eligible": s.eligibility_status == "ELIGIBLE",
             "ai_estimate_kg": float(s.ai_estimate_kg) if s.ai_estimate_kg is not None else None,
             "features": json.loads(s.features) if s.features else None, "group_id": s.group_id,
             "reject_reason": s.reject_reason}
@@ -210,6 +229,19 @@ def for_chickens(db, user_id: int, chicken_ids: list[int]) -> list[dict]:
     sync(db, user_id, chicken_ids=ids)
     q = db.query(ResearchSample).filter(ResearchSample.user_id == user_id, ResearchSample.detected_chicken_id.in_(ids))
     return [_public(s) for s in q.order_by(ResearchSample.id)]
+
+
+def review_scan(db, user_id: int, scan_session_id: int, decision: str, reason: str | None = None) -> list[dict]:
+    """Accept / Reject every chicken of one scan in one call (the scan-level Regression Data buttons). Owner-only.
+    Each chicken keeps its own sample, status and history; removed detections are not reviewed."""
+    if decision not in ("ACCEPTED", "REJECTED"):
+        raise DecisionError("decision must be ACCEPTED or REJECTED")
+    samples = for_scan(db, user_id, scan_session_id)
+    if not samples:
+        raise LookupError("Research sample not found")
+    for sample in samples:
+        review(db, user_id, sample["id"], decision, reason)
+    return for_scan(db, user_id, scan_session_id)
 
 
 def list_samples(db, user_id: int, review_status: str | None = None) -> list[dict]:
@@ -250,6 +282,8 @@ def stats(db, user_id: int) -> dict:
     return {"total": len(samples), "pending": count(lambda s: s.review_status == "PENDING" and s.eligibility_status == "ELIGIBLE"),
             "accepted": count(lambda s: s.review_status == "ACCEPTED"), "rejected": count(lambda s: s.review_status == "REJECTED"),
             "ineligible": count(lambda s: s.eligibility_status == "INELIGIBLE"),
+            "research_pending": count(lambda s: s.review_status == "PENDING"),
+            "research_accepted_not_for_training": count(lambda s: s.review_status == "ACCEPTED" and s.eligibility_status != "ELIGIBLE"),
             "in_training_set": len(approved_rows(db, user_id)),
             "note": "Sample counts are not evidence of model accuracy; accuracy needs held-out evaluation."}
 

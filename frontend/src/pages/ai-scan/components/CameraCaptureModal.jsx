@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   MdCameraAlt,
@@ -21,6 +21,10 @@ import { acquireScrollLock } from '../../../utils/scrollLock';
 import { SCAN_MODES } from '../utils/scanStatus';
 import CameraDetectionOverlay from './CameraDetectionOverlay';
 import { ANALYSIS_WIDTH, captureBestFrame } from '../../../utils/frameQuality.js';
+import { AUTO_CAPTURE, MAX_GROUP } from '../live/liveConfig.js';
+import { createAutoCapture, step as autoStep } from '../live/autoCapture.js';
+import { createShown, smooth } from '../live/guidance.js';
+import { useLocalDetection } from '../live/useLocalDetection.js';
 
 function cameraErrorMessage(err) {
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -218,9 +222,44 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
     };
   }, [ready, facing]);
 
+  // Primary path: on-device detection (Web Worker + onnxruntime-web). No server call per frame.
+  // Fallback: the previous server polling, used ONLY when the device/browser cannot run the local detector.
+  const local = useLocalDetection({ videoRef, enabled: ready && !error, maxGroup: mode === 'single' ? 1 : MAX_GROUP });
+  const localActive = local.status === 'ready';
+  const fallback = local.status === 'unsupported';
   // Paused while the final frame is being validated so the two requests never compete.
-  const live = useLiveValidation({ videoRef, mode, enabled: ready && !error && !capturing_ });
+  const live = useLiveValidation({ videoRef, mode, enabled: ready && !error && !capturing_ && fallback });
   const guidance = live.guidance; // from stabilised detections, not a single frame
+
+  // Instruction shown for local detection: debounced so the text does not flicker between checks.
+  const [shownGuide, setShownGuide] = useState(createShown);
+  useEffect(() => {
+    if (!localActive || !local.guidance) { setShownGuide(createShown()); return; }
+    setShownGuide((s) => smooth(s, local.guidance));
+  }, [localActive, local.guidance]);
+  const localReady = localActive && shownGuide.shown?.ready === true;
+
+  // Automatic capture: OFF until the person turns it on; fires once after a steady "ready" window.
+  const [auto, setAuto] = useState(false);
+  const [autoProgress, setAutoProgress] = useState(0);
+  const autoState = useRef(createAutoCapture());
+  const snapRef = useRef(null);
+  useEffect(() => {
+    if (!localActive) { autoState.current = createAutoCapture(); setAutoProgress(0); return; }
+    const out = autoStep(autoState.current, {
+      auto, ready: localReady, count: local.tracks.length, busy: capturing.current || capturing_, now: Date.now(),
+    }, AUTO_CAPTURE);
+    autoState.current = out.state;
+    setAutoProgress(out.progress);
+    if (out.fire) snapRef.current?.({ burst: true });
+  }, [localActive, localReady, local.receivedAt, local.tracks.length, auto, capturing_]);
+
+  // A rejected capture message stays long enough to read, then clears (server polling clears it on its own).
+  useEffect(() => {
+    if (!captureError || !localActive) return undefined;
+    const timer = setTimeout(() => setCaptureError(null), 4000);
+    return () => clearTimeout(timer);
+  }, [captureError, localActive]);
 
   // A rejected capture message clears as soon as a new live check arrives (it must not stay stuck).
   useEffect(() => {
@@ -233,18 +272,27 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
   const view = useVerificationView({
     guidance, moving: live.moving, receivedAt: live.receivedAt, enabled: ready && !error && !capturing_,
   });
-  const shown = present(view, {
+  const localView = localActive && shownGuide.shown
+    ? {
+      phase: shownGuide.shown.ready ? PHASE.READY : PHASE.POSITIONING,
+      tone: shownGuide.shown.tone,
+      text: shownGuide.shown.message,
+      canCapture: true,
+    }
+    : null;
+  const shown = present(localView ?? view, {
     capturing: capturing_,
     captureError,
-    liveDown: live.state === 'unavailable',
+    liveDown: fallback && live.state === 'unavailable',
     cameraError: Boolean(error),
   });
   const instruction = shown.text;
   const tone = TONE_STYLE[shown.tone] ?? TONE_STYLE[TONE.NEUTRAL];
-  const canCapture = shown.canCapture && (live.state === 'unavailable' || live.fresh);
+  // With local detection the manual button is always the fallback: the final photo is still checked by the server.
+  const canCapture = localActive ? shown.canCapture : shown.canCapture && (live.state === 'unavailable' || live.fresh);
   const disabled = !ready || Boolean(error) || !canCapture || capturing_;
 
-  const handleSnap = async () => {
+  const handleSnap = async ({ burst = false } = {}) => {
     const video = videoRef.current;
     if (!video || capturing.current || disabled) return;
     capturing.current = true; // block rapid repeated submissions
@@ -264,7 +312,7 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
         return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
       };
       let blob;
-      if (MULTI_FRAME_SCAN) {
+      if (MULTI_FRAME_SCAN || burst) {
         // A short, bounded burst: score small frames, keep only the best full-size JPEG, then re-validate it below.
         const small = document.createElement('canvas');
         small.width = ANALYSIS_WIDTH;
@@ -276,8 +324,8 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
             return sctx.getImageData(0, 0, small.width, small.height);
           },
           encode: encodeFull,
-          frames: MULTI_FRAME_COUNT,
-          intervalMs: MULTI_FRAME_INTERVAL_MS,
+          frames: burst ? AUTO_CAPTURE.burstFrames : MULTI_FRAME_COUNT,
+          intervalMs: burst ? AUTO_CAPTURE.burstIntervalMs : MULTI_FRAME_INTERVAL_MS,
           signal: controller.signal,
         });
         blob = burst.blob;
@@ -318,6 +366,8 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
     }
   };
 
+  snapRef.current = handleSnap;
+
   const handleClose = () => {
     snapAbort.current?.abort();
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -333,7 +383,19 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
   const srcH = videoSize.h || imageSize?.height || 0;
   const fill = fillPref ?? defaultFill(stageSize.w, stageSize.h, srcW, srcH);
   const mirrored = facing === 'user';
-  const detected = live.fresh && !live.moving ? live.stable.length : 0;
+  const localDetections = useMemo(
+    () => local.tracks.map((t) => ({
+      detection_id: t.label,
+      box_norm: { x: t.box.nx1, y: t.box.ny1, width: t.box.nx2 - t.box.nx1, height: t.box.ny2 - t.box.ny1 },
+      validation_status: localReady ? 'READY' : 'AI_CONFIRMED',
+      valid: localReady,
+    })),
+    [local.tracks, localReady]
+  );
+  const overlayOn = localActive ? Boolean(local.frame) : live.fresh && !live.moving;
+  const overlayDetections = localActive ? localDetections : live.stable;
+  const overlaySize = localActive ? local.frame : imageSize;
+  const detected = localActive ? local.tracks.length : live.fresh && !live.moving ? live.stable.length : 0;
   const showMarker = live.result && !error;
   const markerOk = Boolean(live.result?.calibration?.available);
   const safe = {
@@ -386,10 +448,10 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
           />
         )}
 
-        {!error && live.fresh && !live.moving && (
+        {!error && overlayOn && (
           <CameraDetectionOverlay
-            detections={live.stable}
-            imageSize={imageSize}
+            detections={overlayDetections}
+            imageSize={overlaySize}
             fit={fill ? 'cover' : 'contain'}
             mirrored={mirrored}
             showCounts={false}
@@ -417,21 +479,27 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
         </button>
 
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-1.5 pt-1">
-          <span className={chip}>
-            <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
-            Live{!immersive && ` · ${SCAN_MODES[mode]?.short ?? 'Camera'}`}
-          </span>
-          {!error && live.result && (
-            <span className={chip} aria-live="polite">
-              {detected} {detected === 1 ? 'chicken' : 'chickens'}
+          {!error && (live.result || localActive) && (
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold backdrop-blur-sm ${
+                detected > MAX_GROUP
+                  ? 'border-[#E8B93C] bg-[#E8B93C] text-ink'
+                  : 'border-cream/20 bg-ink/65 text-cream'
+              }`}
+              aria-live="polite"
+            >
+              {detected > MAX_GROUP
+                ? 'Scan up to 6 chickens at a time.'
+                : `${detected} ${detected === 1 ? 'chicken' : 'chickens'} detected`}
             </span>
           )}
-          {showMarker && (
-            <span
-              className={`${chip} ${markerOk ? '' : 'text-cream/75'}`}
-              title={markerOk ? 'Calibration marker found' : 'Without the marker, weight is an unverified legacy estimate'}
-            >
-              {markerOk ? '✓ Marker' : 'Marker not found'}
+          <span className={`${chip} text-cream/85`}>
+            {SCAN_MODES[mode]?.short ?? 'Camera'}
+            {SCAN_MODES[mode]?.distance && ` · about ${SCAN_MODES[mode].distance}`}
+          </span>
+          {showMarker && markerOk && (
+            <span className={chip} title="Calibration marker found">
+              ✓ Marker
             </span>
           )}
           {!error && portraitViewport && mode === 'multiple' && ready && detected === 0 && (
@@ -499,7 +567,13 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
             {shown.phase === PHASE.PROCESSING ? '' : tone.glyph}{instruction}
           </p>
         )}
-        {live.state === 'unavailable' && !error && (
+        {auto && autoProgress > 0 && !capturing_ && (
+          <div className="h-1 w-40 overflow-hidden rounded-full bg-cream/25" role="progressbar" aria-label="Capturing soon"
+            aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(autoProgress * 100)}>
+            <div className="h-full bg-gold transition-[width] duration-300" style={{ width: `${autoProgress * 100}%` }} />
+          </div>
+        )}
+        {fallback && live.state === 'unavailable' && !error && (
           <button
             type="button"
             onClick={live.retry}
@@ -521,7 +595,7 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
           ) : <span className="min-w-[7.5rem]" />}
         <button
           type="button"
-          onClick={handleSnap}
+          onClick={() => handleSnap()}
           disabled={disabled}
           aria-label="Capture photo"
           aria-busy={capturing_}
@@ -530,7 +604,22 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
         >
           <MdCameraAlt className="text-3xl" aria-hidden="true" />
         </button>
-          <span className="min-w-[7.5rem]" aria-hidden="true" />
+          {localActive ? (
+            <button
+              type="button"
+              onClick={() => setAuto((on) => !on)}
+              aria-pressed={auto}
+              disabled={capturing_}
+              title="Capture automatically when the chickens are ready and steady"
+              className={`flex h-11 min-w-[7.5rem] items-center justify-center rounded-full border px-4 text-[12.5px] font-semibold backdrop-blur-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${
+                auto ? 'border-gold bg-gold text-ink' : 'border-cream/30 bg-ink/60 text-cream'
+              }`}
+            >
+              {auto ? 'Auto: on' : 'Auto capture'}
+            </button>
+          ) : (
+            <span className="min-w-[7.5rem]" aria-hidden="true" />
+          )}
         </div>
       </div>
     </div>,

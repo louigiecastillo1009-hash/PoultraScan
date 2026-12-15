@@ -1,0 +1,117 @@
+{
+  "name": "poultryscan_pio_yolo_v1",
+  "version": "v1",
+  "run_mode": "full",
+  "status": "trained, NOT yet evaluated against the production detector",
+  "architecture": "YOLOv8n (Ultralytics)",
+  "base_weights": "yolov8n.pt",
+  "classes": {
+    "0": "chicken"
+  },
+  "task": "detect",
+  "input": {
+    "size": 640,
+    "layout": "NCHW float32 0-1 RGB, letterbox pad 114"
+  },
+  "output_contract": {
+    "input_name": "images",
+    "input_shape": [
+      1,
+      3,
+      640,
+      640
+    ],
+    "input_type": "tensor(float)",
+    "output_name": "output0",
+    "output_shape": [
+      1,
+      5,
+      8400
+    ]
+  },
+  "export": {
+    "format": "onnx",
+    "opset": 17,
+    "simplify": false,
+    "dynamic": false,
+    "nms": false,
+    "half": false
+  },
+  "training": {
+    "imgsz": 640,
+    "epochs": 50,
+    "patience": 15,
+    "batch": 16,
+    "seed": 0,
+    "deterministic": true,
+    "amp": true,
+    "optimizer": "auto"
+  },
+  "augmentation": {
+    "hsv_h": 0.015,
+    "hsv_s": 0.5,
+    "hsv_v": 0.3,
+    "degrees": 5.0,
+    "translate": 0.1,
+    "scale": 0.4,
+    "shear": 0.0,
+    "perspective": 0.0005,
+    "flipud": 0.0,
+    "fliplr": 0.5,
+    "mosaic": 1.0,
+    "mixup": 0.0
+  },
+  "epochs_completed": 50,
+  "training_seconds": 2476,
+  "environment": {
+    "python": "3.13.16",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "torch": "2.11.0+cu130",
+    "cuda_available": true,
+    "cuda": "13.0",
+    "ultralytics": "8.4.87",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "gpu": "Tesla T4",
+    "gpu_memory_gb": 15.6,
+    "free_disk_gb": 20.9
+  },
+  "dataset": {
+    "prepared_from": "PIO (Zenodo 16686320)",
+    "summary": {
+      "train": {
+        "images": 2001,
+        "labels": 2001,
+        "boxes": 218913
+      },
+      "val": {
+        "images": 427,
+        "labels": 427,
+        "boxes": 63052
+      },
+      "test": {
+        "images": 427,
+        "labels": 427,
+        "boxes": 50106
+      }
+    },
+    "manifest_sha256": "2eef1e7b1a4b33cbd24a78a87216235010ea0b4963f47404c7b6b811cabbf03d"
+  },
+  "validation_metrics_val_split": {
+    "split": "val",
+    "precision": 0.948575871350784,
+    "recall": 0.652873818435577,
+    "mAP50": 0.6586065054651529,
+    "mAP50_95": 0.44608064588259044
+  },
+  "pytorch_onnx_count_parity": {
+    "identical": 15,
+    "checked": 20
+  },
+  "artifact_sha256": {
+    "poultryscan_pio_yolo_v1.pt": "0a0f84a586fe9767ade26b41ffe0808bbc30ff708204c112a7a0553ee03bfd5e",
+    "poultryscan_pio_yolo_v1.onnx": "69fb8f880b060442f2261c5bd551c9f68bec30dd4e0287cfb0583dcc6f1a5705",
+    "poultryscan_pio_yolo_v1_last_resumable.pt": "92beb1ecd1dbfdcea0ea2913a468a008d2b8d58d32ac31b729254d32f015b722"
+  },
+  "licence_note": "Ultralytics YOLOv8 is AGPL-3.0; PIO dataset terms: see docs/PIO_MODEL_CARD.md"
+}

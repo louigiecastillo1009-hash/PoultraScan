@@ -33,8 +33,8 @@ class FarmService:
         return db.query(Farm).filter(Farm.user_id == user_id).all()
 
     @staticmethod
-    def get_all(db: Session, skip: int = 0, limit: int = 100) -> list[Farm]:
-        return db.query(Farm).offset(skip).limit(limit).all()
+    def get_all(db: Session, user_id: int, skip: int = 0, limit: int = 100) -> list[Farm]:
+        return db.query(Farm).filter(Farm.user_id == user_id).offset(max(0, skip)).limit(max(1, min(limit, 200))).all()
 
     @staticmethod
     def update(db: Session, farm_id: int, user_id: int, data: UpdateFarmSchema, image_url: str | None = None) -> Farm:
