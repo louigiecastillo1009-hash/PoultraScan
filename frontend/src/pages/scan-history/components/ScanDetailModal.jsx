@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { ModalShell } from '../../../components/index';
+import { ModalShell, ProtectedImage } from '../../../components/index';
 import { PoultryScanLoader } from '../../../components/ui';
 import { formatDateTime } from '../../../utils/formatDateTime';
-import { thumbnailSrc } from '../../../utils/thumbnailSrc';
 import { getPredictionsBySession } from '../api/aiPredictionApi';
+import { getScanPhotos } from '../api/scanPhotoApi';
 import { ChickenTable } from '../../ai-scan/components';
 import { presentChicken } from '../../ai-scan/components/resultPresentation';
 import { HEALTH_NOTE, formatWholeEstimate, healthState, totalOil } from '../../../utils/scanPresentation';
@@ -24,6 +24,21 @@ const NOT_RECORDED = <span className="font-normal text-muted">Not recorded</span
 export default function ScanDetailModal({ scan, onClose }) {
   const [chickens, setChickens] = useState([]);
   const [loadingChickens, setLoadingChickens] = useState(false);
+  const [photos, setPhotos] = useState([]);
+  const [photoId, setPhotoId] = useState(null);
+
+  useEffect(() => {
+    if (!scan) return undefined;
+    let active = true;
+    setPhotos([]);
+    setPhotoId(null);
+    getScanPhotos(scan.scan_session_id)
+      .then((list) => active && setPhotos(list))
+      .catch(() => active && setPhotos([]));
+    return () => {
+      active = false;
+    };
+  }, [scan]);
 
   useEffect(() => {
     if (!scan) return;
@@ -74,7 +89,7 @@ export default function ScanDetailModal({ scan, onClose }) {
 
   const { date, time } = formatDateTime(scan.started_at);
   const finished = scan.finished_at ? formatDateTime(scan.finished_at) : null;
-  const src = thumbnailSrc(scan.thumbnail_url);
+  const photo = photos.find((item) => item.photo_id === photoId) ?? photos.find((item) => item.available) ?? photos[0] ?? null;
 
   return (
     <ModalShell
@@ -85,10 +100,33 @@ export default function ScanDetailModal({ scan, onClose }) {
       size="xl"
     >
       <div className="flex flex-col gap-5">
-        <div className={`grid grid-cols-1 gap-4 ${src ? 'md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}>
-          {src && (
-            <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-line bg-cream-deep">
-              <img src={src} alt={`Scan of ${scan.farm_name}`} className="h-full w-full object-cover" />
+        <div className={`grid grid-cols-1 gap-4 ${photo ? 'md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}>
+          {photo && (
+            <div className="flex flex-col gap-2">
+              <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-line bg-cream-deep">
+                <ProtectedImage
+                  src={photo.available ? photo.url : null}
+                  alt={`Scan of ${scan.farm_name}`}
+                  fit="contain"
+                  eager
+                  unavailableLabel="This scan's photo is no longer available"
+                />
+              </div>
+              {photos.length > 1 && (
+                <div role="group" aria-label="Photos in this scan" className="flex flex-wrap gap-1.5">
+                  {photos.map((item, index) => (
+                    <button
+                      key={item.photo_id}
+                      type="button"
+                      onClick={() => setPhotoId(item.photo_id)}
+                      aria-pressed={item.photo_id === photo.photo_id}
+                      className="min-h-9 rounded-lg border border-line px-3 text-xs font-semibold text-soft transition-colors hover:bg-cream-deep aria-pressed:border-sage aria-pressed:bg-sage-soft aria-pressed:text-sage-dark"
+                    >
+                      {item.label || `Photo ${index + 1}`}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

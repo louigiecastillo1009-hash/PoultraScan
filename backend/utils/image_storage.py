@@ -26,4 +26,8 @@ def save_compressed_image(image_bytes: bytes, preserve_pixels: bool = False) -> 
     with open(filepath, "wb") as f:
         f.write(compressed_bytes)
 
-    return f"/static/uploads/chicken_images/{filename}"
+    image_url = f"/static/uploads/chicken_images/{filename}"
+    # Private durable copy (no-op unless Cloudinary is configured); imported here because photo_storage imports this module.
+    from utils.photo_storage import mirror_in_background
+    mirror_in_background(image_url)
+    return image_url

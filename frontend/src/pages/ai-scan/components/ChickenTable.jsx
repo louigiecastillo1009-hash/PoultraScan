@@ -1,11 +1,27 @@
 import { Fragment, useState } from 'react';
 import { MdExpandLess, MdExpandMore } from 'react-icons/md';
 
+import { ProtectedImage } from '../../../components/index';
 import ChickenDetails from './ChickenDetails';
 import HealthBadge from './HealthBadge';
 import { figuresOf, NOT_AVAILABLE } from './chickenFigures';
 
 const muted = <span className="text-muted">{NOT_AVAILABLE}</span>;
+
+// The photo this chicken's result was measured from, so a result can be matched to the bird it describes.
+// Shown only when a crop was saved for it; never generated or borrowed from another chicken.
+function CropThumb({ chicken, name }) {
+  if (!chicken.chicken_image_id) return null;
+  return (
+    <span className="block h-10 w-10 shrink-0 overflow-hidden rounded-md border border-line bg-cream-deep">
+      <ProtectedImage
+        src={`/api/chicken-images/${chicken.chicken_image_id}/file?size=thumb`}
+        alt={`Photo of ${name}`}
+        unavailableLabel={`Photo of ${name} unavailable`}
+      />
+    </span>
+  );
+}
 
 function Toggle({ open, onClick, controls, label }) {
   return (
@@ -62,7 +78,12 @@ export default function ChickenTable({ chickens, onMeasurementSaved }) {
               return (
                 <Fragment key={key}>
                   <tr className={open ? 'bg-cream-deep/40' : ''}>
-                    <td className="whitespace-nowrap font-medium text-ink">{f.name}</td>
+                    <td className="whitespace-nowrap font-medium text-ink">
+                      <span className="flex items-center gap-2.5">
+                        <CropThumb chicken={chicken} name={f.name} />
+                        {f.name}
+                      </span>
+                    </td>
                     <td className="num">{f.weight ?? muted}</td>
                     <td className="num">{f.fat ?? muted}</td>
                     <td className="num"><OilText f={f} /></td>
@@ -101,7 +122,10 @@ export default function ChickenTable({ chickens, onMeasurementSaved }) {
           return (
             <li key={key} className="px-4 py-3">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[13px] font-semibold text-ink">{f.name}</span>
+                <span className="flex items-center gap-2.5 text-[13px] font-semibold text-ink">
+                  <CropThumb chicken={chicken} name={f.name} />
+                  {f.name}
+                </span>
                 <HealthBadge health={f.health} size="sm" />
               </div>
               {(f.concern || f.health.detail) && (

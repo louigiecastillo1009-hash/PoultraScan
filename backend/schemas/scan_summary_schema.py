@@ -58,7 +58,10 @@ class ScanHistoryItemSchema(BaseModel):
     average_weight: Optional[Decimal]
     estimated_total_oil_ml: Optional[Decimal]
     remarks: Optional[str]
-    thumbnail_url: Optional[str]
+    farm_id: Optional[int] = None
+    photo_id: Optional[int] = None
+    thumbnail_url: Optional[str] = None
+    photo_url: Optional[str] = None
 
 
 class DiseaseBreakdownItemSchema(BaseModel):

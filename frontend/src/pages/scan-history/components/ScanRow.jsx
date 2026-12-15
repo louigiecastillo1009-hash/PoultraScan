@@ -2,17 +2,16 @@ import { useState } from 'react';
 import { MdDeleteOutline, MdOutlineVisibility } from 'react-icons/md';
 
 import { ActionMenu } from '../../../components/index';
-import { thumbnailSrc } from '../../../utils/thumbnailSrc';
 import { formatDateTime } from '../../../utils/formatDateTime';
 import { ConfirmDeleteModal, HealthBreakdown, MarketReadyBar, StatusBadge } from './index';
+import ScanThumbnail from './ScanThumbnail';
 
 export function sourceLabel(scan) {
   return scan.scan_type === 'WEBCAM' ? 'Camera' : scan.scan_type === 'UPLOAD' ? 'Upload' : null;
 }
 
-export default function ScanRow({ scan, onDelete, onView }) {
+export default function ScanRow({ scan, onDelete, onView, onPreview }) {
   const { date, time } = formatDateTime(scan.started_at);
-  const src = thumbnailSrc(scan.thumbnail_url);
   const source = sourceLabel(scan);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -29,24 +28,22 @@ export default function ScanRow({ scan, onDelete, onView }) {
     <>
       <tr>
         <td>
-          <button
-            type="button"
-            onClick={() => onView(scan)}
-            disabled={processing}
-            aria-label={`View scan for ${scan.farm_name}, ${date} ${time}`}
-            className="group flex items-center gap-3 rounded-lg text-left disabled:cursor-not-allowed"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-cream-deep">
-              {src && <img className="h-full w-full object-cover" src={src} alt="" />}
-            </span>
-            <span className="min-w-0">
+          <div className="flex items-center gap-3">
+            <ScanThumbnail scan={scan} label={`${scan.farm_name}, ${date} ${time}`} onPreview={onPreview} />
+            <button
+              type="button"
+              onClick={() => onView(scan)}
+              disabled={processing}
+              aria-label={`View scan for ${scan.farm_name}, ${date} ${time}`}
+              className="group min-w-0 rounded-lg text-left disabled:cursor-not-allowed"
+            >
               <span className="block whitespace-nowrap font-medium text-ink group-hover:underline">{date}</span>
               <span className="block whitespace-nowrap text-xs text-muted">
                 {time}
                 {source && ` · ${source}`}
               </span>
-            </span>
-          </button>
+            </button>
+          </div>
         </td>
         <td className="max-w-[200px]">
           <span className="block truncate font-medium text-ink">{scan.farm_name}</span>

@@ -9,6 +9,7 @@ from models.scan_session import ScanSession
 from models.farm import Farm
 from models.chicken_image import ChickenImage
 from schemas.scan_summary_schema import CreateScanSummarySchema, UpdateScanSummarySchema
+from services.scan_photo_service import ScanPhotoService, photo_file_url
 
 
 class ScanSummaryService:
@@ -222,7 +223,7 @@ class ScanSummaryService:
         Joins ScanSummary -> ScanSession -> Farm (filtered to the current
         user's farms) so the frontend gets farm name, location, date, and
         status alongside the aggregated summary numbers in one call.
-        Also attaches the farm's own image as the thumbnail.
+        Also attaches each scan's own photograph (never the farm's picture) as the thumbnail.
         Supports optional filtering by farm name search, specific farm,
         and a scan start-date range.
         """
@@ -252,8 +253,10 @@ class ScanSummaryService:
             .limit(limit)
             .all()
         )
+        photo_ids = ScanPhotoService.primary_photo_ids(db, [session.id for _, session, _ in results])
         history = []
         for summary, session, farm in results:
+            photo_id = photo_ids.get(session.id)
             history.append({
                 "summary_id": summary.id,
                 "farm_id": farm.id,
@@ -271,7 +274,10 @@ class ScanSummaryService:
                 "average_weight": summary.average_weight,
                 "estimated_total_oil_ml": summary.estimated_total_oil_ml,
                 "remarks": summary.remarks,
-                "thumbnail_url": farm.image_url,
+                # Authenticated endpoints; None when this scan has no readable photograph.
+                "photo_id": photo_id,
+                "thumbnail_url": photo_file_url(session.id, photo_id, "thumb") if photo_id else None,
+                "photo_url": photo_file_url(session.id, photo_id, "full") if photo_id else None,
             })
 
         return history

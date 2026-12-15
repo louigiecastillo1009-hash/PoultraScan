@@ -4,10 +4,11 @@ import { MdAdd, MdHistory } from 'react-icons/md';
 
 import { Button, EmptyState, Notice, PageHeader, PoultryScanLoader, Surface } from '../../../components/index';
 import { useScanHistory } from '../hooks/useScanHistory';
-import { FilterBar, Pagination, ScanCard, ScanDetailModal, ScanRow } from '../components/index';
+import { FilterBar, Pagination, ScanCard, ScanDetailModal, ScanPhotoPreview, ScanRow } from '../components/index';
 
 export default function ScanHistory() {
   const [selectedScan, setSelectedScan] = useState(null);
+  const [previewScan, setPreviewScan] = useState(null);
   const {
     scans,
     page,
@@ -85,7 +86,7 @@ export default function ScanHistory() {
                 </thead>
                 <tbody>
                   {scans.map((scan) => (
-                    <ScanRow key={scan.summary_id} scan={scan} onDelete={removeScan} onView={setSelectedScan} />
+                    <ScanRow key={scan.summary_id} scan={scan} onDelete={removeScan} onView={setSelectedScan} onPreview={setPreviewScan} />
                   ))}
                 </tbody>
               </table>
@@ -93,7 +94,7 @@ export default function ScanHistory() {
 
             <ul className="divide-y divide-line md:hidden">
               {scans.map((scan) => (
-                <ScanCard key={scan.summary_id} scan={scan} onDelete={removeScan} onView={setSelectedScan} />
+                <ScanCard key={scan.summary_id} scan={scan} onDelete={removeScan} onView={setSelectedScan} onPreview={setPreviewScan} />
               ))}
             </ul>
 
@@ -101,6 +102,17 @@ export default function ScanHistory() {
           </>
         )}
       </Surface>
+
+      {previewScan && (
+        <ScanPhotoPreview
+          scan={previewScan}
+          onClose={() => setPreviewScan(null)}
+          onViewDetails={(scan) => {
+            setPreviewScan(null);
+            setSelectedScan(scan);
+          }}
+        />
+      )}
 
       <ScanDetailModal scan={selectedScan} onClose={() => setSelectedScan(null)} />
     </div>

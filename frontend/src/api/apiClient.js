@@ -143,3 +143,20 @@ async function send(path, options, isFormData, signal, wasTimeout, callerSignal)
 
   return data;
 }
+
+// Fetches a protected file (a scan photograph) as a Blob. Same credentials as every other call, so the photo is
+// only ever delivered to the signed-in owner, on iOS (Bearer header) as well as on desktop (cookie).
+export async function apiBlob(path, { signal } = {}) {
+  const token = getAuthToken();
+  const res = await fetch(`${BASE_URL}${path}`, {
+    credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    signal,
+  });
+  if (!res.ok) {
+    const error = new Error("Image unavailable");
+    error.status = res.status;
+    throw error;
+  }
+  return res.blob();
+}

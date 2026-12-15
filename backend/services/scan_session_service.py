@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from fastapi import HTTPException, status
@@ -8,7 +10,11 @@ from models.farm import Farm
 from schemas.scan_session_schema import CreateScanSessionSchema, UpdateScanSessionStatusSchema
 from schemas.notification_schema import CreateNotificationSchema
 from services.notification_service import NotificationService
+from services.scan_photo_service import ScanPhotoService
+from utils import photo_storage
 from utils.ownership import require_owned_farm, require_owned_session
+
+logger = logging.getLogger(__name__)
 
 
 class ScanSessionService:
@@ -85,5 +91,11 @@ class ScanSessionService:
     @staticmethod
     def delete(db: Session, session_id: int, user_id: int) -> None:
         session = ScanSessionService.find_by_id(db, session_id, user_id)
+        stored_files = ScanPhotoService.files_only_used_by(db, session_id)   # worked out while the rows still exist
         db.delete(session)
         db.commit()
+        # Only files no other record still points at are removed; a storage hiccup never undoes the deletion.
+        try:
+            photo_storage.purge(stored_files)
+        except Exception:
+            logger.warning("scan %s deleted but some stored photos could not be removed", session_id, exc_info=True)

@@ -84,6 +84,14 @@ Thumbs.db
 *.temp
 
 # ===========================
+# Private photographs. Customer scan photos, chicken crops, debug copies and derived thumbnails never go to Git.
+# (Files already committed stay tracked until someone runs `git rm --cached`; ignoring only stops new ones.)
+# ===========================
+static/uploads/chicken_images/
+static/debug_uploads/
+storage/
+
+# ===========================
 # Uploads (optional)
 # Uncomment if uploads are generated at runtime
 # ===========================

@@ -5,9 +5,10 @@ import { ActionMenu } from '../../../components/index';
 import { formatDateTime } from '../../../utils/formatDateTime';
 import { ConfirmDeleteModal, HealthBreakdown, StatusBadge } from './index';
 import { sourceLabel } from './ScanRow';
+import ScanThumbnail from './ScanThumbnail';
 
 // Phone layout of one history record: a compact row, tap to open, "…" for delete.
-export default function ScanCard({ scan, onDelete, onView }) {
+export default function ScanCard({ scan, onDelete, onView, onPreview }) {
   const { date, time } = formatDateTime(scan.started_at);
   const source = sourceLabel(scan);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -22,7 +23,8 @@ export default function ScanCard({ scan, onDelete, onView }) {
   };
 
   return (
-    <li className="flex items-start gap-2 px-4 py-3">
+    <li className="flex items-start gap-3 px-4 py-3">
+      <ScanThumbnail scan={scan} label={`${scan.farm_name}, ${date} ${time}`} onPreview={onPreview} size="lg" />
       <button
         type="button"
         onClick={() => onView(scan)}

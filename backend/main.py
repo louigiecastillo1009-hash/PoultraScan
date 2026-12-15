@@ -5,7 +5,7 @@ load_dotenv()
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -20,6 +20,7 @@ from routes.farm_route import router as farm_router
 from routes.activity_log_route import router as activity_log_router
 from routes.ai_prediction_route import router as ai_prediction_router
 from routes.chicken_image_route import router as chicken_image_router
+from routes.scan_photo_route import router as scan_photo_router
 
 from routes.detection_route import router as detection_router
 from routes.scan_validation_route import router as scan_validation_router
@@ -97,7 +98,20 @@ app.add_middleware(
 
 
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+class PublicStaticFiles(StaticFiles):
+    """Serves static/ except the folders that hold private photographs. Those are only reachable through the
+    authenticated endpoints in routes/scan_photo_route.py, so a copied link never works for someone else."""
+
+    PRIVATE_PREFIXES = ("uploads/chicken_images", "debug_uploads")
+
+    async def get_response(self, path, scope):
+        normalised = path.replace("\\", "/").lstrip("/")
+        if any(normalised == p or normalised.startswith(p + "/") for p in self.PRIVATE_PREFIXES):
+            raise HTTPException(status_code=404, detail="Not found")
+        return await super().get_response(path, scope)
+
+
+app.mount("/static", PublicStaticFiles(directory="static"), name="static")
 
 
 app.include_router(auth_router)
@@ -109,6 +123,7 @@ app.include_router(farm_router)
 app.include_router(activity_log_router)
 app.include_router(ai_prediction_router)
 app.include_router(chicken_image_router)
+app.include_router(scan_photo_router)
 app.include_router(detection_router)
 app.include_router(scan_validation_router)
 app.include_router(research_router)
