@@ -1,0 +1,15 @@
+{
+ "python_rss_start_mb": 21.0,
+ "after_app_import_mb": 165.9,
+ "app_import_s": 12.67,
+ "after_first_analyze_mb": 212.1,
+ "analyze_seconds": [
+  0.31,
+  0.18,
+  0.18
+ ],
+ "peak_rss_mb": 239.0,
+ "cpu_count": 4,
+ "segmentation": "true",
+ "photo": "02.jpg"
+}

@@ -340,7 +340,7 @@ def test_historical_mistral_scan_records_stay_readable(env, monkeypatch):
     assert history["market_status"] == "PENDING_HEALTH_REVIEW"       # readiness still computed
 
 
-def test_a_failure_while_saving_one_chicken_leaves_no_partial_rows(env, monkeypatch):
+def test_a_failure_while_saving_one_chicken_keeps_the_others_and_leaves_no_partial_rows(env, monkeypatch):
     from models.ai_prediction import AIPrediction
     from models.chicken_image import ChickenImage
     from services.ai_prediction_service import AIPredictionService
@@ -357,12 +357,14 @@ def test_a_failure_while_saving_one_chicken_leaves_no_partial_rows(env, monkeypa
             raise OSError("disk full")
         return real(image_bytes)
     monkeypatch.setattr(AIPredictionService, "_save_image_to_disk", staticmethod(flaky))
-    with pytest.raises(OSError):
-        AIPredictionService.predict(db, 1, "FRONT")
-    assert db.query(AIPrediction).count() == 0 and db.query(ChickenImage).count() == 0
+    partial = AIPredictionService.predict(db, 1, "FRONT")            # chicken 2 fails alone; 1 and 3 are kept
+    assert [c["effective_weight"] for c in partial["chickens"]] == [1.5, 2.5]
+    assert [s["validation_status"] for s in partial["skipped_chickens"]] == ["ASSESSMENT_ERROR"]
+    assert partial["skipped_chickens"][0]["reason_code"] == "ASSESSMENT_FAILED"
+    assert db.query(AIPrediction).count() == 2 and db.query(ChickenImage).count() == 2   # no half-saved chicken 2
 
     monkeypatch.setattr(AIPredictionService, "_save_image_to_disk", staticmethod(real))
-    ok = AIPredictionService.predict(db, 1, "FRONT")                 # a retry works cleanly
+    ok = AIPredictionService.predict(db, 1, "FRONT")                 # a retry completes the missing chicken, no duplicates
     assert ok["total_chickens"] == 3 and db.query(AIPrediction).count() == 3
 
 
@@ -413,3 +415,51 @@ def test_validated_boxes_are_stored_and_returned_as_centre_boxes_and_the_crop_hi
                                                     row.bounding_box_width, row.bounding_box_height)))
     centre = crop.getpixel((crop.width // 2, crop.height // 2))
     assert centre[2] > 200 and centre[0] < 40            # the centre of the crop is the blue bird
+
+
+def test_resubmitting_a_completed_scan_is_idempotent_no_duplicates_and_no_new_provider_cost(env, monkeypatch):
+    from models.ai_prediction import AIPrediction
+    from models.chicken_image import ChickenImage
+    from models.detected_chicken import DetectedChicken
+    from services.ai_prediction_service import AIPredictionService
+    from services.detection_service import DetectionService
+    db, classified = env
+    monkeypatch.setattr("services.detection_service.analyze",
+                        lambda *_, **__: _result([_det(1, weight=1.5), _det(2, weight=2.0), _det(3, weight=2.5)]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="multiple")
+    first = AIPredictionService.predict(db, 1, "FRONT")
+    calls_after_first = len(classified)
+    second = AIPredictionService.predict(db, 1, "FRONT")               # e.g. a double tap or a client retry
+    assert len(classified) == calls_after_first                         # no second vision request
+    assert db.query(AIPrediction).count() == 3 and db.query(ChickenImage).count() == 3 and db.query(DetectedChicken).count() == 3
+    key = lambda r: [(c["detected_chicken_id"], c["effective_weight"]) for c in r["chickens"]]  # noqa: E731
+    assert key(first) == key(second)
+
+
+def test_each_chicken_history_image_is_cropped_from_its_own_box(env, monkeypatch):
+    """Scan History shows ChickenImage.image_url: chicken N must show chicken N's region, never a neighbour's."""
+    import io
+    import os
+    from PIL import Image
+    from models.chicken_image import ChickenImage
+    from models.detected_chicken import DetectedChicken
+    from services.ai_prediction_service import AIPredictionService
+    from services.detection_service import DetectionService
+    import services.ai_prediction_service as svc
+    db, _ = env
+    colours = {1: (255, 0, 0), 2: (0, 255, 0), 3: (0, 0, 255)}
+    canvas = Image.new("RGB", (1600, 800), (128, 128, 128))   # <= MAX_SIDE: boxes and stored photo share one pixel space
+    for i, rgb in colours.items():                     # _det(i): top-left (100*i, 100), 90x90 -> stored centre (100*i+45, 145)
+        canvas.paste(Image.new("RGB", (90, 90), rgb), (100 * i, 100))
+    buf = io.BytesIO()
+    canvas.save(buf, "JPEG", quality=95)
+    monkeypatch.setattr("services.detection_service.analyze",
+                        lambda *_, **__: _result([_det(1, weight=1.5), _det(2, weight=2.0), _det(3, weight=2.5)]))
+    DetectionService.detect_and_count(db, 1, buf.getvalue(), "FRONT", mode="multiple")
+    AIPredictionService.predict(db, 1, "FRONT")
+    for chicken in db.query(DetectedChicken).order_by(DetectedChicken.tracking_id).all():
+        row = db.query(ChickenImage).filter(ChickenImage.detected_chicken_id == chicken.id).one()
+        crop = Image.open(os.path.join(svc.UPLOAD_DIR, os.path.basename(row.image_url))).convert("RGB")
+        centre = crop.getpixel((crop.width // 2, crop.height // 2))
+        want = colours[chicken.tracking_id]
+        assert max(abs(a - b) for a, b in zip(centre, want)) < 40, (chicken.tracking_id, centre, want)

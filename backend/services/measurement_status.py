@@ -20,6 +20,20 @@ _VALIDATION_TO_CODE = {"TOO_CLOSE": "TOO_CLOSE", "TOO_FAR": "TOO_FAR", "PARTIALL
                        "INSUFFICIENT_FRAMING": "PARTLY_VISIBLE", "OBSTRUCTED": "OBSTRUCTED"}
 
 
+def validation_reason_code(chicken) -> str:
+    """Farmer-facing reason for a non-READY chicken. A bird that is merely small or large in the frame is a distance
+    problem (TOO_FAR / TOO_CLOSE), not 'partly hidden': the stored framing message tells them apart."""
+    from utils.user_messages import SCAN_MESSAGES
+    status = getattr(chicken, "validation_status", None)
+    if status == "INSUFFICIENT_FRAMING":
+        message = getattr(chicken, "validation_message", None)
+        if message == SCAN_MESSAGES["TOO_FAR"][:255]:
+            return "TOO_FAR"
+        if message == SCAN_MESSAGES["TOO_CLOSE"][:255]:
+            return "TOO_CLOSE"
+    return _VALIDATION_TO_CODE.get(status, "DETECTION_NOT_READY")
+
+
 def weight_status(chicken, effective_weight, note: str | None = None, hints: list[str] | None = None) -> dict:
     """``note`` = a specific capture-problem code found while preparing the estimate (see weight_evidence.assess);
     ``hints`` = optional tips that never block a result. Missing optional components are never a reason."""
@@ -31,7 +45,7 @@ def weight_status(chicken, effective_weight, note: str | None = None, hints: lis
     if note in _REASONS:
         codes.append(note)
     elif getattr(chicken, "weight_eligibility", None) == "INELIGIBLE":
-        codes.append(_VALIDATION_TO_CODE.get(getattr(chicken, "validation_status", None), "DETECTION_NOT_READY"))
+        codes.append(validation_reason_code(chicken))
     else:
         model = load_model()
         if model is None:

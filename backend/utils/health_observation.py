@@ -128,14 +128,17 @@ def _observe_gemini(crops: list[bytes], notes=None) -> tuple[list, dict]:
         parts.append(types.Part.from_bytes(data=img, mime_type=mime))
     config = types.GenerateContentConfig(response_mime_type="application/json", temperature=0.2,
                                          max_output_tokens=MAX_OUTPUT_TOKENS)
+    from ai.resilience import CircuitOpen, guarded
     for model in FREE_MODELS:  # bounded: at most len(FREE_MODELS) attempts, no loops
         try:
-            response = _gemini().models.generate_content(
-                model=model, contents=parts + [build_prompt(len(crops), notes)], config=config)
+            response = guarded("gemini", model, lambda m=model: _gemini().models.generate_content(
+                model=m, contents=parts + [build_prompt(len(crops), notes)], config=config))
             results = _parse(response.text, len(crops))
             usage = {"provider": "gemini", "model": model, "requests": 1, **_usage(response)}
             logger.info("health observation via %s: %s", model, usage)
             return results, usage
+        except CircuitOpen:
+            continue                       # known exhausted / rate-limited: no request sent
         except Exception as exc:  # quota, timeout, invalid JSON: try the next free model
             logger.warning("health observation model %s failed: %s", model, type(exc).__name__)
     raise HealthObservationError("All Gemini models failed.")

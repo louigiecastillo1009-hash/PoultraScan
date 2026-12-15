@@ -833,6 +833,10 @@ class AIPredictionService:
                 note=(screening or {}).get("visual_weight_note"),
                 hints=__import__("services.weight_evidence", fromlist=["hints"]).hints(screening)),
             "oil_status": oil_status(effective_weight, oil_est),
+            "assessment_trace": __import__("services.assessment_trace", fromlist=["build"]).build(
+                detected_chicken, effective_weight,
+                weight_status(detected_chicken, effective_weight, note=(screening or {}).get("visual_weight_note")),
+                oil_status(effective_weight, oil_est), oil_est, screening, classification.get("eligibility")),
             "weight_experimental": weight_info["weight_experimental"],
             **AIPredictionService._validation_fields(detected_chicken),
             "oil_source": "user" if measured_oil is not None else ("ai" if estimated_oil is not None else None),
@@ -992,6 +996,10 @@ class AIPredictionService:
         everything, obs_meta = (observe_chickens(all_crops, notes) if any(notes) else observe_chickens(all_crops))
         observations = AIPredictionService._merge_views(everything[:len(crops)], everything[len(crops):], extras)
         mark = lap("observation_ms", mark)
+        from services import individual_assessment
+        obs_meta = {**obs_meta, "retry": individual_assessment.retry_missing_observations(
+            observe_chickens, crops, notes[:len(crops)], observations, detected_chickens,
+            want_weight=os.getenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true").lower() not in ("0", "false", "no", "off"))}
         reported = AIPredictionService._clean_reported(reported_symptoms)
         screenings = [screen_chicken(observation, reported) for observation in observations]
         mark = lap("knowledge_screening_ms", mark)
@@ -1028,33 +1036,20 @@ class AIPredictionService:
         for screening in screenings:
             mark_scale_applied(screening)      # after every read/verification step: a reading that passed IS the weight
 
-        classifications = []
-        for screening in screenings:
-            classifications.append({
-                "disease_name": legacy_disease_label(screening["status"]),
-                "confidence_score": None,  # never fabricated
-                "reasoning": " ".join(screening["reasons"]),
-                "framing": "OK",
-                "model_used": "n/a" if screening["provider_unavailable"] else "phke+gemini-observer",
-                "screening": screening,
-            })
-
-        # AI visual weight: an unvalidated estimate used ONLY when there is no calibrated regression
-        # value and no weight from the user. It is labelled as such everywhere. Set
-        # SCAN_ALLOW_LEGACY_VISUAL_WEIGHT=false to turn it off (saves one vision request per scan).
-        insights_list = [None] * len(classifications)
+        # AI visual weight: an unvalidated estimate used ONLY when there is no calibrated regression value and no weight
+        # from the user. It is labelled as such everywhere. SCAN_ALLOW_LEGACY_VISUAL_WEIGHT=false turns it off. It reuses the
+        # guess from the SAME observation request (no extra vision call). Each chicken is assessed independently.
+        visual_enabled = os.getenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true").lower() not in ("0", "false", "no", "off")
+        assessments = [
+            individual_assessment.assess_verified_chicken(individual_assessment.ChickenContext(
+                chicken=ch, crop=crop, angle=angle, observation=obs, screening=screening, visual_weight_enabled=visual_enabled))
+            for ch, crop, angle, obs, screening in zip(detected_chickens, crops, angles, observations, screenings)]
+        classifications = [a.classification for a in assessments]
+        for c, a in zip(classifications, assessments):
+            c["eligibility"] = a.eligibility
+        insights_list = [a.insights for a in assessments]
         insights_exhausted = False
-        if os.getenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true").lower() not in ("0", "false", "no", "off"):
-            # Reuses the guess from the SAME observation request: no extra vision call, no extra tokens.
-            for i, (c, ch) in enumerate(zip(classifications, detected_chickens)):
-                guess = (c.get("screening") or {}).get("visual_weight_kg")
-                if (guess and c["disease_name"] != AIPredictionService.CANNOT_ASSESS and c["model_used"] != "n/a"
-                        and ch.validation_status in (None, "READY", "AI_CONFIRMED")):
-                    evidence = assess(ch, c.get("screening"))
-                    if evidence["sufficient"]:
-                        insights_list[i] = {"estimated_weight": guess, "weight_confidence": None}
-                    elif c.get("screening") is not None:        # ask for a better scan rather than show a number
-                        c["screening"]["visual_weight_note"] = evidence["reason"]
+
 
         quota_exhausted = obs_meta["failed"] or insights_exhausted
 
@@ -1069,19 +1064,21 @@ class AIPredictionService:
             logger.error("scan=%s result/chicken count mismatch chickens=%d crops=%d classifications=%d insights=%d",
                          scan_session_id, len(detected_chickens), len(crops), len(classifications), len(insights_list))
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, ERRORS["analysis_failed"])
+        # Each chicken is persisted in its own savepoint: one failure is reported for THAT chicken only and every
+        # other finished assessment is kept. If NOTHING could be finished the scan fails as before (nothing half-saved).
         try:
-            for chicken, crop_bytes, classification, insights, angle in zip(
-                detected_chickens, crops, classifications, insights_list, angles
-            ):
-                chickens_result.append(
-                    AIPredictionService._finalize_single_chicken(
-                        db, chicken, crop_bytes, classification, insights, angle, start_time
-                    )
-                )
+            chickens_result, failures = individual_assessment.finalize_isolated(
+                db, lambda *a: AIPredictionService._finalize_single_chicken(db, *a, start_time),
+                [(chicken, (chicken, crop_bytes, classification, insights, angle))
+                 for chicken, crop_bytes, classification, insights, angle in zip(
+                     detected_chickens, crops, classifications, insights_list, angles)])
+            if failures and not chickens_result:
+                raise RuntimeError("no chicken could be assessed")
+            skipped = skipped + failures
             db.commit()
         except Exception:
-            db.rollback()   # all-or-nothing: a retry must not find half a scan
-            raise   # one transaction for every chicken's crop + prediction rows
+            db.rollback()
+            raise
         mark = lap("persist_ms", mark)
         total_weight = round(sum(c["effective_weight"] or 0 for c in chickens_result), 2)
         aggregate = AIPredictionService._aggregate(chickens_result, skipped)

@@ -24,6 +24,13 @@ def _vision_check(image_bytes: bytes):
     return verify_chicken(image_bytes)
 
 
+def _object_check(image_bytes: bytes, prompt: str, parse):
+    """Per-candidate chicken verification through the existing vision provider chain (see utils.chicken_verifier).
+    None means "could not verify" (timeout, rate limit, outage, unusable answer), never "not a chicken"."""
+    from utils.chicken_verifier import ask_objects
+    return ask_objects(image_bytes, prompt, parse)
+
+
 def _count_check(image_bytes: bytes) -> dict:
     """Distinct-chicken count from the existing vision chain plus the dedicated independent verifier.
     Only called for an AMBIGUOUS count on a final photo; failures simply leave the count uncertain."""
@@ -76,7 +83,8 @@ def validate_image(contents: bytes, mode: str | None, final: bool = False) -> di
     mode = normalise_mode(mode)
     jpeg = prepare_image(contents)
     try:
-        return analyze(jpeg, mode, verifier=_vision_check if final else None, count_checker=_count_check if final else None)
+        return analyze(jpeg, mode, verifier=_vision_check if final else None, count_checker=_count_check if final else None,
+                       object_verifier=_object_check if final else None)
     except DetectorUnavailable:
         logger.exception("Chicken detector unavailable")
         # Never silently bypass validation when a dependency fails.

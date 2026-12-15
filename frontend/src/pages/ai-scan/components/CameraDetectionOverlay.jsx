@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { boxToRect, clampToContainer, contentRect, normaliseBox } from '../utils/overlayGeometry';
-import { statusInfo, TONE_CLASSES } from '../utils/scanStatus';
+import { boxDisplay, liveBoxStatus, statusInfo, TONE_CLASSES } from '../utils/scanStatus';
 
 /**
  * Reusable detection overlay. Place it inside a `relative overflow-hidden`
@@ -17,6 +17,7 @@ export default function CameraDetectionOverlay({
   fit = 'cover',
   mirrored = false,
   showCounts = true,
+  live = false,
 }) {
   const wrapperRef = useRef(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -42,23 +43,27 @@ export default function CameraDetectionOverlay({
           const norm = normaliseBox(detection, imageSize.width, imageSize.height);
           const px = clampToContainer(boxToRect(norm, rect, mirrored), size.w, size.h);
           if (!px) return null;
-          const info = statusInfo(detection.validation_status);
+          // Live boxes are candidates (neutral); a result box shows its own status. Scene-level framing problems are
+          // not repeated on every box: the camera instruction says them once.
+          const code = live ? liveBoxStatus(detection.validation_status) : detection.validation_status;
+          const info = boxDisplay(code);
           const tone = TONE_CLASSES[info.tone];
           const id = detection.detection_id ?? detection.tracking_id ?? index + 1;
+          const quiet = Boolean(info.quiet) || info.tone === 'ok';
           return (
             <div
               key={`${id}-${index}`}
               className={`absolute rounded-md border-2 ${tone.box}`}
               style={{ left: px.left, top: px.top, width: px.width, height: px.height }}
               role="img"
-              aria-label={`Chicken ${id}: ${info.label}`}
+              aria-label={`${live ? 'Possible chicken' : 'Chicken'} ${id}: ${statusInfo(code).label}`}
             >
               <span
                 className={`absolute left-0 max-w-full truncate px-1 py-px text-[10px] font-semibold leading-tight ${tone.chip} ${
                   px.top < 20 ? 'top-0 rounded-br' : 'top-0 -translate-y-full rounded-t'
                 }`}
               >
-                {info.glyph} #{id}{info.tone === 'ok' ? '' : ` ${info.label}`}
+                {info.glyph ? `${info.glyph} ` : ''}#{id}{quiet ? '' : ` ${info.label}`}
               </span>
             </div>
           );
@@ -69,7 +74,9 @@ export default function CameraDetectionOverlay({
           className="absolute bottom-2 left-2 rounded-md bg-ink/70 px-2 py-1 text-[11px] font-medium text-cream"
           aria-live="polite"
         >
-          {detections.length} detected · {valid} ready
+          {live
+            ? `${detections.length} possible ${detections.length === 1 ? 'chicken' : 'chickens'}`
+            : `${detections.length} detected · ${valid} ready`}
         </p>
       )}
     </div>

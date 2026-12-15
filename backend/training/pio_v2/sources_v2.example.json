@@ -1,0 +1,20 @@
+{
+  "_comment": "Registry for scripts/prepare_mixed_v2_dataset.py --sources. GEL is domain D (overhead, supplementary, capped), re-split by camera-day.",
+  "sources": [
+    {
+      "name": "GEL",
+      "domain": "D",
+      "format": "yolo",
+      "root": "datasets/GEL",
+      "pool_splits": [
+        "train",
+        "valid",
+        "test"
+      ],
+      "group_regex": "^rpi_(\\d{8})_\\d{4}_(cam_\\d+)_",
+      "max_images": 600,
+      "verification": "source_curated",
+      "license": "CC BY 4.0 (HAFL, Roboflow gel/broiler-chicken-hh3fw v8)"
+    }
+  ]
+}

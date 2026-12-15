@@ -4,7 +4,7 @@ from __future__ import annotations
 import dataclasses
 from typing import Callable
 
-from . import counting, gate, recovery, segmentation
+from . import counting, gate, object_validation, recovery, segmentation
 from .calibration import calibrate
 from .config import ScanParams, load_params
 from .detector import detect, enhance, model_info
@@ -80,6 +80,7 @@ def whole_photo_detection(width: int, height: int) -> dict:
         "count_only": False, "area_fraction": 1.0, "body_visibility": 1.0, "overlap_fraction": 0.0,
         "validation_status": "AI_CONFIRMED", "valid": True, "framing": None, "box_source": "photo",
         "message": SCAN_MESSAGES["READY"],
+        "candidate_id": None, "verification": {"state": object_validation.VERIFIED_CHICKEN, "source": "photo_vision"},
     }
 
 
@@ -165,9 +166,25 @@ def verify_group_count(checker, image_bytes: bytes, local_count: int, unresolved
             "sources": answer.get("sources")}
 
 
+def object_recognition(boxes: list[dict], weak: list[dict], outcome) -> dict:
+    """Recognition summary when the per-candidate validator decided (it replaces the photo-level guess)."""
+    asked = outcome.vision_calls > 0
+    evidence = Evidence(strong_boxes=len(boxes), weak_boxes=len(weak), detector_top=max((b["confidence"] for b in boxes), default=0.0),
+                        gate_whole=None, gate_crop=None).to_public()
+    if boxes and not outcome.unresolved:
+        verdict, reason = "CONFIRMED", "candidates_verified"
+    else:
+        verdict, reason = "UNCONFIRMED", "unverified_candidates"
+    return {"verdict": verdict, "source": "object_validation", "reason": reason, "ai_needed": asked,
+            "local": "CONFIRMED" if verdict == "CONFIRMED" else "UNCERTAIN", "evidence": evidence, "ai_asked": asked}
+
+
 def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
             enhanced: bool | None = None, verifier: Callable[[bytes], dict | None] | None = None,
-            count_checker: Callable[[bytes], dict | None] | None = None) -> dict:
+            count_checker: Callable[[bytes], dict | None] | None = None,
+            object_verifier: object_validation.Ask | None = None) -> dict:
+    """`object_verifier` (final photos) enables per-candidate chicken verification: no box reaches weight, health
+    or persistence unless it was verified as an actual chicken. Live frames never pass it: their boxes are provisional."""
     params = params or load_params()
     image = decode_image(image_bytes)
     h, w = image.shape[:2]
@@ -201,9 +218,26 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
     # The one authoritative count: duplicates, background boxes and ambiguous extras are resolved here, once.
     boxes, count_info = counting.resolve(image, boxes, params, single=(mode == SINGLE),
                                          checker=count_checker if verifier is not None else None, image_bytes=image_bytes)
-    if verifier is not None:
+    outcome = object_recovery = None
+    if verifier is not None and object_verifier is not None and params.object_validation and boxes:
+        # Object identity first: a detector box is only a CANDIDATE until it is verified as a chicken.
+        outcome = object_validation.validate(image, boxes, params, object_verifier)
+        if (outcome.missed_suspected and mode == MULTIPLE and params.recovery_enabled and enhanced is not True
+                and not (recovery_info and recovery_info["triggered"])):
+            outcome, object_recovery = object_validation.recover_missed(image, outcome, weak, params, object_verifier)
+        boxes = sorted(outcome.accepted, key=lambda b: -b["confidence"])
+        recognition = object_recognition(boxes, weak, outcome)
+        if not boxes and not outcome.unresolved:
+            # Every candidate was rejected or dropped: fall back to the whole-photo recognition on zero boxes.
+            boxes, recognition = recognise(image, image_bytes, [], weak, quality, params, verifier)
+            recognition["rejected_candidates"] = len(outcome.of(object_validation.NOT_CHICKEN))
+    elif verifier is not None:
         boxes, recognition = recognise(image, image_bytes, boxes, weak, quality, params, verifier)
     detections = validate_detections(boxes, w, h, calibration, params)
+    by_id = {d.candidate_id: d for d in (outcome.decisions if outcome else [])}
+    for d, b in zip(detections, boxes):                  # internal ids survive reindexing (detection_id is 1..n)
+        d["candidate_id"] = b.get("candidate_id")
+        d["verification"] = object_validation.to_public_state(by_id.get(b.get("candidate_id")))
     if recognition and recognition["verdict"] == "CONFIRMED" and not detections:
         detections = [whole_photo_detection(w, h)]   # the vision check saw a chicken the detector could not box
 
@@ -249,15 +283,23 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
     ai_count = count_check["ai"] if count_check else None
     ai_over_limit = isinstance(ai_count, int) and ai_count > params.max_group_size
     possible_missed = isinstance(ai_count, int) and ai_count > len(detections) and not ai_over_limit
+    unverified = bool(outcome and outcome.unresolved)   # candidates that could not be settled block the scan
+    if outcome and outcome.missed_suspected and not (object_recovery or {}).get("validated_new"):
+        possible_missed = True                          # the vision model saw an unboxed chicken recovery did not find
     count_uncertain = count_info["state"] == "UNCERTAIN" and mode == SINGLE and len(detections) > 1
     if mode == SINGLE:
         accepted = quality["ok"] and len(detections) == 1 and detections[0]["valid"] and not count_uncertain
     else:
         accepted = quality["ok"] and any(d["valid"] for d in detections)
     verdict = recognition["verdict"] if recognition else None
-    if verdict in ("UNCONFIRMED", "NO_CHICKEN"):
+    if verdict in ("UNCONFIRMED", "NO_CHICKEN") or unverified:
         accepted = False
     too_many = mode == MULTIPLE and (group["exceeded"] or ai_over_limit)
+    # A live frame's boxes are provisional candidates: a few extra (six chickens and a bucket) must not stop the
+    # capture that will be verified. Only a frame too crowded to verify is refused before verification.
+    needs_check = (verifier is None and too_many and not ai_over_limit and len(detections) <= params.live_candidate_limit)
+    if needs_check:
+        too_many = False
     if too_many:
         accepted = False
     guide = guidance(mode, quality, detections, calibration)
@@ -269,11 +311,17 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         guide = {"code": "TOO_MANY_CHICKENS", "message": text,
                  "upload_message": UPLOAD_MESSAGES["TOO_MANY"].format(max=params.max_group_size),
                  "can_capture": False, "severity": "blocking", "max_group_size": params.max_group_size}
+    elif needs_check:
+        guide = {**guide, "notice": SCAN_MESSAGES["NEEDS_CHECK"], "notice_code": "NEEDS_VERIFICATION"}
     elif possible_missed and accepted:
         guide = {**guide, "notice": SCAN_MESSAGES["POSSIBLE_MISSED"], "notice_code": "POSSIBLE_MISSED"}
     if verdict == "UNCONFIRMED" and quality["ok"]:
         guide = {"code": "UNCONFIRMED", "message": SCAN_MESSAGES["UNCONFIRMED"],
                  "upload_message": UPLOAD_MESSAGES["UNCONFIRMED"], "can_capture": False, "severity": "blocking"}
+    if unverified and quality["ok"] and not too_many:
+        # Not "no chicken" and not "a chicken": an object we could not identify. Never finalise a count around it.
+        guide = {"code": "UNVERIFIED_OBJECTS", "message": SCAN_MESSAGES["UNVERIFIED"],
+                 "upload_message": UPLOAD_MESSAGES["UNVERIFIED"], "can_capture": False, "severity": "blocking"}
     return {
         "mode": mode, "image_width": w, "image_height": h,
         "total_detected": len(detections),
@@ -292,9 +340,11 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         "detection_mode": detection_info,
         "count_resolution": count_info,     # how the verified count was reached (no AI unless an ambiguity needed it)
         "group_limit": group,
+        "object_validation": ({**outcome.summary(), "recovery": object_recovery} if outcome else {"active": False}),
         "count_audit": {"original_detected": original_detected, "recovered_detected": recovered_detected,
                         "verified_detected": len(detections), "user_confirmed": None, "analyzed": None,
                         "recovery": recovery_info, "ai_check": count_check,
+                        "object_validation": ({**outcome.summary(), "recovery": object_recovery} if outcome else None),
                         "detector": {k: v for k, v in model_info().items() if k in ("mode", "version", "file")}},
         "ignored_low_confidence": ignored,  # single mode: weak boxes beside a confident chicken
         "distance_cm": None,  # never reported: no camera intrinsics to support it

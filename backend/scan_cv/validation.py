@@ -54,9 +54,9 @@ def display_box(box: dict, others: list[dict], width: int, height: int, pad: flo
     return {k: float(box[k]) for k in ("x1", "y1", "x2", "y2")}
 
 
-def _framing_status(area_frac, params):
+def _framing_status(area_frac, params, short_side=None):
     """Image-space only (never a physical distance). Returns (status, 'small'|'large'|None)."""
-    if area_frac < params.min_box_area_fraction:
+    if area_frac < params.min_box_area_fraction and not (short_side is not None and short_side >= params.min_framing_side_px):
         return INSUFFICIENT_FRAMING, "small"
     if area_frac > min(params.max_box_area_fraction, params.too_close_area_fraction):
         return INSUFFICIENT_FRAMING, "large"
@@ -112,7 +112,7 @@ def validate_detections(boxes: list[dict], width: int, height: int,
         elif px_per_cm is not None and params.min_px_per_cm is not None and px_per_cm < params.min_px_per_cm:
             status = TOO_FAR
         else:
-            status, framing = _framing_status(area_frac, params)
+            status, framing = _framing_status(area_frac, params, short_side)
 
         bw = clipped["x2"] - clipped["x1"]
         bh = clipped["y2"] - clipped["y1"]

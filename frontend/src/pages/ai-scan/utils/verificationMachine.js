@@ -37,7 +37,7 @@ const TEXT = {
   single: 'Keep only one chicken in the frame.',
   justRight: 'Hold steady.',
   ready: 'Ready to scan.',
-  processing: 'Checking photo…',
+  processing: 'Verifying detected chickens…',
   paused: 'Live check paused. You can still capture.',
   starting: 'Getting ready…',
 };

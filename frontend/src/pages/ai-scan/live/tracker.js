@@ -93,6 +93,8 @@ export function update(state, detections, cfg) {
   });
 
   next.sort((a, b) => a.label - b.label);
-  const confirmed = next.filter((t) => t.hits >= cfg.confirmHits && t.misses === 0);
+  // A chicken hidden for a check or two (another bird in front, a blurred frame) stays on screen instead of
+  // flickering off and back on; it is dropped for good after cfg.maxMisses.
+  const confirmed = next.filter((t) => t.hits >= cfg.confirmHits && t.misses <= (cfg.displayMisses ?? 0));
   return { state: { tracks: next, tick: state.tick + 1 }, tracks: next, confirmed };
 }

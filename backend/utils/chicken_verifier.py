@@ -67,7 +67,16 @@ def _parse(text: str) -> dict | None:
             "clear_enough": data.get("clear_enough") is not False}
 
 
-def _ask_models(image_bytes: bytes, prompt: str = PROMPT, parse=None) -> dict | None:
+def _log_failure(model_name: str, exc: BaseException, key_var: str) -> None:
+    """Say WHY a provider failed (kind + HTTP status), never the response body or any credential."""
+    from ai.providers_errors import failure_kind
+    kind, status = failure_kind(exc)
+    hint = f" - the provider rejected the credentials, check {key_var}" if kind == "auth" else            " - model id is gone or wrong, update the model list" if kind == "model_unavailable" else ""
+    logger.warning("chicken check failed on %s: %s (HTTP %s, %s)%s", model_name, kind, status or "n/a",
+                   type(exc).__name__, hint)
+
+
+def _ask_models(image_bytes: bytes, prompt: str = PROMPT, parse=None, max_tokens: int = 300) -> dict | None:
     """Try the existing provider chain; first usable answer wins. `prompt`/`parse` let other
     single-image questions (e.g. reading a scale display) reuse the same capability-aware chain."""
     parse = parse or _parse
@@ -75,18 +84,22 @@ def _ask_models(image_bytes: bytes, prompt: str = PROMPT, parse=None) -> dict | 
 
     from utils import gemini_image_counter as gc
 
+    from ai.resilience import CircuitOpen, guarded
+
     for model_name, tier in gc._build_model_chain():
         try:
-            response = gc.client.models.generate_content(
-                model=model_name,
+            response = guarded("gemini", model_name, lambda m=model_name: gc.client.models.generate_content(
+                model=m,
                 contents=[types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"), prompt],
-            )
+            ))
             parsed = parse(response.text)
             if parsed is not None:
                 logger.info("chicken check answered by %s (%s tier)", model_name, tier)
                 return parsed
+        except CircuitOpen:
+            continue                      # known rate-limited / exhausted: no request was sent
         except Exception as exc:  # noqa: BLE001
-            logger.warning("chicken check failed on %s: %s", model_name, type(exc).__name__)
+            _log_failure(model_name, exc, "GEMINI_API_KEY")
 
     try:
         from utils.openrouter_vision import (OPENROUTER_API_KEY, OPENROUTER_VISION_MODELS, _image_to_data_url,
@@ -94,20 +107,59 @@ def _ask_models(image_bytes: bytes, prompt: str = PROMPT, parse=None) -> dict | 
         if OPENROUTER_API_KEY:
             for model_name in OPENROUTER_VISION_MODELS:
                 try:
-                    response = router_client.chat.completions.create(
-                        model=model_name, max_tokens=300,
+                    response = guarded("openrouter", model_name, lambda m=model_name: router_client.chat.completions.create(
+                        model=m, max_tokens=max_tokens,
                         messages=[{"role": "user", "content": [
                             {"type": "text", "text": prompt},
                             {"type": "image_url", "image_url": {"url": _image_to_data_url(image_bytes)}}]}],
-                    )
+                    ))
                     parsed = parse(response.choices[0].message.content)
                     if parsed is not None:
                         return parsed
+                except CircuitOpen:
+                    continue
                 except Exception as exc:  # noqa: BLE001
-                    logger.warning("chicken check failed on %s: %s", model_name, type(exc).__name__)
+                    _log_failure(model_name, exc, "OPENROUTER_API_KEY")
     except Exception:  # noqa: BLE001
         logger.exception("OpenRouter fallback unavailable for chicken check")
     return None
+
+
+_object_cache: "OrderedDict[str, object]" = OrderedDict()
+from ai.resilience import SingleFlight  # noqa: E402
+
+_flight = SingleFlight()
+
+
+def ask_objects(image_bytes: bytes, prompt: str, parse):
+    """Per-candidate chicken verification for scan_cv.object_validation, through the SAME provider chain.
+
+    Returns what `parse` returned (a validated answer) or None when no provider could give a usable one: a timeout,
+    rate limit, quota, outage or malformed answer is a failure to verify, never a verdict. Answers are cached per
+    (image, question) so validating then saving the same photo asks once; failures are not cached."""
+    key = hashlib.sha256(image_bytes + b"\0" + prompt.encode()).hexdigest()
+    with _cache_lock:
+        if key in _object_cache:
+            _object_cache.move_to_end(key)
+            return _object_cache[key]
+    if not _limiter.allow("objects"):
+        logger.warning("candidate verification skipped: rate limit")
+        return None
+
+    def ask():
+        try:
+            return _ask_models(image_bytes, prompt, parse, max_tokens=900)
+        except Exception:  # noqa: BLE001 - never raise into the scan
+            logger.exception("candidate verification failed")
+            return None
+    from ai.resilience import SingleFlight
+    answer = _flight.run(key, ask)             # identical concurrent questions are asked once
+    if answer is not None:
+        with _cache_lock:
+            _object_cache[key] = answer
+            while len(_object_cache) > CACHE_SIZE:
+                _object_cache.popitem(last=False)
+    return answer
 
 
 def verify_chicken(image_bytes: bytes) -> dict | None:

@@ -21,7 +21,7 @@ import { acquireScrollLock } from '../../../utils/scrollLock';
 import { SCAN_MODES } from '../utils/scanStatus';
 import CameraDetectionOverlay from './CameraDetectionOverlay';
 import { ANALYSIS_WIDTH, captureBestFrame } from '../../../utils/frameQuality.js';
-import { AUTO_CAPTURE, MAX_GROUP } from '../live/liveConfig.js';
+import { AUTO_CAPTURE, MAX_GROUP, SINGLE_VERIFY_LIMIT, VERIFY_LIMIT } from '../live/liveConfig.js';
 import { createAutoCapture, step as autoStep } from '../live/autoCapture.js';
 import { createShown, smooth } from '../live/guidance.js';
 import { useLocalDetection } from '../live/useLocalDetection.js';
@@ -387,10 +387,11 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
     () => local.tracks.map((t) => ({
       detection_id: t.label,
       box_norm: { x: t.box.nx1, y: t.box.ny1, width: t.box.nx2 - t.box.nx1, height: t.box.ny2 - t.box.ny1 },
-      validation_status: localReady ? 'READY' : 'AI_CONFIRMED',
-      valid: localReady,
+      // A live box is a CANDIDATE, never "ready" or "detected": only an individual problem is shown on it.
+      validation_status: ({ cut: 'PARTIALLY_VISIBLE', crowded: 'CROWDED' })[local.guidance?.boxProblems?.[t.label]] ?? 'PROVISIONAL',
+      valid: false,
     })),
-    [local.tracks, localReady]
+    [local.tracks, local.guidance]
   );
   const overlayOn = localActive ? Boolean(local.frame) : live.fresh && !live.moving;
   const overlayDetections = localActive ? localDetections : live.stable;
@@ -455,6 +456,7 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
             fit={fill ? 'cover' : 'contain'}
             mirrored={mirrored}
             showCounts={false}
+            live
           />
         )}
 
@@ -488,9 +490,9 @@ export default function CameraCaptureModal({ onCapture, onClose, onUpload = null
               }`}
               aria-live="polite"
             >
-              {detected > MAX_GROUP
+              {detected > (mode === 'single' ? SINGLE_VERIFY_LIMIT : VERIFY_LIMIT)
                 ? 'Scan up to 6 chickens at a time.'
-                : `${detected} ${detected === 1 ? 'chicken' : 'chickens'} detected`}
+                : `${detected} possible ${detected === 1 ? 'chicken' : 'chickens'}`}
             </span>
           )}
           <span className={`${chip} text-cream/85`}>

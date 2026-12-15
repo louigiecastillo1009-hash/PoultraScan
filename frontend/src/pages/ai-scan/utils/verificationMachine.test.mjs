@@ -109,7 +109,7 @@ test('multiple chickens block in a single scan (red) and recover when one leaves
 test('processing, capture errors and live-checking outages are presented without stale ready state', () => {
   const ready = run([READY, READY, READY]);
   assert.equal(present(ready, { capturing: true }).canCapture, false);
-  assert.equal(present(ready, { capturing: true }).text, 'Checking photo…');
+  assert.equal(present(ready, { capturing: true }).text, 'Verifying detected chickens…');
   const failed = present(ready, { captureError: 'No chicken found. Try another photo.' });
   assert.equal(failed.phase, PHASE.FAILED);
   assert.equal(failed.tone, TONE.BAD);

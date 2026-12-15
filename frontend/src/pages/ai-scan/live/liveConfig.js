@@ -12,6 +12,12 @@ const num = (value, fallback) => {
 };
 
 export const MAX_GROUP = 6;
+// The six-chicken rule is applied by the backend to VERIFIED chickens. A live box is only a candidate (a bucket or a
+// stand can be one), so a few more than six candidates must still allow a verification capture. Beyond these the
+// frame is too crowded to be worth verifying. They are experimental defaults that mirror the backend's
+// live_candidate_limit; never a claim that more than six chickens can be assessed.
+export const VERIFY_LIMIT = 12;
+export const SINGLE_VERIFY_LIMIT = 3;
 
 /** The detector. Swapping in another model (e.g. a future one) means changing this block only. */
 export const MODEL = {
@@ -54,6 +60,7 @@ export const TRACK = {
   centroidMaxDiagFraction: 0.5, // fallback match: centres closer than this x the box diagonal
   confirmHits: 2,               // a chicken counts only after being seen in this many inferences
   maxMisses: 3,                 // ...and is dropped after this many missed inferences
+  displayMisses: 1,             // a chicken missed this many checks in a row (occlusion, blur) stays on screen
   smoothing: 0.6,               // weight of the newest box when smoothing (1 = no smoothing)
 };
 
@@ -64,6 +71,9 @@ export const QUALITY = {
   maxTrackDrift: 0.04,      // box centre drift per check, as a fraction of the frame diagonal
   maxOverlapIou: 0.2,
   maxOverlapShare: 0.3,     // share of the smaller box covered by another
+  // A cut-off or overlapping box is an INDIVIDUAL problem (shown on that box only). It blocks automatic capture
+  // only when it affects at least this share of the boxes; fewer is advisory because it may be a false positive.
+  problemShareBlock: 0.5,
   edgeMargin: 0.012,        // box this close to the frame edge counts as cut off
   // Long side of the typical box as a share of the frame's SHORT side, by group size (proxy for distance).
   sizeBands: [
@@ -86,12 +96,19 @@ export const MESSAGE_HOLD = 2;
 
 export const GUIDANCE = {
   NO_CHICKEN: { text: 'Point your camera at the chickens', tone: 'neutral' },
-  LOW_LIGHT: { text: 'Find better lighting', tone: 'warn' },
-  HOLD_STEADY: { text: 'Hold camera steady', tone: 'warn' },
-  TOO_MANY: { text: `Scan up to ${MAX_GROUP} chickens at a time.`, tone: 'bad' },
-  TOO_MANY_SINGLE: { text: 'Keep only one chicken in the frame', tone: 'bad' },
-  MOVE_CLOSER: { text: 'Move closer', tone: 'warn' },
-  MOVE_BACK: { text: 'Move back', tone: 'warn' },
-  KEEP_SEPARATED: { text: 'Keep chickens separated', tone: 'warn' },
+  LOW_LIGHT: { text: 'Improve the lighting', tone: 'warn' },
+  HOLD_STEADY: { text: 'Hold the camera steady', tone: 'warn' },
+  TOO_MANY: { text: `Scan up to ${MAX_GROUP} chickens at a time.`, tone: 'warn' },
+  TOO_MANY_SINGLE: { text: 'Keep only one chicken in the frame', tone: 'warn' },
+  MOVE_CLOSER: { text: 'Move a little closer', tone: 'warn' },
+  MOVE_BACK: { text: 'Move back slightly', tone: 'warn' },
+  KEEP_SEPARATED: { text: 'Give chickens more space', tone: 'warn' },
+  // Advisory: shown, but they do not stop a capture (the backend verifies what is really there).
+  KEEP_VISIBLE: { text: 'Keep all chickens in view', tone: 'warn' },
+  GIVE_SPACE: { text: 'Give chickens a little more space', tone: 'neutral' },
+  NEEDS_VERIFICATION: { text: 'Some detections need verification', tone: 'neutral' },
   READY: { text: 'Ready to scan', tone: 'ok' },
 };
+
+/** Codes that allow (automatic) capture for BACKEND verification. This is not "measurement ready". */
+export const CAPTURE_CODES = ['READY', 'KEEP_VISIBLE', 'GIVE_SPACE', 'NEEDS_VERIFICATION'];

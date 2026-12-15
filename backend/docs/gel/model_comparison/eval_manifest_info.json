@@ -1,0 +1,65 @@
+{
+  "seed": 20261215,
+  "images_indexed": 2598,
+  "near_duplicate_pairs_found": 325,
+  "near_dup_hamming_max": 6,
+  "components": 383,
+  "camera_days": 408,
+  "largest_component_images": 190,
+  "selected": {
+    "dev": 120,
+    "test": 150
+  },
+  "selected_groups": {
+    "dev_camera_days": 92,
+    "test_camera_days": 103,
+    "dev_components": 92,
+    "test_components": 93
+  },
+  "component_overlap_dev_test": 0,
+  "camera_day_overlap_dev_test": 0,
+  "orig_split_mix": {
+    "dev": {
+      "train": 82,
+      "valid": 22,
+      "test": 16
+    },
+    "test": {
+      "train": 103,
+      "valid": 31,
+      "test": 16
+    }
+  },
+  "per_group_cap": 2,
+  "quota": {
+    "dev": {
+      "0": 6,
+      "1": 10,
+      "2": 10,
+      "3": 10,
+      "4": 10,
+      "5": 10,
+      "6": 10,
+      "7-15": 14,
+      "16-40": 14,
+      "41-100": 14,
+      ">100": 12
+    },
+    "test": {
+      "0": 8,
+      "1": 12,
+      "2": 12,
+      "3": 12,
+      "4": 12,
+      "5": 12,
+      "6": 12,
+      "7-15": 18,
+      "16-40": 18,
+      "41-100": 18,
+      ">100": 16
+    }
+  },
+  "shortfall": {},
+  "manifest_sha256": "4eae15c6e4bb8faef5a1c2b6bcd17f0f29c8d466d2e0279b49e20ea320a1eb18",
+  "note": "Pools are split by connected component (camera-day + near-duplicate + exact-duplicate links), so no related frames sit on both sides. The official GEL splits are recorded in orig_split for provenance and were NOT used for selection."
+}

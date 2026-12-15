@@ -158,6 +158,8 @@ SCAN_MESSAGES = {
     "SEARCHING": "Position the chicken inside the frame.",
     "TOO_MANY": "Scan up to {max} chickens at a time.",
     "POSSIBLE_MISSED": "Some chickens may have been missed. Try another scan.",
+    "UNVERIFIED": "Unable to verify all chickens. Please scan again.",
+    "NEEDS_CHECK": "Some detections need verification.",
     "JUST_RIGHT": "Just right — Ready to capture.",
     "READY_TO_CAPTURE": "Ready to capture.",
     "BLURRY": "Hold the camera steady.",
@@ -183,6 +185,7 @@ UPLOAD_MESSAGES = {
     "NO_CHICKEN": "No chicken detected. Try a clearer photo.",
     "TOO_MANY": "Scan up to {max} chickens at a time.",
     "POSSIBLE_MISSED": "Some chickens may have been missed. Try another scan.",
+    "UNVERIFIED": "Unable to verify all chickens. Upload another photo with every chicken in clear view.",
 }
 
 # --------------------------------------------------------------------------- errors

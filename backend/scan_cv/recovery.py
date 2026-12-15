@@ -73,21 +73,24 @@ def corroborated(weak: list[dict], independent: list[dict], params: ScanParams) 
 
 
 def recover(image, boxes: list[dict], weak: list[dict], params: ScanParams, *, tiled_detector=None,
-            merge=None) -> tuple[list[dict], dict]:
+            merge=None, force_reasons: list[str] | None = None) -> tuple[list[dict], dict]:
     """Returns (boxes, info). `tiled_detector(image, params) -> (boxes, info)` and `merge(boxes, params)` default to
-    the detector module's tiling; they are injectable so the logic can be tested without a model."""
+    the detector module's tiling; they are injectable so the logic can be tested without a model.
+
+    `force_reasons` lets another verifier (the vision check) ask for a second look; it only adds a reason, so every
+    bound (tile count, time budget, minimum image size) still applies and boxes still come from the detector."""
     from . import detector
     tiled_detector = tiled_detector or detector.detect_tiled
     merge = merge or detector.merge_boxes
     height, width = image.shape[:2]
-    reasons = signals(boxes, weak, width, height, params)
+    reasons = signals(boxes, weak, width, height, params) + [r for r in (force_reasons or [])]
     info = {"triggered": False, "reasons": reasons, "original_count": len(boxes), "tiles": 0, "added": 0,
             "promoted": 0, "timed_out": False, "refused": False, "skipped": None, "unresolved": []}
     if not reasons:
         return boxes, info
     if max(width, height) < params.recovery_min_side:
         info["skipped"] = "image_too_small_to_tile"
-        info["unresolved"] = [r for r in reasons if r in ("weak_candidates", "at_group_limit")]
+        info["unresolved"] = [r for r in reasons if r in ("weak_candidates", "at_group_limit", "vision_suspects_missed")]
         return boxes, info
     info["triggered"] = True
     # One tiled pass at the weak floor: confident tile boxes are added, weaker ones are used only as corroboration.
@@ -95,7 +98,7 @@ def recover(image, boxes: list[dict], weak: list[dict], params: ScanParams, *, t
     tiled, tinfo = tiled_detector(image, dataclasses.replace(params, min_confidence=floor))
     info.update(tiles=tinfo.get("tiles", 0), timed_out=bool(tinfo.get("timed_out")), refused=bool(tinfo.get("refused")))
     if not tiled:
-        info["unresolved"] = [r for r in reasons if r in ("weak_candidates", "at_group_limit")]
+        info["unresolved"] = [r for r in reasons if r in ("weak_candidates", "at_group_limit", "vision_suspects_missed")]
         return boxes, info
     strong_tiles = [t for t in tiled if t["confidence"] >= params.min_confidence]
     leftovers = [t for t in tiled if t["confidence"] < params.min_confidence]

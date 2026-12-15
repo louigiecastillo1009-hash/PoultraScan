@@ -21,7 +21,8 @@ from models.detected_chicken import DetectedChicken
 from models.chicken_image import ChickenImage
 from models.ai_prediction import AIPrediction
 from models.scan_photo import ScanPhoto
-from services.scan_validation_service import prepare_image, normalise_mode, rejection_message, _vision_check
+from services.scan_validation_service import (prepare_image, normalise_mode, rejection_message, _vision_check,
+                                              _object_check)
 from scan_cv.config import load_params
 from scan_cv.detector import DetectorUnavailable
 from scan_cv.pipeline import analyze
@@ -51,7 +52,7 @@ class DetectionService:
         mode = normalise_mode(mode)
         prepared = prepare_image(image_bytes)
         try:
-            result = analyze(prepared, mode, verifier=_vision_check)
+            result = analyze(prepared, mode, verifier=_vision_check, object_verifier=_object_check)
         except DetectorUnavailable:
             raise HTTPException(
                 http_status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -64,7 +65,19 @@ class DetectionService:
         reason = rejection_message(result)
         if reason:
             raise ImageQualityError(reason)
+        DetectionService._require_verified(result)
         return prepared, result
+
+    @staticmethod
+    def _require_verified(result: dict) -> None:
+        """Last line of defence before anything is saved: when object validation was active, every detection that
+        would become a chicken record must be a VERIFIED_CHICKEN. Rejected or unresolved objects never get this far
+        (the pipeline removes or blocks them); this makes that a hard guarantee instead of a convention."""
+        if not (result.get("object_validation") or {}).get("active"):
+            return
+        detections = result.get("detections") or []
+        if any((d.get("verification") or {}).get("state") != "VERIFIED_CHICKEN" for d in detections)                 or result.get("total_detected") != len(detections):
+            raise ImageQualityError(SCAN_MESSAGES["UNVERIFIED"])
 
     @staticmethod
     def _audit(validation: dict | None) -> dict | None:

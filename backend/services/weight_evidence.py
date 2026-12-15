@@ -52,6 +52,23 @@ def _quality_reason(quality: dict) -> str:
     return "IMAGE_UNUSABLE"
 
 
+def small_frame_allowed(chicken) -> bool:
+    """OPT-IN (SCAN_VISUAL_WEIGHT_MIN_CROP_PX, unset = off). The visual estimate does not use geometry, so a bird that is only
+    SMALL IN THE FRAME (the frame-share rule, TOO_FAR) may still be estimated when its own crop is large enough. Cut-off, obstructed
+    and too-close birds are never allowed. UNVALIDATED: no physical-weight evidence exists for this relaxation."""
+    try:
+        minimum = float(os.getenv("SCAN_VISUAL_WEIGHT_MIN_CROP_PX", "") or 0)
+    except ValueError:
+        return False
+    if minimum <= 0 or getattr(chicken, "validation_status", None) != "INSUFFICIENT_FRAMING":
+        return False
+    from services.measurement_status import validation_reason_code
+    if validation_reason_code(chicken) != "TOO_FAR":
+        return False
+    w, h = getattr(chicken, "bounding_box_width", None), getattr(chicken, "bounding_box_height", None)
+    return bool(w and h and min(float(w), float(h)) >= minimum)
+
+
 def assess(chicken, screening: dict | None = None) -> dict:
     """Can an AI weight estimate be shown? Only a SIGNIFICANT, RECOVERABLE capture problem withholds it, with the
     specific reason: unusable image (blur / lighting), wrong distance, part of the bird out of view or blocked.
@@ -61,7 +78,11 @@ def assess(chicken, screening: dict | None = None) -> dict:
     """
     basis = weight_basis(chicken)
     code = _VALIDATION.get(getattr(chicken, "validation_status", None))
+    if code and small_frame_allowed(chicken):
+        code = None
     if code:
+        from services.measurement_status import validation_reason_code
+        code = validation_reason_code(chicken)
         return {"sufficient": False, "reason": code, "basis": basis}
     quality = (screening or {}).get("image_quality") or {}
     if quality.get("usable") is False:

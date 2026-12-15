@@ -19,6 +19,7 @@ from typing import Callable
 from ai.config import Settings, load_settings
 from ai.providers import Provider, build_providers
 from ai.providers_errors import PROVIDER_LEVEL_FAILURES, ProviderError
+from ai.resilience import breaker, classify
 
 logger = logging.getLogger("ai.orchestrator")
 
@@ -131,7 +132,8 @@ class Orchestrator:
             if provider is None or not provider.supports(vision) or self.cooling_down(name):
                 continue
             for model in provider.models_for(vision):
-                if (name, model) not in avoid and not self._model_resting(name, model):
+                if ((name, model) not in avoid and not self._model_resting(name, model)
+                        and not breaker.is_open(name, model)):
                     out.append((provider, model))
         return out
 
@@ -160,6 +162,9 @@ class Orchestrator:
                 self._cool(provider.name, max(exc.retry_after or 0, self.settings.cooldown_s))
                 skipped_providers.add(provider.name)
                 continue
+            if not breaker.allow(provider.name, model):      # circuit open (quota / rate limit): spend nothing
+                last = "circuit_open"
+                continue
             if not budget.reserve():
                 last = "budget_exhausted"
                 break
@@ -171,16 +176,18 @@ class Orchestrator:
                                            max_tokens=max_tokens, images=images)
                 entry.update(prompt_tokens=result.prompt_tokens, output_tokens=result.output_tokens,
                              duration_ms=result.duration_ms, estimated_neurons=result.estimated_neurons)
+                breaker.success(provider.name, model)
                 value = validate(extract_json(result.text))   # untrusted until validated
                 self._record(budget, entry)
                 return TaskResult(True, value, provider.name, model, attempts=attempts)
             except ProviderError as exc:
                 entry["outcome"] = exc.kind
                 last = exc.kind
+                breaker.failure(provider.name, model, classify(exc, provider.name))
                 if exc.kind == "model_unavailable":
                     self._rest_model(provider.name, model)
                 if exc.kind in PROVIDER_LEVEL_FAILURES:
-                    long = exc.kind in ("payment", "auth")   # a bad key / free plan will not fix itself in a minute
+                    long = exc.kind in ("payment", "auth", "quota_daily")   # will not fix itself in a minute
                     self._cool(provider.name, max(exc.retry_after or 0, self.settings.long_cooldown_s if long
                                                   else self.settings.cooldown_s))
                     skipped_providers.add(provider.name)
@@ -216,6 +223,7 @@ class Orchestrator:
             return {
                 "agents_enabled": self.settings.agents_enabled,
                 "routes": self.settings.routes,
+                "circuits": breaker.snapshot(),      # open circuits (quota / rate limit) + per-model request accounting
                 "budgets": {"max_requests_per_scan": self.settings.max_requests_per_scan,
                             "max_attempts_per_task": self.settings.max_attempts_per_task,
                             "scan_time_budget_s": self.settings.scan_time_budget_s},

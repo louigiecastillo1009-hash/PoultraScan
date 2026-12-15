@@ -113,7 +113,7 @@ class ChatCompletionsProvider(Provider):
         status = response.status_code
         if status != 200:
             kind = ("auth" if status in (401, 403) else "payment" if status == 402
-                    else "quota" if status == 429 else "timeout" if status == 408
+                    else ("quota_daily" if _daily_quota(response) else "quota") if status == 429 else "timeout" if status == 408
                     else "model_unavailable" if status in (404, 410)
                     else "unavailable")
             raise ProviderError(kind, f"HTTP {status}", _retry_after(response))  # body not echoed
@@ -124,6 +124,18 @@ class ChatCompletionsProvider(Provider):
             raise ProviderError("invalid", "malformed response") from exc
         usage = body.get("usage") or {}
         return text, usage.get("prompt_tokens"), usage.get("completion_tokens")
+
+
+_DAILY_TOKENS = ("perday", "per_day", "per day", "per-day", "daily", "free-models-per-day")
+
+
+def _daily_quota(response) -> bool:
+    """429 body mentions a DAILY cap (OpenRouter 'free-models-per-day'). Classification only: the body is never logged."""
+    try:
+        text = response.text.lower()[:800]
+    except Exception:  # noqa: BLE001
+        return False
+    return any(t in text for t in _DAILY_TOKENS)
 
 
 # ---- Cloudflare Workers AI --------------------------------------------------------------------
@@ -285,7 +297,8 @@ class GeminiTextProvider(Provider):
             raise
         except Exception as exc:  # SDK errors: classify by text, never echo the message
             name = type(exc).__name__.lower() + " " + str(exc).lower()[:200]
-            kind = ("quota" if "429" in name or "quota" in name or "resource" in name
+            kind = (("quota_daily" if any(t in name for t in _DAILY_TOKENS) else "quota")
+                    if "429" in name or "quota" in name or "resource" in name
                     else "auth" if "401" in name or "403" in name or "api key" in name
                     else "timeout" if "timeout" in name or "deadline" in name
                     else "unavailable")

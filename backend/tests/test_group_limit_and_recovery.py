@@ -55,9 +55,28 @@ def test_zero_chickens_asks_for_another_scan(fake_detector):
 
 
 @pytest.mark.parametrize("n", [7, 8])
-def test_more_than_six_is_refused_but_every_detection_is_still_reported(fake_detector, n):
+def test_a_live_frame_with_a_few_extra_candidates_is_not_blocked_before_verification(fake_detector, n):
+    """Six chickens and a bucket look like 7 raw boxes. The live frame must still allow a verification capture; the
+    backend's VERIFIED count (not this raw count) decides whether the group is too large."""
     fake_detector(grid(n))
     result = pipeline.analyze(DATA, "multiple")
+    assert result["total_detected"] == n and len(result["detections"]) == n          # never truncated
+    assert result["guidance"]["code"] != "TOO_MANY_CHICKENS" and result["guidance"]["can_capture"] is True
+    assert result["guidance"]["notice_code"] == "NEEDS_VERIFICATION"
+    assert result["guidance"]["notice"] == "Some detections need verification."
+
+
+def test_a_live_frame_too_crowded_to_verify_is_still_refused(fake_detector):
+    fake_detector([box(10 + i * 75, 100, 75 + i * 75, 340) for i in range(13)])
+    result = pipeline.analyze(DATA, "multiple")
+    assert result["accepted"] is False and result["guidance"]["code"] == "TOO_MANY_CHICKENS"
+
+
+@pytest.mark.parametrize("n", [7, 8])
+def test_more_than_six_is_refused_but_every_detection_is_still_reported(fake_detector, n):
+    fake_detector(grid(n))
+    # A final photo (a verifier is given): the group rule applies and every detection is still reported.
+    result = pipeline.analyze(DATA, "multiple", verifier=lambda b: {"present": True, "count": n, "other": "", "clear_enough": True})
     # The detector is NOT truncated to six: the farmer is told to scan a smaller group, and all boxes are returned.
     assert result["total_detected"] == n and len(result["detections"]) == n
     assert result["accepted"] is False and result["group_limit"] == {"max": 6, "detected": n, "exceeded": True}
@@ -68,7 +87,8 @@ def test_more_than_six_is_refused_but_every_detection_is_still_reported(fake_det
 
 def test_group_limit_is_configurable_not_hardcoded(fake_detector):
     fake_detector(grid(4))
-    result = pipeline.analyze(DATA, "multiple", params=ScanParams(max_group_size=3))
+    result = pipeline.analyze(DATA, "multiple", params=ScanParams(max_group_size=3),
+                              verifier=lambda b: {"present": True, "count": 4, "other": "", "clear_enough": True})
     assert result["accepted"] is False and result["guidance"]["message"] == "Scan up to 3 chickens at a time."
 
 

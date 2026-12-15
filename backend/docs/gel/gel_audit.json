@@ -1,0 +1,99 @@
+{
+  "root": "datasets/GEL",
+  "splits": {
+    "train": {
+      "images": 1819,
+      "labels": 1819,
+      "images_without_label": 0,
+      "labels_without_image": 0
+    },
+    "valid": {
+      "images": 520,
+      "labels": 520,
+      "images_without_label": 0,
+      "labels_without_image": 0
+    },
+    "test": {
+      "images": 259,
+      "labels": 259,
+      "images_without_label": 0,
+      "labels_without_image": 0
+    }
+  },
+  "problems": {
+    "train/rpi_20240516_1115_cam_19_secs_06_jpg.rf.7b1a3be3dadda34f7d2fa1e8ae0dafcc.jpg": [
+      "line 17: invalid row"
+    ],
+    "train/rpi_20240811_0535_cam_19_secs_04_jpg.rf.72fae1d14ada2189fbf5255bf0d9df4c.jpg": [
+      "line 1: invalid row"
+    ],
+    "train/rpi_20240811_1100_cam_12_secs_04_jpg.rf.e13f50ba422b22336cbece92b92d75a7.jpg": [
+      "line 50: invalid row"
+    ]
+  },
+  "meta": {
+    "data_yaml": "train: ../train/images\nval: ../valid/images\ntest: ../test/images\n\nnc: 1\nnames: ['chicken']\n\nroboflow:\n  workspace: gel\n  project: broiler-chicken-hh3fw\n  version: 8\n  license: CC BY 4.0\n  url: https://universe.roboflow.com/gel/broiler-chicken-hh3fw/dataset/8"
+  },
+  "totals": {
+    "images": 2598,
+    "chicken_boxes": 87570,
+    "empty_label_images": 131,
+    "image_sizes": {
+      "1280x1280": 2598
+    }
+  },
+  "chickens_per_image": {
+    "train": {
+      "mean": 33.8,
+      "median": 17,
+      "max": 267,
+      "share_1_to_6": 0.232,
+      "share_over_6": 0.717
+    },
+    "valid": {
+      "mean": 32.2,
+      "median": 18.0,
+      "max": 322,
+      "share_1_to_6": 0.219,
+      "share_over_6": 0.727
+    },
+    "test": {
+      "mean": 35.8,
+      "median": 21,
+      "max": 203,
+      "share_1_to_6": 0.201,
+      "share_over_6": 0.761
+    }
+  },
+  "box_area_fraction": {
+    "5": 0.0019,
+    "25": 0.0031,
+    "50": 0.004,
+    "75": 0.0048,
+    "95": 0.0062
+  },
+  "box_aspect_w_over_h": {
+    "5": 0.5591,
+    "50": 0.951,
+    "95": 1.6248
+  },
+  "exact_duplicate_groups": 1,
+  "near_duplicates": {
+    "pairs_within_same_bucket_search": 325,
+    "pairs_across_splits": 148,
+    "note": "bucketed dHash search: a LOWER BOUND on near duplicates"
+  },
+  "acquisition_groups": {
+    "parsed_groups(camera, day)": 398,
+    "unparsed_files": 10,
+    "groups_present_in_more_than_one_split": 267,
+    "cameras": 18,
+    "days": 28
+  },
+  "contact_sheets": [
+    "docs/gel\\gel_contact_sheet_1.jpg",
+    "docs/gel\\gel_contact_sheet_2.jpg",
+    "docs/gel\\gel_contact_sheet_3.jpg"
+  ],
+  "problem_count": 3
+}

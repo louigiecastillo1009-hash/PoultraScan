@@ -314,17 +314,20 @@ def observe_batch_openrouter(crop_images: list[bytes], prompt: str, parse):
     for index, img_bytes in enumerate(crop_images, start=1):
         content.append({"type": "text", "text": f"image_{index}"})
         content.append({"type": "image_url", "image_url": {"url": _image_to_data_url(img_bytes)}})
+    from ai.resilience import CircuitOpen, guarded
     for model_name in OPENROUTER_VISION_MODELS:
         try:
-            response = client.chat.completions.create(
-                model=model_name, messages=[{"role": "user", "content": content}],
+            response = guarded("openrouter", model_name, lambda m=model_name: client.chat.completions.create(
+                model=m, messages=[{"role": "user", "content": content}],
                 temperature=0.2, max_tokens=MAX_OUTPUT_TOKENS,
-            )
+            ))
             results = parse(response.choices[0].message.content, len(crop_images))
             usage = {"provider": "openrouter", "model": model_name, "requests": 1,
                      "prompt_tokens": getattr(response.usage, "prompt_tokens", None),
                      "output_tokens": getattr(response.usage, "completion_tokens", None)}
             return results, usage
+        except CircuitOpen:
+            continue
         except Exception as e:  # noqa: BLE001
             print(f"[OPENROUTER OBSERVE] Model '{model_name}' failed: {type(e).__name__}. Trying next model...")
     raise OpenRouterVisionError("All OpenRouter vision models failed to return usable observations.")

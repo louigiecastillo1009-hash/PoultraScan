@@ -21,6 +21,7 @@ import csv
 import json
 import os
 import random
+import re
 import shutil
 import sys
 import time
@@ -33,7 +34,10 @@ import pio_common as pc  # noqa: E402
 import v2_common as v2  # noqa: E402
 
 BACKEND = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DEFAULT_MIX = {"B": 0.5, "A": 0.4, "C": 0.1}
+# D = overhead / fixed-camera research imagery (e.g. GEL): SUPPLEMENTARY, deliberately a small share. A,B,C unchanged in meaning.
+DEFAULT_MIX = {"B": 0.5, "A": 0.25, "C": 0.1, "D": 0.15}
+# Training is blocked (reported, not enforced here) until enough side/angled (B) or app (C) photographs exist. HYPOTHESIS thresholds.
+MIN_SIDE_VIEW_TRAIN, MIN_SIDE_VIEW_VAL = 300, 50
 
 
 def parse_mix(text: str) -> dict:
@@ -132,18 +136,26 @@ def read_external_boxes(src: dict, root: str):
     img_dir = os.path.join(root, src.get("images_dir", "images"))
     cats = src.get("categories")
     if fmt == "yolo":
-        lab_dir = os.path.join(root, src.get("annotations", "labels"))
         keep = set(src.get("class_ids", [0]))
-        for name in pc.list_images(img_dir):
-            p = os.path.join(img_dir, name)
-            stem = os.path.splitext(name)[0]
-            lf = os.path.join(lab_dir, stem + ".txt")
-            im = cv2.imread(p)
-            if im is None:
-                continue
-            h, w = im.shape[:2]
-            text = open(lf, encoding="utf-8").read() if os.path.exists(lf) else ""
-            yield os.path.relpath(p, root), p, v2.yolo_text_to_xyxy(text, w, h, keep), stem + ".txt"
+        # `pool_splits` (e.g. ["train","valid","test"]) pools a Roboflow-style export so it can be RE-SPLIT by group
+        # instead of trusting the supplied, leaky split.
+        layouts = ([(os.path.join(root, sp, "images"), os.path.join(root, sp, "labels")) for sp in src["pool_splits"]]
+                   if src.get("pool_splits") else [(img_dir, os.path.join(root, src.get("annotations", "labels")))])
+        for idir, lab_dir in layouts:
+            for name in pc.list_images(idir):
+                p = os.path.join(idir, name)
+                stem = os.path.splitext(name)[0]
+                lf = os.path.join(lab_dir, stem + ".txt")
+                im = cv2.imread(p)
+                if im is None:
+                    continue
+                h, w = im.shape[:2]
+                text = open(lf, encoding="utf-8").read() if os.path.exists(lf) else ""
+                try:
+                    boxes = v2.yolo_text_to_xyxy(text, w, h, keep)
+                except ValueError:
+                    continue            # a malformed label file is dropped, never repaired
+                yield os.path.relpath(p, root), p, boxes, stem + ".txt"
     elif fmt == "coco":
         coco = json.load(open(os.path.join(root, src["annotations"]), encoding="utf-8"))
         per = v2.coco_to_boxes(coco, cats)
@@ -166,15 +178,17 @@ def read_external_boxes(src: dict, root: str):
 
 def collect_external(src: dict, out: str, args, rows_out: list, forbidden: dict, excluded: list):
     name, domain, verification = src["name"], src["domain"].upper(), src.get("verification", "source_curated")
-    if domain not in ("B", "C"):
-        raise SystemExit(f"{name}: domain must be B or C")
+    if domain not in ("B", "C", "D"):
+        raise SystemExit(f"{name}: domain must be B, C or D")
     if verification not in v2.TRAINABLE_VERIFICATIONS:
         raise SystemExit(f"{name}: verification '{verification}' is not allowed for training (unverified proposals are never trained on)")
     root = src["root"] if os.path.isabs(src["root"]) else os.path.join(BACKEND, src["root"])
     items, hashes, shas = {}, {}, {}
-    for rel, path, boxes, ann_id in read_external_boxes(src, root):
-        if not boxes and not src.get("include_negatives", False):
-            continue
+    candidates = [c for c in read_external_boxes(src, root) if c[2] or src.get("include_negatives", False)]
+    cap = int(src.get("max_images") or 0)
+    if cap and len(candidates) > cap:                     # deterministic subsample keeps a supplementary domain small
+        candidates = sorted(random.Random(args.seed).sample(candidates, cap), key=lambda c: c[0])
+    for rel, path, boxes, ann_id in candidates:
         im = cv2.imread(path, cv2.IMREAD_COLOR)
         if im is None:
             continue
@@ -188,6 +202,21 @@ def collect_external(src: dict, out: str, args, rows_out: list, forbidden: dict,
             excluded.append({"source": name, "image": b, "reason": "near-duplicate of an independent benchmark photograph"})
             items.pop(b), hashes.pop(b), shas.pop(b)
     comps = v2.near_duplicate_components(hashes, args.hash_distance, shas)
+    if src.get("group_regex"):
+        # acquisition-group leakage control: images sharing a camera/day (joined regex groups) are one unit, on top of near duplicates
+        pat, by_key = re.compile(src["group_regex"]), {}
+        uf = v2.UnionFind(sorted(comps))
+        comp_id = {k: c for c, ks in comps.items() for k in ks}
+        for k in items:
+            m = pat.search(os.path.basename(k))
+            if m:
+                key = "-".join(g for g in m.groups() if g) if m.groups() else m.group(0)
+                if key in by_key:
+                    uf.union(by_key[key], comp_id[k])
+                else:
+                    by_key[key] = comp_id[k]
+        merged = uf.components()
+        comps = {c: [k for cid in cids for k in comps[cid]] for c, cids in merged.items()}
     comp_split = v2.assign_groups_to_splits(comps, {"train": 1 - args.val_fraction - args.test_fraction, "val": args.val_fraction, "test": args.test_fraction}, args.seed)
     comp_of = {k: c for c, ks in comps.items() for k in ks}
     n = 0
@@ -247,7 +276,7 @@ def write_lists_and_yaml(out: str, rows: list, mix: dict, max_repeat: int):
     a = sorted(a, key=lambda r: r["sha256"])[: max(len(bc), 40)]
     with open(os.path.join(out, "val_selection.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n".join("./" + r["file"] for r in bc + a) + "\n")
-    for d in ("A", "B", "C"):
+    for d in ("A", "B", "C", "D"):
         for sp in ("val", "test"):
             sel = [r for r in by_split[sp] if r["domain"] == d]
             if sel:
@@ -295,7 +324,7 @@ def main() -> int:
     ap.add_argument("--out", default=os.path.join(BACKEND, "datasets", "prepared", "poultryscan_mixed_v2"))
     ap.add_argument("--sources", default="", help="JSON registry of domain B / C sources (see docs/PIO_V2_DATASET_RESEARCH.md)")
     ap.add_argument("--benchmark", default="", help="independent smartphone benchmark folder: excluded from training; near-duplicates are removed")
-    ap.add_argument("--mix", default="B=0.5,A=0.4,C=0.1", help="target training mixture (hypothesis, adjusted to availability)")
+    ap.add_argument("--mix", default="B=0.5,A=0.25,C=0.1,D=0.15", help="target training mixture (hypothesis, adjusted to availability)")
     ap.add_argument("--max-repeat", type=int, default=4)
     ap.add_argument("--original-max-side", type=int, default=1280)
     ap.add_argument("--crops-per-count", type=int, default=160)
@@ -328,6 +357,16 @@ def main() -> int:
         for src in json.load(open(args.sources, encoding="utf-8"))["sources"]:
             report["external"][src["name"]] = collect_external(src, out, args, rows, forbidden, excluded)
     plan = write_lists_and_yaml(out, rows, mix, args.max_repeat)
+    side = collections.Counter((r["split"]) for r in rows if r["domain"] in ("B", "C"))
+    blockers = []
+    if side["train"] < MIN_SIDE_VIEW_TRAIN:
+        blockers.append(f"only {side['train']} side-view/app training images (need >= {MIN_SIDE_VIEW_TRAIN}, domains B+C)")
+    if side["val"] < MIN_SIDE_VIEW_VAL:
+        blockers.append(f"only {side['val']} side-view/app validation images (need >= {MIN_SIDE_VIEW_VAL})")
+    if not forbidden:
+        blockers.append("no independent human-verified smartphone benchmark was supplied (--benchmark)")
+    report["training_readiness"] = {"ready": not blockers, "blockers": blockers,
+                                    "note": "GEL/PIO alone (overhead/fixed camera) must not be trained on exclusively: confirmed domain shift."}
     with open(os.path.join(out, "manifest.csv"), "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=v2.V2_COLUMNS)
         w.writeheader()
@@ -337,7 +376,7 @@ def main() -> int:
                    "excluded_as_benchmark_duplicates": excluded, "verification": verify(out, rows, forbidden, args.hash_distance),
                    "seconds": round(time.time() - t0)})
     v2.write_json(os.path.join(out, "preparation_report.json"), report)
-    print(json.dumps({k: report[k] for k in ("domain_A", "external", "mixture", "verification")}, indent=2, default=str))
+    print(json.dumps({k: report[k] for k in ("domain_A", "external", "mixture", "verification", "training_readiness")}, indent=2, default=str))
     return 1 if report["verification"]["problem_count"] else 0
 
 

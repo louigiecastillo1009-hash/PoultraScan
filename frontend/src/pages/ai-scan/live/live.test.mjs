@@ -3,10 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { AUTO_CAPTURE, DETECT, TRACK, QUALITY, MAX_GROUP } from './liveConfig.js';
+import { AUTO_CAPTURE, DETECT, TRACK, QUALITY, MAX_GROUP, VERIFY_LIMIT, SINGLE_VERIFY_LIMIT } from './liveConfig.js';
 import { decodeOutput, iou, letterboxParams, nms, rgbaToTensor } from './yolo.js';
 import { createTracker, update } from './tracker.js';
-import { createShown, evaluate, smooth } from './guidance.js';
+import { boxProblems, createShown, evaluate, smooth } from './guidance.js';
 import { createAutoCapture, step } from './autoCapture.js';
 
 const FRAME = { width: 1920, height: 1080 };
@@ -145,12 +145,12 @@ test('no chicken -> point the camera at the chickens', () => {
 });
 
 test('lighting problems are reported before anything else', () => {
-  assert.equal(ev(tracks([boxAt(0.5, 0.5, 0.3, 0.6)]), { brightness: 20, motion: 0 }).message, 'Find better lighting');
+  assert.equal(ev(tracks([boxAt(0.5, 0.5, 0.3, 0.6)]), { brightness: 20, motion: 0 }).message, 'Improve the lighting');
   assert.equal(ev([], { brightness: 20, motion: 0 }).code, 'LOW_LIGHT');
 });
 
 test('movement -> hold camera steady (frame motion or track drift)', () => {
-  assert.equal(ev(tracks([boxAt(0.5, 0.5, 0.3, 0.6)]), { brightness: 120, motion: 30 }).message, 'Hold camera steady');
+  assert.equal(ev(tracks([boxAt(0.5, 0.5, 0.3, 0.6)]), { brightness: 120, motion: 30 }).message, 'Hold the camera steady');
   const drifting = tracks([boxAt(0.5, 0.5, 0.3, 0.6)]);
   drifting[0].drift = QUALITY.maxTrackDrift + 0.05;
   assert.equal(ev(drifting).code, 'HOLD_STEADY');
@@ -161,7 +161,7 @@ test('a single well framed chicken is ready', () => {
 });
 
 test('too small -> move closer; too large -> move back; cut off at the edge -> move back', () => {
-  assert.equal(ev(tracks([boxAt(0.5, 0.5, 0.06, 0.15)])).message, 'Move closer');
+  assert.equal(ev(tracks([boxAt(0.5, 0.5, 0.06, 0.15)])).message, 'Move a little closer');
   assert.equal(ev(tracks([boxAt(0.5, 0.5, 0.5, 0.97)])).code, 'MOVE_BACK');
   assert.equal(ev(tracks([boxAt(0.05, 0.5, 0.2, 0.5)])).code, 'MOVE_BACK');
 });
@@ -175,15 +175,23 @@ test('size bands follow the group size (proxy for the proposed 1 m / 1.5 m / 2 m
 
 test('overlapping chickens -> keep chickens separated', () => {
   const t = tracks([boxAt(0.4, 0.5, 0.25, 0.6), boxAt(0.5, 0.5, 0.25, 0.6)]);
-  assert.equal(ev(t).message, 'Keep chickens separated');
+  assert.equal(ev(t).message, 'Give chickens more space');
 });
 
-test('more than six confirmed chickens asks for a smaller group and is never ready', () => {
-  const seven = tracks(Array.from({ length: 7 }, (_, i) => boxAt(0.08 + i * 0.13, 0.5, 0.09, 0.4)));
-  const g = ev(seven);
+test('a frame too crowded to verify asks for a smaller group and is never ready', () => {
+  const crowd = tracks(Array.from({ length: VERIFY_LIMIT + 1 }, (_, i) => boxAt(0.04 + i * 0.07, 0.5, 0.06, 0.4)));
+  const g = ev(crowd);
   assert.equal(g.code, 'TOO_MANY');
   assert.equal(g.message, `Scan up to ${MAX_GROUP} chickens at a time.`);
   assert.equal(g.ready, false);
+});
+
+test('six chickens and a bucket (seven candidates) still allow a verification capture', () => {
+  const seven = tracks(Array.from({ length: 7 }, (_, i) => boxAt(0.1 + (i % 4) * 0.22, 0.3 + Math.floor(i / 4) * 0.4, 0.14, 0.3)));
+  const g = ev(seven);
+  assert.equal(g.code, 'NEEDS_VERIFICATION');
+  assert.equal(g.message, 'Some detections need verification');
+  assert.equal(g.ready, true);                         // the BACKEND decides whether the verified count is too many
 });
 
 test('exactly six separated chickens can be ready', () => {
@@ -256,7 +264,9 @@ test('hold window is within the specified 1-2 second range', () => {
 // ------------------------------------------------------------------ single mode + message smoothing
 test('single-chicken mode asks for one chicken when two are confirmed', () => {
   const two = tracks([boxAt(0.25, 0.5, 0.25, 0.6), boxAt(0.75, 0.5, 0.25, 0.6)]);
-  const g = evaluate({ confirmed: two, frame: FRAME, metrics: GOOD, maxGroup: 1 });
+  assert.equal(evaluate({ confirmed: two, frame: FRAME, metrics: GOOD, maxGroup: 1 }).code, 'NEEDS_VERIFICATION');
+  const crowd = tracks(Array.from({ length: SINGLE_VERIFY_LIMIT + 1 }, (_, i) => boxAt(0.15 + i * 0.22, 0.5, 0.18, 0.6)));
+  const g = evaluate({ confirmed: crowd, frame: FRAME, metrics: GOOD, maxGroup: 1 });
   assert.equal(g.code, 'TOO_MANY_SINGLE');
   assert.equal(g.message, 'Keep only one chicken in the frame');
 });
@@ -273,4 +283,69 @@ test('the shown instruction changes only after consecutive agreeing checks, exce
   assert.equal(s.shown.code, 'MOVE_CLOSER');
   const urgent = smooth(smooth(createShown(), ready), { code: 'TOO_MANY', message: 'Scan up to 6 chickens at a time.' });
   assert.equal(urgent.shown.code, 'TOO_MANY'); // immediate
+});
+
+// ------------------------------------------------------------------ provisional candidates, readiness, tracking
+test('one cut-off box among several is a problem of that box, not of the whole scene', () => {
+  const t = tracks([boxAt(0.2, 0.5, 0.2, 0.5), boxAt(0.5, 0.5, 0.2, 0.5), boxAt(0.8, 0.5, 0.2, 0.5), boxAt(0.95, 0.5, 0.2, 0.5)]);
+  const g = ev(t);
+  assert.equal(g.code, 'KEEP_VISIBLE');
+  assert.equal(g.ready, true);                         // a likely false positive at the edge must not block capture
+  assert.deepEqual(g.boxProblems, { 4: 'cut' });       // ...and only that box carries a warning
+});
+
+test('when most boxes are cut off the whole frame is told once to move back', () => {
+  const t = tracks([boxAt(0.05, 0.5, 0.2, 0.5), boxAt(0.5, 0.5, 0.2, 0.5), boxAt(0.95, 0.5, 0.2, 0.5)].map((b, i) => (i === 1 ? b : b)));
+  t.push(...tracks([boxAt(0.5, 0.97, 0.2, 0.2)]).map((x) => ({ ...x, label: 4 })));
+  const g = ev(t);
+  assert.equal(g.code, 'MOVE_BACK');
+  assert.equal(g.ready, false);
+});
+
+test('overlapping neighbours in a huddle are advisory, not a refusal', () => {
+  const t = tracks([boxAt(0.1, 0.5, 0.14, 0.45), boxAt(0.26, 0.5, 0.14, 0.45), boxAt(0.5, 0.5, 0.14, 0.45),
+    boxAt(0.58, 0.5, 0.14, 0.45), boxAt(0.85, 0.5, 0.14, 0.45)]);
+  const g = ev(t);
+  assert.equal(g.code, 'GIVE_SPACE');                  // two of five overlap: a hint, not a refusal (real birds huddle)
+  assert.equal(g.ready, true);
+  assert.deepEqual(Object.keys(g.boxProblems).sort(), ['3', '4']);
+});
+
+test('boxProblems flags nothing for well separated, fully visible chickens', () => {
+  assert.deepEqual(boxProblems(tracks([boxAt(0.25, 0.5, 0.2, 0.5), boxAt(0.7, 0.5, 0.2, 0.5)])), {});
+});
+
+test('a verified-chicken claim is never made live: guidance has no verified state', () => {
+  const codes = new Set();
+  for (let n = 0; n <= VERIFY_LIMIT + 1; n += 1) {
+    const t = tracks(Array.from({ length: n }, (_, i) => boxAt(0.06 + (i % 6) * 0.15, 0.3 + Math.floor(i / 6) * 0.4, 0.12, 0.3)));
+    codes.add(ev(t).code);
+  }
+  for (const code of codes) assert.ok(!/VERIFIED/.test(code), code);
+});
+
+test('a stationary object that is detected on every frame stays a provisional candidate', () => {
+  let state = createTracker();
+  let out;
+  for (let i = 0; i < 40; i += 1) { out = update(state, [det(0.4, 0.4, 0.2, 0.3)], TRACK); state = out.state; }
+  const g = ev(out.confirmed);
+  assert.equal(out.confirmed.length, 1);
+  assert.notEqual(g.code, 'VERIFIED');                 // stability is not identity: only the backend can verify
+  assert.equal(out.confirmed[0].verified, undefined);
+});
+
+test('a chicken hidden for one check stays on screen; after longer it disappears and its label is kept for a while', () => {
+  const h = run([[det(0.1, 0.1)], [det(0.1, 0.1)], [], []]);
+  assert.equal(h[2].confirmed.length, 1);              // one missed check: still shown (no flicker)
+  assert.equal(h[3].confirmed.length, 0);              // two missed checks: not shown, never counted
+  assert.equal(h[3].tracks.length, 1);                 // but remembered, so it comes back with the same label
+  const back = run([[det(0.1, 0.1)], [det(0.1, 0.1)], [], [], [det(0.1, 0.1)]]);
+  assert.equal(back[4].confirmed[0].label, 1);
+});
+
+test('a chicken that leaves the frame is dropped and not counted for ever', () => {
+  const gone = Array.from({ length: TRACK.maxMisses + 2 }, () => []);
+  const h = run([[det(0.1, 0.1)], [det(0.1, 0.1)], ...gone]);
+  assert.equal(h.at(-1).tracks.length, 0);
+  assert.equal(h.at(-1).confirmed.length, 0);
 });

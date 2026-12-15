@@ -41,7 +41,11 @@ class ScanParams:
     tile_max_box_fraction: float = 0.60   # a box covering most of a tile is not a small bird
     small_box_fraction: float = 0.10      # auto-tile when typical box long side < this x image long side
     # --- group scanning (application-level rule, applied AFTER detection; never truncates detector output) ---
-    max_group_size: int = 6               # more than this many detected chickens => ask for a smaller group
+    max_group_size: int = 6               # more than this many VERIFIED chickens => ask for a smaller group
+    # Live (provisional) frames: raw detections are only candidates, so 7..live_candidate_limit boxes (e.g. six chickens
+    # and a bucket) still allow a verification capture; the backend then rules on the VERIFIED count. Beyond this the
+    # frame is simply too crowded to be worth verifying.
+    live_candidate_limit: int = 12
     # --- missed-detection recovery (multiple-chicken scans only; bounded, runs only when evidence suggests a miss) ---
     recovery_enabled: bool = True
     recovery_min_side: int = 900          # smaller photos are not tiled: a tile would be the whole image anyway
@@ -54,12 +58,28 @@ class ScanParams:
     segmentation: bool = True             # instance masks on submitted photos (backend features only)
     ai_verification: bool = True          # ask the vision model when the local evidence is unclear (never live)
     ai_verify_no_evidence: bool = True    # also ask when there is no local evidence at all (hard scenes)
+    # --- object validation (is each box really a chicken? see scan_cv/object_validation.py) ---
+    object_validation: bool = True        # final photos only; SCAN_OBJECT_VALIDATION=false restores the old behaviour
+    # On-device classifier score that VERIFIES a crop locally. Measured on 178 labelled photos: 2 of 103 non-chicken
+    # boxes reach 0.5-0.85, while it scores most real chickens near 0, so it can verify but never reject.
+    object_local_accept: float = 0.70
+    object_duplicate_iou: float = 0.85    # near-identical boxes only: overlapping chickens are never merged here
+    object_batch_max: int = 16            # candidates per batched vision request
+    object_recheck_max: int = 3           # wider-context second looks per scan (uncertain + contested rejections)
+    object_reject_recheck_conf: float = 0.85  # a vision rejection of a box this confident is re-checked once
+    object_context_expand: float = 0.5    # second-look crop = box + this share of its size on every side
     # --- display box (visual only; never used for measurements) ---
     display_padding: float = 0.08         # expand each side by this share of the box size
     # Smaller than this (short side, analysed pixels) a bird can be counted but not measured or assessed.
     min_analysis_side_px: float = 64.0
     # --- framing (image-space only; NOT physical distance) ---
-    min_box_area_fraction: float = 0.04   # bird smaller than this share of frame => frame too far
+    min_box_area_fraction: float = 0.04   # bird smaller than this share of frame => frame too far ...
+    # ... UNLESS the bird still has this many pixels on its short side. A frame-share rule is resolution-blind: in a group
+    # photo from a high-resolution phone a bird at 2% of the frame is still hundreds of pixels wide, and the crop sent to the
+    # vision model is capped at 768 px anyway. DISABLED BY DEFAULT (1e9): on the 201-photo evaluation set (all <=1000 px) it
+    # changed 0 statuses, and no physical-weight evidence exists, so it is an unvalidated candidate. Opt in with
+    # SCAN_MIN_FRAMING_SIDE_PX=224 only after testing on real high-resolution phone photos.
+    min_framing_side_px: float = 1e9
     max_box_area_fraction: float = 0.85   # larger => frame too close
     # Chicken fills the picture => "too close" (checked before "cut off"). EXPERIMENTAL; tune on farm photos.
     too_close_area_fraction: float = 0.60        # box covers more than this share of the frame
