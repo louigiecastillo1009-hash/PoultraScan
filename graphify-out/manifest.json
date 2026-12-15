@@ -906,9 +906,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/TotalsFooter.jsx": {
-    "mtime": 1797294149.3918524,
-    "seen": 1797294209.7587285,
-    "ast_hash": "c40b8f6c22f92cf85365172e2c6552a0",
+    "mtime": 1797331201.0123727,
+    "seen": 1797331460.2510111,
+    "ast_hash": "ddbadead24bb27b6f6caab6216d54916",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/index.js": {
@@ -6186,9 +6186,9 @@
     "semantic_hash": ""
   },
   "backend/services/fat_oil_engine.py": {
-    "mtime": 1797136315.2424135,
-    "seen": 1797136862.1070704,
-    "ast_hash": "af2d10a3406e8743cea5486acaa936e0",
+    "mtime": 1797331129.0853646,
+    "seen": 1797331460.2163265,
+    "ast_hash": "7774d6c010f2d4793894a517cdca853f",
     "semantic_hash": ""
   },
   "backend/services/fat_oil_training.py": {
@@ -6318,21 +6318,21 @@
     "semantic_hash": ""
   },
   "backend/tests/test_fat_oil_allometric.py": {
-    "mtime": 1797136639.6983626,
-    "seen": 1797136862.1129365,
-    "ast_hash": "ab534b162ea62e4caa14e89f19d490c6",
+    "mtime": 1797331468.1411524,
+    "seen": 1797331589.571613,
+    "ast_hash": "c6812390a687123fc5f59dc935157190",
     "semantic_hash": ""
   },
   "frontend/src/utils/scanPresentation.js": {
-    "mtime": 1797296858.150988,
-    "seen": 1797296952.315061,
-    "ast_hash": "a550bc9ec8864e25ddbb5c1f016632bf",
+    "mtime": 1797331542.878733,
+    "seen": 1797331589.6379914,
+    "ast_hash": "943c4a40d43b93368904622faf788628",
     "semantic_hash": ""
   },
   "frontend/src/utils/scanPresentation.test.mjs": {
-    "mtime": 1797296858.1545067,
-    "seen": 1797296952.315068,
-    "ast_hash": "9934986a49ebf3a7f5162b8b56b26c66",
+    "mtime": 1797331563.2698522,
+    "seen": 1797331589.6379962,
+    "ast_hash": "064c3049bcc822a1625c93c5baf4f62f",
     "semantic_hash": ""
   },
   "backend/docs/DISTANCE_ROBUSTNESS.md": {
@@ -6342,9 +6342,9 @@
     "semantic_hash": ""
   },
   "backend/docs/FAT_OIL_ALLOMETRIC.md": {
-    "mtime": 1797137269.121241,
-    "seen": 1797137276.5531707,
-    "ast_hash": "6326b9aa786772acbf5f1d47791f5c10",
+    "mtime": 1797331139.9546337,
+    "seen": 1797331460.2809844,
+    "ast_hash": "1ea4c41125e198b89282a6a35f9d652b",
     "semantic_hash": ""
   },
   "backend/scripts/benchmark_fat_oil_architectures.py": {
@@ -6420,9 +6420,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ChickenDetails.jsx": {
-    "mtime": 1797296858.1585429,
-    "seen": 1797296952.2352624,
-    "ast_hash": "648a60abe68cf56b5413dc09ee5be952",
+    "mtime": 1797331542.8807423,
+    "seen": 1797331589.5955284,
+    "ast_hash": "b843ef7709a5f8672d22632768903de6",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/HealthBadge.jsx": {
@@ -7182,9 +7182,9 @@
     "semantic_hash": ""
   },
   "backend/docs/RELEASE_RENDER_AND_LICENSES.md": {
-    "mtime": 1797326145.047932,
-    "seen": 1797327558.653398,
-    "ast_hash": "988236953b65d11d51834b91e6b51b9d",
+    "mtime": 1797331129.0873773,
+    "seen": 1797331460.2831593,
+    "ast_hash": "7072ad96b86a2eb191585fb36ea546f9",
     "semantic_hash": ""
   },
   "backend/ai/resilience.py": {
@@ -7229,12 +7229,6 @@
     "ast_hash": "48e33906f94ae6a73b5a58f5cd3bad6b",
     "semantic_hash": ""
   },
-  "backend/docs/gel/model_comparison/dumps/original_test.json": {
-    "mtime": 1797328799.5802753,
-    "seen": 1797329178.4896886,
-    "ast_hash": "3e43f262901c091422d801f45fb4abc9",
-    "semantic_hash": ""
-  },
   "backend/docs/gel/model_comparison/frozen_config.json": {
     "mtime": 1797328695.5778818,
     "seen": 1797329178.4898748,
@@ -7263,6 +7257,18 @@
     "mtime": 1797329140.1410398,
     "seen": 1797329178.6115882,
     "ast_hash": "40c807f762dad3bfad004e6a441a5b2e",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_extrapolation_default_on.py": {
+    "mtime": 1797331140.0433385,
+    "seen": 1797331460.2241523,
+    "ast_hash": "d5e7aa4a135f72c996923cc6e46cf332",
+    "semantic_hash": ""
+  },
+  "backend/docs/V2_FINAL_STRATEGY.md": {
+    "mtime": 1797329999.9754777,
+    "seen": 1797331460.2831633,
+    "ast_hash": "605c2dda2f94c8635c627376a1f66f43",
     "semantic_hash": ""
   },
   "backend/package-lock.json": {

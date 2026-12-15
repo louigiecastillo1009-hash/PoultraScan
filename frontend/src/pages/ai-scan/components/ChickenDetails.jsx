@@ -2,6 +2,7 @@ import { MdOutlinePets } from 'react-icons/md';
 
 import HealthScreeningPanel from './HealthScreeningPanel';
 import MeasurementEditor from './MeasurementEditor';
+import { estimateCaveats } from '../../../utils/scanPresentation';
 import { figuresOf, weightNote } from './chickenFigures';
 
 function Row({ label, children }) {
@@ -58,6 +59,9 @@ export default function ChickenDetails({ chicken, onMeasurementSaved }) {
             <span className="text-xs text-muted">
               Fat and oil are estimates of potential extraction results, not direct measurements.
             </span>
+            {estimateCaveats(chicken).map((text) => (
+              <span key={text} className="mt-1 block text-xs text-warn">{text}</span>
+            ))}
           </Row>
         )}
         <Row label="Market">

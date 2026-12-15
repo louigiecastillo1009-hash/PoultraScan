@@ -1,8 +1,12 @@
-import { formatWholeEstimate, healthState, oneDecimal } from '../../../utils/scanPresentation';
+import { authoritativeFatG, formatWholeEstimate, healthState, oneDecimal } from '../../../utils/scanPresentation';
 
-function Stat({ label, children, note }) {
+// "3 of 5 chickens": a partial total is never presented as a complete one.
+export const coverageNote = (count, total) =>
+  count === total ? `All ${total} chickens` : `${count} of ${total} chickens`;
+
+function Stat({ label, children, note, wide }) {
   return (
-    <div className="min-w-0 bg-paper px-4 py-3">
+    <div className={`min-w-0 bg-paper px-4 py-3${wide ? ' col-span-2' : ''}`}>
       <dt className="text-xs font-medium text-muted">{label}</dt>
       <dd className="mt-0.5 text-xl font-semibold leading-tight tabular-nums text-ink">{children}</dd>
       {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
@@ -15,7 +19,10 @@ function Stat({ label, children, note }) {
 export default function TotalsFooter({ chickens, totalWeight, totalOilMl, marketReadyCount = 0 }) {
   const hasWeight = chickens.some((chicken) => chicken.display_weight != null);
   const hasOil = chickens.some((chicken) => chicken.display_oil_ml != null);
-  const someWeightMissing = hasWeight && chickens.some((chicken) => chicken.display_weight == null);
+  const weightCount = chickens.filter((chicken) => chicken.display_weight != null).length;
+  const oilCount = chickens.filter((chicken) => chicken.display_oil_ml != null).length;
+  const fatValues = chickens.map(authoritativeFatG).filter((v) => v != null);
+  const totalFatG = fatValues.reduce((a, b) => a + b, 0);
   const weightIsAllUser = chickens.every(
     (chicken) => chicken.display_weight == null || ['user', 'scale'].includes(chicken.weight_source)
   );
@@ -42,7 +49,7 @@ export default function TotalsFooter({ chickens, totalWeight, totalOilMl, market
       </Stat>
       <Stat
         label="Total weight"
-        note={someWeightMissing ? 'Known weights only.' : undefined}
+        note={hasWeight ? coverageNote(weightCount, chickens.length) : undefined}
       >
         {hasWeight ? (
           <>
@@ -54,7 +61,21 @@ export default function TotalsFooter({ chickens, totalWeight, totalOilMl, market
           <span className="text-sm font-medium text-muted">Not available</span>
         )}
       </Stat>
-      <Stat label="Oil (est.)" note={`${marketReadyCount} of ${chickens.length} market ready`}>
+      <Stat label="Fat (est.)" note={fatValues.length ? coverageNote(fatValues.length, chickens.length) : undefined}>
+        {fatValues.length ? (
+          <>
+            {formatWholeEstimate(totalFatG) ?? '0'}
+            <span className="ml-1 text-sm font-medium text-muted">g</span>
+          </>
+        ) : (
+          <span className="text-sm font-medium text-muted">Not estimated</span>
+        )}
+      </Stat>
+      <Stat
+        wide
+        label="Oil (est.)"
+        note={`${hasOil ? `${coverageNote(oilCount, chickens.length)} · ` : ''}${marketReadyCount} of ${chickens.length} market ready`}
+      >
         {hasOil ? (
           <>
             {oilIsAllUser ? oneDecimal(totalOilMl) : (formatWholeEstimate(totalOilMl) ?? '0')}

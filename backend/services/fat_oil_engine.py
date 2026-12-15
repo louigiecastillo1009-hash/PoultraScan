@@ -45,8 +45,9 @@ def enabled() -> bool:
 
 
 def extrapolation_enabled() -> bool:
-    """Explicit opt-in (default OFF). Local development sets it in backend/.env; production must set it deliberately."""
-    return os.getenv("ENABLE_EXPERIMENTAL_FAT_OIL_EXTRAPOLATION", "false").strip().lower() in ("1", "true", "yes", "on")
+    """Default ON since the developer authorised it (2026-12-15). Set =false to roll back to the 1.6-2.5 kg research range.
+    Still bounded by the experimental range (0.8-3.4 kg) and the physical-consistency gate; always labelled experimental."""
+    return os.getenv("ENABLE_EXPERIMENTAL_FAT_OIL_EXTRAPOLATION", "true").strip().lower() in ("1", "true", "yes", "on")
 
 
 def _finite(v) -> bool:

@@ -13,7 +13,7 @@ No value is recorded here. Set values in the Render dashboard; never commit them
 | `SCAN_OBJECT_VALIDATION` | on | per-candidate chicken verification (rollback: `false`) |
 | `SCAN_ALLOW_LEGACY_VISUAL_WEIGHT` | `true` | unvalidated visual weight estimate; `false` also disables the weight-omission retry |
 | `SCAN_MIN_FRAMING_SIDE_PX` | disabled | optional pixel-based framing waiver (e.g. `224`); unvalidated, keep off |
-| `ENABLE_EXPERIMENTAL_FAT_OIL_EXTRAPOLATION` | `false` | 0.8-3.4 kg fat/oil extrapolation; keep off unless authorised |
+| `ENABLE_EXPERIMENTAL_FAT_OIL_EXTRAPOLATION` | `true` | 0.8-3.4 kg experimental fat/oil extrapolation (authorised 2026-12-15); `false` restores the 1.6-2.5 kg range |
 | `FAT_OIL_ESTIMATION_ENABLED` | `true` | fat and oil regression |
 | `CROP_MAX_PIXELS` | `768` | cap on crops sent to vision |
 | `AI_MAX_PARALLEL` | `3` | concurrent vision chunks (use `1`-`2` on a small instance) |

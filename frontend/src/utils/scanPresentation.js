@@ -128,7 +128,21 @@ export function fatView(chicken) {
   const research = chicken?.oil_method === 'research_regression' || chicken?.oil_method === 'allometric_regression';
   const value = formatWholeEstimate(authoritativeFatG(chicken));
   if (!research || chicken?.oil_source === 'user' || value == null) return null;
-  return { value, unit: 'g', badge: 'Research estimate' };
+  const extrapolated = chicken?.oil_method === 'allometric_regression' || chicken?.fat_oil?.is_extrapolated === true;
+  return { value, unit: 'g', badge: extrapolated ? 'Experimental estimate' : 'Research estimate' };
+}
+
+// Why fat/oil must be read cautiously: extrapolated beyond the five-chicken research range and/or built on an AI visual weight.
+export function estimateCaveats(chicken) {
+  const out = [];
+  const fo = chicken?.fat_oil || {};
+  if (chicken?.oil_method === 'allometric_regression' || fo.is_extrapolated === true) {
+    out.push('Fat and oil for this weight are experimental: extrapolated beyond the research range (1.6-2.5 kg) and not independently validated.');
+  }
+  if (chicken?.display_weight != null && !['scale', 'user'].includes(chicken?.weight_source) && chicken?.weight_method !== 'calibrated_regression') {
+    out.push('The weight is an AI visual estimate, not a measurement, so fat and oil inherit its uncertainty.');
+  }
+  return out;
 }
 
 

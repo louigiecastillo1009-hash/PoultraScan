@@ -40,7 +40,7 @@ test('in-range research oil is a research estimate; unavailable shows one messag
 });
 
 test('fat is an estimate of collected fat, shown only for research methods and never when oil is user-measured', () => {
-  assert.deepEqual(fatView(scan938), { value: '67', unit: 'g', badge: 'Research estimate' });
+  assert.deepEqual(fatView(scan938), { value: '67', unit: 'g', badge: 'Experimental estimate' });
   assert.equal(fatView({ display_fat_g: 10, oil_method: 'assumption' }), null);
   assert.equal(fatView({ ...scan938, oil_source: 'user' }), null);
 });
@@ -134,4 +134,40 @@ test('a Not Healthy chicken shows a short description built only from observed f
     healthConcern({ health_screening: { status: 'URGENT_VET_ASSESSMENT', observations: [{ status: 'OBSERVED', label: 'Visible wound' }] } }),
     /Visible wound\. See a veterinarian/
   );
+});
+
+// ---- a visual 1.4 kg weight: experimental extrapolation, disclosed -------------------------------------------------
+import { estimateCaveats } from './scanPresentation.js';
+
+const visual14 = {
+  weight_source: 'ai', weight_method: 'ai_visual', display_weight: 1.4, display_oil_ml: 39.4, display_fat_g: 133.2,
+  oil_method: 'allometric_regression',
+  fat_oil: { status: 'OK', raw_weight_kg: 1.4, processed_weight_kg: 1.4, display_weight_kg: 1.4, estimated_fat_g: 133.2,
+    estimated_oil_g: 35.9, estimated_oil_ml: 39.4, is_extrapolated: true, model_status: 'experimental' },
+};
+
+test('a visual 1.4 kg weight shows weight, fat and oil, all labelled experimental', () => {
+  assert.equal(weightText(visual14), '1.4');
+  assert.equal(fatView(visual14).badge, 'Experimental estimate');
+  assert.equal(oilView(visual14).kind, 'experimental');
+  assert.equal(oilView(visual14).badge, 'Experimental estimate');
+});
+
+test('Show More discloses both the extrapolation and the visual-weight uncertainty', () => {
+  const notes = estimateCaveats(visual14).join(' ');
+  assert.match(notes, /experimental/i);
+  assert.match(notes, /not independently validated/);
+  assert.match(notes, /AI visual estimate/);
+});
+
+test('in-range scale weights carry no caveats and fat stays a research estimate', () => {
+  assert.deepEqual(estimateCaveats(chicken6), []);
+  assert.equal(fatView(chicken6).badge, 'Research estimate');
+});
+
+test('a chicken without a weight never gets numbers or a fake zero', () => {
+  const none = { display_weight: null, display_oil_ml: null, oil_method: null, fat_oil: null };
+  assert.equal(fatView(none), null);
+  assert.equal(oilView(none).kind, 'unavailable');
+  assert.deepEqual(estimateCaveats(none), []);
 });

@@ -122,9 +122,11 @@ def test_flag_off_keeps_the_original_range_guard(monkeypatch):
     assert est(2.0)["status"] == "OK"                      # in-range is unaffected by the flag
 
 
-def test_flag_defaults_to_off_when_unset(monkeypatch):
+def test_flag_defaults_to_on_when_unset_and_false_rolls_back(monkeypatch):
     monkeypatch.delenv(FLAG, raising=False)
-    assert eng.extrapolation_enabled() is False and est(0.938)["status"] == "OUT_OF_SUPPORTED_RANGE"
+    assert eng.extrapolation_enabled() is True
+    monkeypatch.setenv(FLAG, "false")
+    assert est(0.938)["status"] == "OUT_OF_SUPPORTED_RANGE"
 
 
 def test_missing_allometric_artifact_only_disables_extrapolation():

@@ -50,8 +50,9 @@ Moving up through 1.6 kg oil changes by -1.93 g and through 2.5 kg by +3.52 g (f
 single continuous model was not adopted because the linear coefficients must be preserved.
 
 ## Configuration
-`ENABLE_EXPERIMENTAL_FAT_OIL_EXTRAPOLATION` defaults to **false** in code and `.env.example`; local `backend/.env`
-sets it to true. Production must opt in deliberately. Tests pin it to false (`tests/conftest.py`).
+`ENABLE_EXPERIMENTAL_FAT_OIL_EXTRAPOLATION` defaults to **true** (developer authorisation, 2026-12-15); `=false` rolls back
+to the 1.6-2.5 kg research range. Estimates outside that range stay labelled experimental, are bounded to 0.8-3.4 kg and pass
+the physical-consistency gate; none is independently validated. Tests pin it to false (`tests/conftest.py`) unless they opt in.
 
 ## One-decimal weight truncation (fat/oil input only)
 `services/fat_oil_science.truncate_weight_kg` (Decimal, ROUND_DOWN) is applied exactly once, inside
