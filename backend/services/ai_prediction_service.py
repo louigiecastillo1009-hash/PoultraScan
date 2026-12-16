@@ -13,7 +13,7 @@ from models.scan_summary import ScanSummary
 from models.farm import Farm
 from models.scan_photo import ScanPhoto
 from utils.image_compression import compress_image
-from utils.image_converter import convert_to_jpeg
+from utils.image_converter import ImageDimensionsError, check_decodable
 from utils.image_cropper import crop_chicken_image, decode_photo
 from utils.image_storage import save_compressed_image, UPLOAD_DIR
 from utils.gemini_client import get_disease_insights_batch, GeminiInsightsError
@@ -627,7 +627,9 @@ class AIPredictionService:
             )
 
         try:
-            convert_to_jpeg(contents)
+            check_decodable(contents)
+        except ImageDimensionsError:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, ERRORS["image_dimensions"])
         except UnidentifiedImageError:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unsupported or corrupted image file.")
         except Exception:

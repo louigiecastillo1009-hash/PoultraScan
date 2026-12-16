@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "backend/controllers/detection_controller.py": {
-    "mtime": 1797293312.3911128,
-    "seen": 1797294209.7114792,
-    "ast_hash": "88f7063f4c0767856d0110872af7d5b5",
+    "mtime": 1797407497.4995027,
+    "seen": 1797410186.636552,
+    "ast_hash": "935abc4991e8e17ffd1a42f069e9f0de",
     "semantic_hash": ""
   },
   "backend/controllers/farm_controller.py": {
@@ -102,9 +102,9 @@
     "semantic_hash": "ba24e6d2b1b2b85d7b0a386b4ed46548"
   },
   "backend/main.py": {
-    "mtime": 1797310368.9700263,
-    "seen": 1797311027.2970417,
-    "ast_hash": "608d2eb9d5f645b9bf270b2cfc9136ac",
+    "mtime": 1797406201.805925,
+    "seen": 1797407109.8348446,
+    "ast_hash": "316cf5ba51d0aea4ff5296816e9ff479",
     "semantic_hash": ""
   },
   "backend/middleware/auth_middleware.py": {
@@ -414,9 +414,9 @@
     "semantic_hash": "6a4491a6654507e8a6cf77d1dcd64f79"
   },
   "backend/services/ai_prediction_service.py": {
-    "mtime": 1797397359.8095512,
-    "seen": 1797398838.7302084,
-    "ast_hash": "0dc55b8c3bc34ae75bd2d45ead27b41e",
+    "mtime": 1797407497.5167682,
+    "seen": 1797410186.7267385,
+    "ast_hash": "d2b1ee7726a7db8521985422163cf915",
     "semantic_hash": ""
   },
   "backend/services/chicken_image_service.py": {
@@ -528,9 +528,9 @@
     "semantic_hash": "5ebf33c4da40a962eac10de5ef6b8581"
   },
   "backend/utils/image_converter.py": {
-    "mtime": 1796948529.9914107,
-    "seen": 1796948967.202618,
-    "ast_hash": "19ac53771c08620cd138c581d020ee2f",
+    "mtime": 1797407497.4374816,
+    "seen": 1797410186.769877,
+    "ast_hash": "37c7ab020437ab5bb229ed65df7460b5",
     "semantic_hash": ""
   },
   "backend/utils/image_cropper.py": {
@@ -846,15 +846,15 @@
     "semantic_hash": "8e6721f1e86951f0440889f2bf752607"
   },
   "frontend/src/pages/ai-scan/api/aiPrediction.js": {
-    "mtime": 1796950189.6327903,
-    "seen": 1796950317.1068933,
-    "ast_hash": "987483e8334c188cad0d10e42802d407",
+    "mtime": 1797407586.8520186,
+    "seen": 1797410186.797117,
+    "ast_hash": "fee2dd45f80b2c374d9b563339d8bd9f",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/api/detection.js": {
-    "mtime": 1796976449.3785336,
-    "seen": 1796990827.7785246,
-    "ast_hash": "e835a689856503504b9224c4f98b1dcb",
+    "mtime": 1797406019.6337519,
+    "seen": 1797407109.968213,
+    "ast_hash": "adff9d4883296f00871f34125adc6eaf",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/api/scanSession.js": {
@@ -900,9 +900,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ScanningView.jsx": {
-    "mtime": 1797294423.6801476,
-    "seen": 1797295838.757534,
-    "ast_hash": "dd87e12a7ca9b98c36cbc9782fb59e1b",
+    "mtime": 1797407060.813148,
+    "seen": 1797407109.972506,
+    "ast_hash": "e59bfe94b6073a844cc48049a37090c7",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/TotalsFooter.jsx": {
@@ -936,9 +936,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/page/AiScan.jsx": {
-    "mtime": 1797392995.39296,
-    "seen": 1797393037.8639393,
-    "ast_hash": "ef6f33d5b81c2a999d67cdcad8f2c59a",
+    "mtime": 1797406032.8387923,
+    "seen": 1797407109.9803886,
+    "ast_hash": "15557854ad97ed2ac09ca1192d6c07a0",
     "semantic_hash": ""
   },
   "frontend/src/pages/auth/api/auth.js": {
@@ -4578,9 +4578,9 @@
     "semantic_hash": ""
   },
   "backend/services/scan_validation_service.py": {
-    "mtime": 1797403120.30383,
-    "seen": 1797403256.1295512,
-    "ast_hash": "fb43821748e806309ac484d1dc231b73",
+    "mtime": 1797407497.480236,
+    "seen": 1797410186.7321517,
+    "ast_hash": "7f0108ca121e9dce5767f8d2fc8030e0",
     "semantic_hash": ""
   },
   "backend/tests/test_scan_cv.py": {
@@ -4596,9 +4596,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/api/scanValidation.js": {
-    "mtime": 1796972909.1800313,
-    "seen": 1796973015.3320801,
-    "ast_hash": "fbe982b86c15396738435df3cac26038",
+    "mtime": 1797406019.6282277,
+    "seen": 1797407109.9684157,
+    "ast_hash": "b162ac0cabbda90ce8573a022cee0986",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/CameraDetectionOverlay.jsx": {
@@ -4920,9 +4920,9 @@
     "semantic_hash": ""
   },
   "backend/tests/test_validate_endpoint.py": {
-    "mtime": 1796972499.8101404,
-    "seen": 1796973015.3049614,
-    "ast_hash": "383af02f5a553f4e2ae90626201837ba",
+    "mtime": 1797409269.0021317,
+    "seen": 1797410186.7614717,
+    "ast_hash": "239e712d2f2ec1fd3e42e2234a149aff",
     "semantic_hash": ""
   },
   "backend/utils/runtime_info.py": {
@@ -7857,6 +7857,66 @@
     "mtime": 1797403834.6160326,
     "seen": 1797404454.9530742,
     "ast_hash": "0d00fabcc6f294b492f9b8d313df98a5",
+    "semantic_hash": ""
+  },
+  "backend/middleware/upload_limit.py": {
+    "mtime": 1797407513.577428,
+    "seen": 1797410186.666844,
+    "ast_hash": "9ba18a649cb632d454673475cdcf98c0",
+    "semantic_hash": ""
+  },
+  "backend/scripts/evaluate_compression_detection.py": {
+    "mtime": 1797406240.0488448,
+    "seen": 1797407109.8786137,
+    "ast_hash": "330ec2e09cc6158bdc0bd4f99033a92e",
+    "semantic_hash": ""
+  },
+  "backend/scripts/evaluate_depth_context.py": {
+    "mtime": 1797406501.5750892,
+    "seen": 1797407109.8786201,
+    "ast_hash": "9767cd487155748c809c10e670272264",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_upload_limits.py": {
+    "mtime": 1797407513.5794282,
+    "seen": 1797410186.7607846,
+    "ast_hash": "c9fcf95417fbec28ef7d3a1314dc530d",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/imageCodec.js": {
+    "mtime": 1797405980.0994625,
+    "seen": 1797407110.0082145,
+    "ast_hash": "e140a2f9a7346bff8fbefe0bda6d054a",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/imagePlan.js": {
+    "mtime": 1797407573.8421667,
+    "seen": 1797410186.8530517,
+    "ast_hash": "75269b86fe37d6ceedb09c6f1e1b503b",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/imagePrep.js": {
+    "mtime": 1797407573.8431773,
+    "seen": 1797410186.8530557,
+    "ast_hash": "420ee61fd0357351b04bcdfce443878d",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/imagePrep.test.mjs": {
+    "mtime": 1797407573.8451753,
+    "seen": 1797410186.8530588,
+    "ast_hash": "7d8d1002b49969aead6e7d01ae92a640",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/imagePrep.worker.js": {
+    "mtime": 1797405980.4311762,
+    "seen": 1797407110.0082269,
+    "ast_hash": "df7e9263f9c1acb5e8ca9bd501eb27ee",
+    "semantic_hash": ""
+  },
+  "backend/docs/IMAGE_OPTIMIZATION_AND_DEPTH_AWARE_VISION_EVALUATION.md": {
+    "mtime": 1797410140.1117208,
+    "seen": 1797410186.8604612,
+    "ast_hash": "fb177d76928ee7a2e1b53df4aad57346",
     "semantic_hash": ""
   },
   "backend/package-lock.json": {

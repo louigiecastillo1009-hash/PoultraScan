@@ -29,6 +29,7 @@ from routes.ai_status_route import router as ai_status_router
 from routes.journal_entry_route import router as journal_entry_router
 from routes.feedback_route import router as feedback_router
 from fastapi.middleware.cors import CORSMiddleware
+from middleware.upload_limit import UploadSizeLimit
 
 def _log_model_status():
     """Make a missing weight/oil model visible in the deploy log immediately."""
@@ -87,6 +88,9 @@ LOCAL_DEV_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 for origin in LOCAL_DEV_ORIGINS:
     if origin not in allow_origins:
         allow_origins.append(origin)
+
+# Added first so CORS (added next) wraps it: even a 413 carries the CORS headers the browser needs to show the message.
+app.add_middleware(UploadSizeLimit)
 
 app.add_middleware(
     CORSMiddleware,

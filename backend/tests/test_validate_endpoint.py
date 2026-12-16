@@ -54,7 +54,7 @@ def test_invalid_inputs_get_structured_400s_not_500s(client):
 
 
 def test_absurd_dimensions_are_refused_before_decoding(client, monkeypatch):
-    monkeypatch.setattr("services.scan_validation_service.MAX_PIXELS", 1000)
+    monkeypatch.setattr("utils.image_converter.MAX_PIXELS", 1000)   # the single shared budget
     r = post(client, jpeg(100, 100))
     assert r.status_code == 400 and "too large" in r.json()["detail"]
 

@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 VALID_MODES = (SINGLE, MULTIPLE)
 MAX_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 1920  # enough for detection + marker; bounds CPU cost
-MAX_PIXELS = 60_000_000  # refuse absurd dimensions before decoding them
+from utils.image_converter import MAX_PIXELS, ImageDimensionsError, open_bounded  # noqa: E402  one shared decoded-pixel budget
 
 
 def _vision_check(image_bytes: bytes):
@@ -72,16 +72,16 @@ def prepare_image(contents: bytes) -> bytes:
     if len(contents) > MAX_BYTES:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Image is too large (10 MB max).")
     try:
-        image = Image.open(io.BytesIO(contents))
-        if image.width * image.height > MAX_PIXELS:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Image dimensions are too large.")
+        image = open_bounded(contents, MAX_SIDE)           # pixel budget from the header, JPEG decoded at reduced scale
         # In place, no redundant full-size copies: each copy of a 12 MP photo is ~36 MB of RAM.
         ImageOps.exif_transpose(image, in_place=True)
         if image.mode != "RGB":
             image = image.convert("RGB")
     except HTTPException:
         raise
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError, ValueError):
+    except (ImageDimensionsError, Image.DecompressionBombError):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Image dimensions are too large.")
+    except (UnidentifiedImageError, OSError, ValueError):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unsupported or corrupted image file.")
     if max(image.size) > MAX_SIDE:
         image.thumbnail((MAX_SIDE, MAX_SIDE))

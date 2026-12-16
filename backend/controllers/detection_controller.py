@@ -12,7 +12,7 @@ from PIL import UnidentifiedImageError
 
 from services.detection_service import DetectionService
 from utils.gemini_image_counter import GeminiCountingError, ImageQualityError
-from utils.image_converter import convert_to_jpeg
+from utils.image_converter import ImageDimensionsError, check_decodable
 from utils.user_messages import ERRORS
 
 import logging
@@ -59,7 +59,10 @@ class DetectionController:
         # Try to convert — this is the real validation. If Pillow can't
         # open it, it's not a real/supported image, regardless of extension.
         try:
-            jpeg_bytes = convert_to_jpeg(contents)
+            check_decodable(contents)     # admission only: the ONE lossy encode happens later, in prepare_image
+            jpeg_bytes = contents
+        except ImageDimensionsError:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=ERRORS["image_dimensions"])
         except UnidentifiedImageError:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

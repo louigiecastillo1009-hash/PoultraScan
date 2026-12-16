@@ -8,8 +8,9 @@ import CameraDetectionOverlay from './CameraDetectionOverlay';
 
 // Labels describe the request that is actually running; no percentages or time estimates.
 const PHASE_LABELS = {
+  preparing: 'Optimizing image…',
   detecting: 'Detecting chickens…',
-  analyzing: 'Analyzing results…',
+  analyzing: 'Analyzing chickens…',
 };
 const SLOW_AFTER_MS = 20000;
 
@@ -73,7 +74,7 @@ export default function ScanningView({
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-ink/70">
             <PoultryScanLoader
               size={40}
-              label={PHASE_LABELS[phase] ?? 'Working…'}
+              label={PHASE_LABELS[phase] ?? 'Preparing photo…'}
               labelClassName="text-cream text-center"
             />
             {slow && (

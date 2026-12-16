@@ -1,6 +1,6 @@
 import { createLatestRun } from '../utils/latestRun';
 import { enhancedAllowed, sourceOf } from '../utils/enhancedSteps';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdHistory } from 'react-icons/md';
 
@@ -13,6 +13,7 @@ import { useDetection } from '../hooks/useDetection';
 import { useAiPrediction } from '../hooks/useAiPrediction';
 import { createScanSession } from '../api/scanSession';
 import { validateScanImage } from '../api/scanValidation';
+import { prepareUpload } from '../../../utils/imagePrep';
 import {
   CameraCaptureModal,
   EnhancedScanFlow,
@@ -63,6 +64,8 @@ export default function AiScan() {
   // Identifies the newest photo the person chose. Anything still running for an older choice is
   // ignored when it finishes, so a slow or stale answer can never overwrite the current photo.
   const latestRun = useRef(createLatestRun());
+  const prepAbort = useRef(null); // cancels photo optimisation when another photo is chosen or the page is left
+  useEffect(() => () => prepAbort.current?.abort(), []);
 
   const uploadInputRef = useRef(null);
 
@@ -213,6 +216,12 @@ export default function AiScan() {
     });
 
     try {
+      // Oversized photos are optimized automatically (the status only shows if that actually happens). The prepared file
+      // is the one checked, uploaded and cached; the original is never sent.
+      prepAbort.current?.abort();
+      prepAbort.current = new AbortController();
+      file = await prepareUpload(file, { signal: prepAbort.current.signal, onOptimizing: () => current() && setPhase('preparing') });
+      if (!current()) return;
       if (needsPrecheck && !(await precheckFile(file, current))) return;
       if (!current()) return;
       const sessionResult = await createScanSession({ farmId, scanType });
