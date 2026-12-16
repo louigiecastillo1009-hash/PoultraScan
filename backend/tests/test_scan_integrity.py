@@ -127,7 +127,7 @@ def test_multi_angle_persistence_history_and_duplicate_submission(tmp_path, monk
         repeat = AIPredictionService.predict(db, 1, "FRONT")
         assert repeat["total_chickens"] == 2
         assert db.query(AIPrediction).count() == 2
-        assert calls == [2]
+        assert calls == [2, 2]      # the scan, then ONE bounded wide-view weight fallback (neither chicken returned a weight); the repeat adds none
         assert [c["angle"].value for c in AIPredictionService.get_predictions_for_session(db, 1)] == ["FRONT", "BACK"]
 
 

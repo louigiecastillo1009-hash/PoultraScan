@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 
 from models.ai_prediction import AIPrediction
 from models.detected_chicken import DetectedChicken
-from models.scan_session import ScanSession
+from models.scan_session import ScanSession, ScanStatus
 from models.research_sample import ResearchSample, ResearchSampleEvent
 from services import research_data, weight_selection
 from services.research_regression import assert_no_leakage
@@ -145,7 +145,9 @@ def _group(chicken) -> str:
 def sync(db, user_id: int, scan_session_id: int | None = None, chicken_ids: list[int] | None = None) -> dict:
     """Collect chickens as research samples. Idempotent. Existing ACCEPTED/REJECTED reviews are never touched; PENDING
     samples are re-evaluated so a later-corrected scan can become eligible."""
-    q = research_data._owned_chickens(db, user_id)
+    # Only chickens of a successfully COMPLETED scan become research samples: a scan rejected by the final completeness gate
+    # (FAILED) or still open (PROCESSING) never enters the regression dataset.
+    q = research_data._owned_chickens(db, user_id).filter(ScanSession.status == ScanStatus.COMPLETED)
     if scan_session_id is not None:
         q = q.filter(DetectedChicken.scan_session_id == scan_session_id)
     if chicken_ids is not None:

@@ -128,6 +128,16 @@ async function send(path, options, isFormData, signal, wasTimeout, callerSignal)
 
   if (!res.ok) {
     console.error(`API Error [${res.status}] ${path}:`, data);
+    // A scan the final completeness gate rejected: the server already wrote the farmer-facing title and message.
+    if (data?.code && Array.isArray(data.actions) && data.title) {
+      const rejection = new Error(`${data.title}. ${data.detail}`);
+      rejection.status = res.status;
+      rejection.code = data.code;
+      rejection.actions = data.actions;
+      rejection.retryable = Boolean(data.retryable);
+      rejection.rejection = true;
+      throw rejection;
+    }
     // Proxy errors and unexpected crashes never show raw server text to a farmer.
     if (res.status === 502 || res.status === 504) throw failure("unavailable", res.status, data?.detail);
     if (res.status === 500) throw failure("server", res.status, data?.detail);

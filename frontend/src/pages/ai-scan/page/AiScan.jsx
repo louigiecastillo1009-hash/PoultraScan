@@ -265,7 +265,7 @@ export default function AiScan() {
       }
 
       setErrorMsg(message);
-      if (/unavailable|quota|limit|busy/i.test(message)) setProviderNotice(message);
+      if (!err.rejection && /unavailable|quota|limit|busy/i.test(message)) setProviderNotice(message);
     } finally {
       if (current()) {
         submitting.current = false;
@@ -315,7 +315,7 @@ export default function AiScan() {
         return;
       }
       setErrorMsg(message);
-      if (/unavailable|quota|limit|busy/i.test(message)) setProviderNotice(message);
+      if (!err.rejection && /unavailable|quota|limit|busy/i.test(message)) setProviderNotice(message);
     } finally {
       if (current()) {
         submitting.current = false;

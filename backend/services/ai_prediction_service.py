@@ -27,6 +27,7 @@ from utils.openrouter_vision import (
     get_disease_insights_batch_openrouter,
     OpenRouterVisionError,
 )
+from services import assessment_gate
 from utils.market_readiness import SCREENING_STATUSES, assess_market_readiness, decide_market_readiness
 import json
 import logging
@@ -899,6 +900,26 @@ class AIPredictionService:
         }
 
     @staticmethod
+    def _reject_incomplete(db, session, scan_session_id, verdict, obs_meta):
+        """Close a scan that failed the final gate WITHOUT making it a successful scan: no completion notification, no summary (so
+        it is not in history or farm statistics), no research collection. The saved per-chicken rows remain as diagnostics.
+        IMAGE failures end the session as FAILED (take another photo); SYSTEM failures leave it open so the SAME photo can be
+        analysed again (predict replaces this session's earlier rows on a retry)."""
+        logger.warning("scan=%s rejected code=%s category=%s chickens=%s requests=%s providers=%s", scan_session_id,
+                       verdict["code"], verdict["category"],
+                       [(f["tracking_id"], f["state"], f["missing"]) for f in verdict["failures"]],
+                       obs_meta.get("requests"), obs_meta.get("providers"))
+        try:
+            db.query(ScanSummary).filter(ScanSummary.scan_session_id == scan_session_id).delete(synchronize_session=False)
+            if session is not None and verdict["category"] == assessment_gate.IMAGE:
+                session.status = ScanStatus.FAILED
+                session.finished_at = func.now()
+            db.commit()
+        except Exception:  # noqa: BLE001 - the rejection itself must still be reported
+            db.rollback()
+        raise assessment_gate.AssessmentRejected(verdict["code"], verdict["failures"])
+
+    @staticmethod
     def predict(db: Session, scan_session_id: int, image_type: str, file: UploadFile = None,
                 reported_symptoms: list[str] | None = None):
         start_time = time.time()
@@ -944,7 +965,7 @@ class AIPredictionService:
         existing = AIPredictionService.get_predictions_for_session(db, scan_session_id)
         if existing and len(existing) == len(detected_chickens) and all(
             chicken["assessable"] for chicken in existing
-        ):
+        ) and assessment_gate.evaluate(existing)["complete"]:
             return {"chickens": existing, "total_chickens": len(existing),
                     "skipped_chickens": skipped,
                     **AIPredictionService._aggregate(existing, skipped),
@@ -1039,6 +1060,12 @@ class AIPredictionService:
         observations = AIPredictionService._merge_views(everything[:len(crops)], everything[len(crops):], extras)
         mark = lap("observation_ms", mark)
         from services import individual_assessment
+        # Wider-framed crop of one chicken (shared by the health and the visual-weight recovery passes).
+        def _wide_crop(i):
+            chicken = detected_chickens[i]
+            source = decoded[chicken.scan_photo_id] if photos else contents
+            return crop_chicken_image(source, chicken.bounding_box_x, chicken.bounding_box_y, chicken.bounding_box_width,
+                                      chicken.bounding_box_height, padding=RECOVERY_PADDING_RATIO)
         obs_meta = {**obs_meta, "retry": individual_assessment.retry_missing_observations(
             observe_chickens, crops, notes[:len(crops)], observations, detected_chickens,
             want_weight=os.getenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true").lower() not in ("0", "false", "no", "off"))}
@@ -1047,11 +1074,6 @@ class AIPredictionService:
         # A chicken the first look could not settle gets ONE bounded, batched, wider-framed second look (see
         # individual_assessment.recover_unresolved_health). Switch off with SCAN_HEALTH_RECOVERY=false.
         if os.getenv("SCAN_HEALTH_RECOVERY", "true").lower() not in ("0", "false", "no", "off"):
-            def _wide_crop(i):
-                chicken = detected_chickens[i]
-                source = decoded[chicken.scan_photo_id] if photos else contents
-                return crop_chicken_image(source, chicken.bounding_box_x, chicken.bounding_box_y, chicken.bounding_box_width,
-                                          chicken.bounding_box_height, padding=RECOVERY_PADDING_RATIO)
             obs_meta = {**obs_meta, "health_recovery": individual_assessment.recover_unresolved_health(
                 observe_chickens, _wide_crop, observations, screenings, lambda o: screen_chicken(o, reported))}
         mark = lap("knowledge_screening_ms", mark)
@@ -1087,6 +1109,12 @@ class AIPredictionService:
         from services.weight_selection import mark_scale_applied
         for screening in screenings:
             mark_scale_applied(screening)      # after every read/verification step: a reading that passed IS the weight
+        # Scale first, then the visual estimate: a chicken with no weight evidence after the scale attempt gets ONE bounded,
+        # batched, wider-framed visual-weight look (single scans included). Never asked twice for the same chicken.
+        if os.getenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true").lower() not in ("0", "false", "no", "off"):
+            skip = set((obs_meta.get("retry") or {}).get("requested_indices") or [])
+            obs_meta = {**obs_meta, "weight_recovery": individual_assessment.recover_missing_visual_weight(
+                observe_chickens, _wide_crop, observations, screenings, detected_chickens, skip=skip)}
 
         # AI visual weight: an unvalidated estimate used ONLY when there is no calibrated regression value and no weight
         # from the user. It is labelled as such everywhere. SCAN_ALLOW_LEGACY_VISUAL_WEIGHT=false turns it off. It reuses the
@@ -1131,10 +1159,14 @@ class AIPredictionService:
             # Validate completeness and automatically recover omitted local fat/oil BEFORE the scan is finalised.
             recovery = assessment_completeness.recover_results(db, chickens_result)
             obs_meta = {**obs_meta, "completeness_recovery": recovery}
-            db.commit()
+            db.commit()      # the per-chicken rows stay as diagnostics either way; "successful" is decided below
         except Exception:
             db.rollback()
             raise
+        # Final completeness gate: a scan whose verified chickens are not all fully assessed is NOT a successful scan.
+        verdict = assessment_gate.evaluate(chickens_result, skipped, provider_failed=bool(quota_exhausted))
+        if not verdict["complete"]:
+            AIPredictionService._reject_incomplete(db, session, scan_session_id, verdict, obs_meta)
         mark = lap("persist_ms", mark)
         total_weight = round(sum(c["effective_weight"] or 0 for c in chickens_result), 2)
         aggregate = AIPredictionService._aggregate(chickens_result, skipped)

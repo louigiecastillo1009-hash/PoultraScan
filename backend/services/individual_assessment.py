@@ -38,7 +38,8 @@ def retry_missing_observations(observe, crops, notes, observations, chickens, wa
               and getattr(getattr(obs, "image_quality", None), "usable", True) is not False):
             wanted.append((i, "no_weight"))
     wanted = wanted[:MAX_RETRY_CROPS]
-    usage = {"requested": len(wanted), "recovered": 0, "requests": 0, "recovered_indices": []}
+    usage = {"requested": len(wanted), "recovered": 0, "requests": 0, "recovered_indices": [],
+             "requested_indices": [i for i, _ in wanted]}
     if not wanted:
         return usage
     try:
@@ -113,6 +114,56 @@ def recover_unresolved_health(observe, wide_crop, observations, screenings, scre
                 continue
         old["health_recovery"] = outcome
         usage["unresolved_indices"].append(i)
+    return usage
+
+
+def _field(obj, name, default=None):
+    """Read a field from an observation model or a plain dict."""
+    return obj.get(name, default) if isinstance(obj, dict) else getattr(obj, name, default)
+
+
+def recover_missing_visual_weight(observe, wide_crop, observations, screenings, chickens, skip=()) -> dict:
+    """Visual-weight fallback, run AFTER the scale attempt (scale first, then visual estimate).
+
+    Applies to a verified chicken that still has no weight evidence at all: no typed / calibrated weight, no verified scale
+    reading, and no visual estimate in the first answer. That includes a SINGLE chicken (the earlier omission retry needs other
+    birds' weights as evidence of an omission, which a single scan never has). ONE batched request, capped at MAX_RETRY_CROPS,
+    on a wider-framed crop (context the tight crop lacked; it adds no physical measurement information). Only the labelled visual
+    weight is adopted: health, scale and every other field are untouched, nothing is invented, and an unusable answer leaves
+    the weight unavailable. Chickens in `skip` were already retried by the earlier omission pass (never asked twice).
+    `observe(crops) -> (observations, meta)`, `wide_crop(i) -> bytes`."""
+    from services.weight_selection import verified_scale
+    wanted = []
+    for i, (obs, scr, chicken) in enumerate(zip(observations, screenings, chickens)):
+        if i in skip or obs is None or scr.get("provider_unavailable") or not _eligible_for_weight(chicken):
+            continue
+        if scr.get("visual_weight_kg") or scr.get("visual_weight_note") or verified_scale(scr):
+            continue
+        if getattr(obs, "chicken_visible", True) is False or getattr(getattr(obs, "image_quality", None), "usable", True) is False:
+            continue
+        wanted.append(i)
+    wanted = wanted[:MAX_RETRY_CROPS]
+    usage = {"requested": len(wanted), "recovered": 0, "requests": 0, "recovered_indices": []}
+    if not wanted:
+        return usage
+    try:
+        retried, meta = observe([wide_crop(i) for i in wanted])
+        usage["requests"] = meta.get("requests", 0)
+    except Exception as exc:  # noqa: BLE001 - recovery must never break a scan
+        logger.warning("visual weight recovery failed: %s", type(exc).__name__)
+        return usage
+    if len(retried) != len(wanted):
+        return usage                       # misaligned answer: never zip
+    for i, new in zip(wanted, retried):
+        weight = _field(new, "visual_weight_kg") if new is not None else None
+        if weight and _field(new, "chicken_visible", True) is not False:
+            old = observations[i]
+            observations[i] = ({**old, "visual_weight_kg": weight} if isinstance(old, dict)
+                               else old.model_copy(update={"visual_weight_kg": weight}))      # the weight field only
+            screenings[i]["visual_weight_kg"] = weight
+            screenings[i]["visual_weight_recovery"] = "wide_view"
+            usage["recovered"] += 1
+            usage["recovered_indices"].append(i)
     return usage
 
 

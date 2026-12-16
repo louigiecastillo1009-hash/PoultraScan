@@ -11,7 +11,7 @@ from models.detected_chicken import DetectedChicken
 from models.farm import Farm
 from models.research_sample import ResearchSample, ResearchSampleEvent
 from models.scan_photo import ScanPhoto  # noqa: F401  (tables must exist for the foreign keys)
-from models.scan_session import ScanSession, ScanType
+from models.scan_session import ScanSession, ScanStatus, ScanType
 from models.user import User  # noqa: F401
 from services import research_collection as rc
 
@@ -27,8 +27,8 @@ def db():
     with Session(engine) as session:
         session.add(Farm(id=1, user_id=1, farm_name="A", location="x", capacity=10))
         session.add(Farm(id=2, user_id=2, farm_name="B", location="x", capacity=10))
-        session.add(ScanSession(id=1, farm_id=1, scan_type=ScanType.UPLOAD))
-        session.add(ScanSession(id=2, farm_id=2, scan_type=ScanType.UPLOAD))
+        session.add(ScanSession(id=1, farm_id=1, scan_type=ScanType.UPLOAD, status=ScanStatus.COMPLETED))
+        session.add(ScanSession(id=2, farm_id=2, scan_type=ScanType.UPLOAD, status=ScanStatus.COMPLETED))
         session.commit()
         yield session
 
@@ -230,7 +230,7 @@ def test_dataset_regenerates_identically_from_the_database_after_restart_and_ret
     Base.metadata.create_all(engine)
     with Session(engine) as db:
         db.add(Farm(id=1, user_id=1, farm_name="A", location="x", capacity=10))
-        db.add(ScanSession(id=1, farm_id=1, scan_type=ScanType.UPLOAD))
+        db.add(ScanSession(id=1, farm_id=1, scan_type=ScanType.UPLOAD, status=ScanStatus.COMPLETED))
         db.commit()
         add_chicken(db, 1)
         rc.sync(db, 1)

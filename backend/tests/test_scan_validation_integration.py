@@ -497,7 +497,7 @@ def test_an_unsettled_chicken_is_recovered_once_and_only_that_chicken_is_resent(
     db, _ = env
     calls = _scripted_observer(monkeypatch, [[_GOOD_OBS, _TIGHT_OBS], [_GOOD_OBS]])
     result = _scan(db, monkeypatch, 2)
-    assert calls == [2, 1]                                          # one scan request, ONE one-crop recovery request
+    assert calls == [2, 1, 2]       # scan, ONE one-crop health recovery, then ONE batched weight fallback (no weights were returned)
     first, second = result["chickens"]
     assert first["screening_status"] == second["screening_status"] == "NO_VISIBLE_ABNORMALITIES"
     assert "health_recovery" not in first["health_screening"] and second["health_screening"]["health_recovery"]["resolved"] is True
@@ -508,7 +508,7 @@ def test_a_chicken_that_stays_unclear_is_retried_exactly_once_and_never_forced_h
     db, _ = env
     calls = _scripted_observer(monkeypatch, [[_TIGHT_OBS], [_TIGHT_OBS]])
     c = _scan(db, monkeypatch, 1)["chickens"][0]
-    assert calls == [1, 1] and c["screening_status"] == "INSUFFICIENT_VISUAL_EVIDENCE"
+    assert calls == [1, 1, 1] and c["screening_status"] == "INSUFFICIENT_VISUAL_EVIDENCE"
     assert c["health_screening"]["health_status"] == "INSUFFICIENT_EVIDENCE" and c["health_screening"]["health_recovery"]["resolved"] is False
     assert c["market_status"] == "PENDING_ASSESSMENT" and c["market_ready"] is False
 
@@ -517,4 +517,4 @@ def test_recovery_can_be_switched_off(env, monkeypatch):
     db, _ = env
     monkeypatch.setenv("SCAN_HEALTH_RECOVERY", "false")
     calls = _scripted_observer(monkeypatch, [[_TIGHT_OBS]])
-    assert _scan(db, monkeypatch, 1)["chickens"][0]["screening_status"] == "INSUFFICIENT_VISUAL_EVIDENCE" and calls == [1]
+    assert _scan(db, monkeypatch, 1)["chickens"][0]["screening_status"] == "INSUFFICIENT_VISUAL_EVIDENCE" and calls == [1, 1]

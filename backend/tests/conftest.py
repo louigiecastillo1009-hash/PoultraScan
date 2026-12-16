@@ -6,6 +6,9 @@ load_dotenv()
 
 os.environ.setdefault("JWT_SECRET", "test-secret")
 os.environ.setdefault("AI_AGENTS_ENABLED", "false")  # tests never reach real providers unless they opt in
+# The final completeness gate (services.assessment_gate) has its own tests (test_assessment_gate.py, which turn it on). The
+# older suites assert how PARTIAL results are produced and stored, so they run with the gate off.
+os.environ.setdefault("SCAN_COMPLETENESS_GATE", "false")
 os.environ.setdefault("SCAN_SEGMENTATION", "false")   # real masks only in the tests that ask for them
 
 

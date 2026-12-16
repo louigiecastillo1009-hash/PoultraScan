@@ -30,6 +30,7 @@ from routes.journal_entry_route import router as journal_entry_router
 from routes.feedback_route import router as feedback_router
 from fastapi.middleware.cors import CORSMiddleware
 from middleware.upload_limit import UploadSizeLimit
+from services.assessment_gate import AssessmentRejected
 
 def _log_model_status():
     """Make a missing weight/oil model visible in the deploy log immediately."""
@@ -139,6 +140,13 @@ app.include_router(feedback_router)
 @app.get("/api/health")
 async def health_check():
     return {"status": "ok"}
+
+
+@app.exception_handler(AssessmentRejected)
+async def assessment_rejected_handler(request, exc):
+    """A scan that failed the final completeness gate. 422 = an image problem (take another photo), 503 = a system problem
+    (retry the same photo). The body is farmer-safe: stable code, short title/message, actions; no technical detail."""
+    return JSONResponse(status_code=exc.status_code, content=exc.payload)
 
 
 @app.exception_handler(Exception)

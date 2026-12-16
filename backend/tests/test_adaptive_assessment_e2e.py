@@ -103,6 +103,12 @@ def test_no_default_weight_exists_a_chicken_without_a_provider_weight_gets_none_
 @pytest.mark.app_default_config
 def test_a_missing_individual_response_never_borrows_another_chickens_weight(tmp_path, monkeypatch):
     db = _make_db(tmp_path, monkeypatch, [1.9, None, 2.2])
+    full = __import__("services.ai_prediction_service", fromlist=["x"]).observe_chickens
+
+    def observe(crops, notes=None):                 # the model cannot weigh the unclear bird even on the one-crop wide-view fallback
+        out, meta = full(crops, notes)
+        return ([o if len(crops) == 3 else {**o, "visual_weight_kg": None} for o in out], meta)
+    monkeypatch.setattr("services.ai_prediction_service.observe_chickens", observe)
     out = _scan(db, monkeypatch, [_det(1), _det(2), _det(3)])
     a, b, c = out["chickens"]
     assert a["effective_weight"] == 1.9 and c["effective_weight"] == 2.2 and b["effective_weight"] is None

@@ -31,7 +31,7 @@ def test_only_missing_results_are_retried_and_alignment_is_kept():
     assert observations[0].visual_weight_kg == 1.5      # untouched
     assert observations[1].visual_weight_kg == 2.0 and observations[2].visual_weight_kg == 2.0
     assert observations[3].visual_weight_kg is None and observations[4].visual_weight_kg is None
-    assert usage == {"requested": 2, "recovered": 2, "requests": 1, "recovered_indices": [1, 2]}
+    assert usage == {"requested": 2, "recovered": 2, "requests": 1, "recovered_indices": [1, 2], "requested_indices": [1, 2]}
 
 
 def test_a_misaligned_or_failed_retry_invents_nothing():
