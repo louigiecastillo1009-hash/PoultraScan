@@ -69,7 +69,7 @@ def retry_missing_observations(observe, crops, notes, observations, chickens, wa
 UNRESOLVED_HEALTH = ("INSUFFICIENT_VISUAL_EVIDENCE", "RESCAN_REQUIRED")
 
 
-def recover_unresolved_health(observe, wide_crop, observations, screenings, screen, chickens=None) -> dict:
+def recover_unresolved_health(observe, wide_crop, observations, screenings, screen, chickens=None, only=None) -> dict:
     """Bounded, in-place recovery of chickens whose health could not be settled from the first look.
 
     WHY: a tight box can clip the head or feet, and a model answer can omit its region ratings; the same bird is often
@@ -83,9 +83,11 @@ def recover_unresolved_health(observe, wide_crop, observations, screenings, scre
     Weight is untouched unless the chicken had no visual weight at all (then the new look's labelled guess is kept, as with the
     existing missing-weight retry).
     `observe(crops) -> (observations, meta)`, `wide_crop(i) -> bytes`, `screen(observation) -> screening dict`.
+    `only`: restrict to these positions (used after review, so a chicken is never given a second look twice).
     """
     wanted = [i for i, (obs, scr) in enumerate(zip(observations, screenings))
-              if obs is not None and scr.get("status") in UNRESOLVED_HEALTH and not scr.get("provider_unavailable")][:MAX_RETRY_CROPS]
+              if (only is None or i in only)
+              and obs is not None and scr.get("status") in UNRESOLVED_HEALTH and not scr.get("provider_unavailable")][:MAX_RETRY_CROPS]
     usage = {"attempted": len(wanted), "resolved": 0, "requests": 0, "resolved_indices": [], "unresolved_indices": []}
     if not wanted:
         return usage

@@ -48,17 +48,51 @@ class ImageQuality(BaseModel):
     note: str = Field("", max_length=240)
 
 
+# Everyday explanations a careful observer can name for something that LOOKS abnormal. A fixed list, so a model cannot invent one.
+NORMAL_CAUSES = ("shadow", "dirt", "lighting", "reflection", "normal_skin", "normal_feathers", "breed_or_age",
+                 "resting_posture", "other_bird", "background_object")
+
+
+def _tri_bool(value):
+    """True / False when the model clearly said so; None when it said nothing usable (never guessed)."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in ("true", "yes"):
+            return True
+        if text in ("false", "no"):
+            return False
+    return None
+
+
 class Observation(BaseModel):
     model_config = ConfigDict(extra="ignore")
     region: str = Field(max_length=24)
     symptom: str = Field(max_length=80)  # vocabulary id preferred; free text is normalised later
     status: ObservationStatus
     evidence: str = Field("", max_length=240)
+    # Optional evidence qualifiers. Absent (older answers, stored scans) means "no extra information": the sign is judged as before.
+    # They only ever make a sign LESS settled, never more: nothing here can create an abnormality or a Healthy result.
+    clearly_visible: Optional[bool] = None       # False: the sign is faint, small, blurred or partly hidden
+    on_target: Optional[bool] = None             # False: it belongs to another bird or to the background, not the target chicken
+    normal_cause: Optional[str] = None           # one of NORMAL_CAUSES when an ordinary explanation fits at least as well
 
     @field_validator("region")
     @classmethod
     def _region(cls, value: str) -> str:
         return value.strip().lower()
+
+    @field_validator("clearly_visible", "on_target", mode="before")
+    @classmethod
+    def _flags(cls, value):
+        return _tri_bool(value)
+
+    @field_validator("normal_cause", mode="before")
+    @classmethod
+    def _cause(cls, value):
+        text = str(value or "").strip().lower().replace(" ", "_").replace("-", "_")
+        return text if text in NORMAL_CAUSES else None     # "none", free text and unknown words all mean: no named cause
 
 
 POSTURES = ("standing", "sitting", "resting", "crouching", "unknown")

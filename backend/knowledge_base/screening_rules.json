@@ -26,6 +26,19 @@
     "body": ["feathers", "wings", "skin", "posture"],
     "limbs": ["legs", "feet"]
   },
+  "normal_variation_prone_symptoms": [
+    "FEATHERS_RUFFLED",
+    "SOILED_VENT_FEATHERS",
+    "COMB_WATTLE_PALE",
+    "HUNCHED_LISTLESS_POSTURE"
+  ],
+  "normal_variation_needs_second_look": [
+    "FEATHER_LOSS_OR_DAMAGE",
+    "EYE_DISCHARGE",
+    "SKIN_DERMATITIS_OR_SCALING"
+  ],
+  "non_target_causes": ["other_bird", "background_object"],
+  "normal_variation_note": "These signs are nonspecific and look much like ordinary variation (preening, wind, breed, age, lighting, dirt). Only they may be set aside as normal, and only when the observer itself named an ordinary cause. Feather loss, eye discharge and skin changes can also be real injuries, so they are set aside only when a SECOND, independent, wider-framed look also names an ordinary cause; a single look leaves them unresolved. Wounds, bleeding, swelling, deformity and every serious sign are never set aside: if the observer doubts one, the chicken goes to the bounded second look instead.",
   "fuzzy_match_threshold": 90,
   "urgent_visible_any": [
     "COMB_WATTLE_DISCOLORATION_BLUE_PURPLE",

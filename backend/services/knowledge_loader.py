@@ -70,6 +70,9 @@ class Rules(BaseModel):
     min_clearly_visible_with_partial: int = 2
     min_region_groups: int = 2
     region_groups: dict[str, list[str]] = {}
+    normal_variation_prone_symptoms: list[str] = []
+    normal_variation_needs_second_look: list[str] = []
+    non_target_causes: list[str] = []
     fuzzy_match_threshold: int
     urgent_visible_any: list[str]
     urgent_visible_combinations: list[list[str]]

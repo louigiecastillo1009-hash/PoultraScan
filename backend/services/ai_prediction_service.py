@@ -1075,7 +1075,8 @@ class AIPredictionService:
         # individual_assessment.recover_unresolved_health). Switch off with SCAN_HEALTH_RECOVERY=false.
         if os.getenv("SCAN_HEALTH_RECOVERY", "true").lower() not in ("0", "false", "no", "off"):
             obs_meta = {**obs_meta, "health_recovery": individual_assessment.recover_unresolved_health(
-                observe_chickens, _wide_crop, observations, screenings, lambda o: screen_chicken(o, reported))}
+                observe_chickens, _wide_crop, observations, screenings,
+                lambda o: screen_chicken(o, reported, second_look=True))}
         mark = lap("knowledge_screening_ms", mark)
 
         # Conditional review: only flagged/uncertain chickens reach Groq, and only disputed or
@@ -1099,6 +1100,27 @@ class AIPredictionService:
             review_usage = {"requests": 0, "by_task": {}, "error": type(exc).__name__}
         mark = lap("review_ms", mark)
         obs_meta = {**obs_meta, "review": review_usage}
+        # A sign that review or the consistency check set aside leaves the chicken unresolved (never Healthy by say-so). Those
+        # chickens, and only those, get the SAME single wider-framed second look recovery gives everyone else. A scan without a
+        # disputed sign makes no extra request here, and nobody is looked at twice (first-look unresolved chickens were done above).
+        if os.getenv("SCAN_HEALTH_RECOVERY", "true").lower() not in ("0", "false", "no", "off"):
+            from services.health_consistency import NOT_HEALTHY_STATUSES, UNRESOLVED
+            after_review = {i for i, s in enumerate(screenings)
+                            if s.get("status") in UNRESOLVED and not s.get("provider_unavailable")
+                            and ((s.get("review") or {}).get("initial_status") in NOT_HEALTHY_STATUSES
+                                 or (s.get("consistency") or {}).get("consistent") is False)}
+            if after_review:
+                before = {i: screenings[i] for i in after_review}
+                again = individual_assessment.recover_unresolved_health(
+                    observe_chickens, _wide_crop, observations, screenings,
+                    lambda o: screen_chicken(o, reported, second_look=True), only=after_review)
+                for i in again["resolved_indices"]:
+                    kept = before[i]
+                    screenings[i]["review"] = {**(kept.get("review") or {}), "second_look_after_review": True,
+                                               "final_status": screenings[i]["status"]}
+                    screenings[i]["provenance"] = {**screenings[i].get("provenance", {}), "recovery": True,
+                                                   "review": (kept.get("provenance") or {}).get("review", [])}
+                obs_meta = {**obs_meta, "health_recovery_after_review": again}
         AIPredictionService._attach_scan_method(screenings, detected_chickens, notes[:len(crops)])
         scale_usage = AIPredictionService._attach_scale_readings(screenings, detected_chickens, raw_photos)
         obs_meta = {**obs_meta, "scale": scale_usage}

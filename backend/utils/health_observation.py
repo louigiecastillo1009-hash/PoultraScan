@@ -75,6 +75,11 @@ Look carefully at what IS visible for: eye appearance, eye discharge or swelling
 wattle colour and swelling (allow for breed, age and lighting); facial injury; visible wounds; abnormal swelling; unusual feather
 loss or damage; skin abnormalities; abnormal posture; leg or foot injury, swelling or deformity; visible distress.
 
+Describe evidence, do not interpret it. For each sign check it is on the target chicken (on_target false for another bird or the
+background) and whether something ordinary fits as well: shadow, dirt, reflection, lighting, natural skin between feathers, uneven
+or ruffled feathers, breed or age, resting or head-down posture. If so name it in normal_cause; if the sign is faint, small or
+partly hidden set clearly_visible false. Never name a normal_cause for a plainly visible wound, bleeding, marked swelling or deformity.
+
 List an observation ONLY for a sign you can point to (status OBSERVED), or (UNCERTAIN) for ONE specific sign you genuinely cannot
 decide. Do not list normal findings and do not use UNCERTAIN to say the photo is poor: that belongs in image_quality. If the bird
 is clearly visible and you see nothing abnormal in the visible regions, return an empty observations list. Use symptom ids from
@@ -108,7 +113,8 @@ Respond ONLY with a JSON array of exactly {count} objects, no markdown:
 "people_visible":false,"complex_background":false,"partly_obstructed":false}},
 "scale_reading":{{"visible":false,"display_type":"unknown","legible":false,"value":null,"unit":null}},
 "visual_weight_kg":null,
-"observations":[{{"region":"eyes","symptom":"EYE_DISCHARGE","status":"OBSERVED","evidence":"<=20 words of what you see"}}]}}]
+"observations":[{{"region":"eyes","symptom":"EYE_DISCHARGE","status":"OBSERVED","evidence":"<=20 words of what you see",
+"clearly_visible":true,"on_target":true,"normal_cause":"none|shadow|dirt|lighting|reflection|normal_skin|normal_feathers|breed_or_age|resting_posture"}}]}}]
 """
 
 

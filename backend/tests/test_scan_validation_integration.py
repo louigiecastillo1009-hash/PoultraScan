@@ -251,6 +251,7 @@ def test_flagged_chicken_is_reviewed_persisted_and_market_decision_stays_determi
     from services.detection_service import DetectionService
     from services.ai_prediction_service import AIPredictionService
     db, _ = env
+    monkeypatch.setenv("SCAN_HEALTH_RECOVERY", "false")   # isolates the review downgrade; the second look after it has its own tests
     meta = {"requests": 1, "prompt_tokens": 0, "output_tokens": 0, "providers": ["mock"], "failed": False}
     monkeypatch.setattr("services.ai_prediction_service.observe_chickens",
                         lambda crops: ([_ruffled_observation() for _ in crops], dict(meta)))
@@ -518,3 +519,64 @@ def test_recovery_can_be_switched_off(env, monkeypatch):
     monkeypatch.setenv("SCAN_HEALTH_RECOVERY", "false")
     calls = _scripted_observer(monkeypatch, [[_TIGHT_OBS]])
     assert _scan(db, monkeypatch, 1)["chickens"][0]["screening_status"] == "INSUFFICIENT_VISUAL_EVIDENCE" and calls == [1, 1]
+
+
+# ---- a sign that review sets aside leaves the chicken unresolved -> the same single wider-framed second look, no more ---------
+_RUFFLED_OBS = {**_GOOD_OBS, "observations": [{"region": "feathers", "symptom": "FEATHERS_RUFFLED", "status": "OBSERVED", "evidence": "x"}]}
+
+
+def _with_reviewer(monkeypatch, verdict):
+    from ai.agents import review_screenings
+    from ai_fakes import Fake, make_orch, verdicts
+    groq = Fake("groq", ["g"], verdicts(lambda c, s: verdict))
+    monkeypatch.setattr("services.ai_prediction_service.review_screenings",
+                        lambda items, scan_id=None: review_screenings(items, scan_id=scan_id, orchestrator=make_orch([groq])))
+    return groq
+
+
+def test_a_disputed_sign_gets_one_second_look_and_a_clean_second_look_makes_the_chicken_healthy(env, monkeypatch):
+    db, _ = env
+    groq = _with_reviewer(monkeypatch, "POSSIBLY_NORMAL")
+    calls = _scripted_observer(monkeypatch, [[_RUFFLED_OBS], [_GOOD_OBS]])
+    result = _scan(db, monkeypatch, 1)
+    c = result["chickens"][0]
+    assert calls[:2] == [1, 1] and len(groq.calls) == 1               # scan, then ONE one-crop second look (and one review)
+    assert c["screening_status"] == "NO_VISIBLE_ABNORMALITIES" and c["health_screening"]["health_status"] == "HEALTHY"
+    assert c["health_screening"]["review"]["second_look_after_review"] is True
+    assert c["health_screening"]["provenance"]["recovery"] is True and c["health_screening"]["provenance"]["review"]
+    assert result["token_usage"]["health_recovery_after_review"]["resolved"] == 1
+
+
+def test_a_second_look_that_still_shows_the_sign_keeps_the_chicken_not_healthy(env, monkeypatch):
+    db, _ = env
+    _with_reviewer(monkeypatch, "POSSIBLY_NORMAL")
+    _scripted_observer(monkeypatch, [[_RUFFLED_OBS], [_RUFFLED_OBS]])
+    c = _scan(db, monkeypatch, 1)["chickens"][0]
+    assert c["health_screening"]["health_status"] == "NOT_HEALTHY" and c["health_screening"]["visible_abnormalities"]
+
+
+def test_a_second_look_that_cannot_settle_it_leaves_retake_photo_never_healthy(env, monkeypatch):
+    db, _ = env
+    _with_reviewer(monkeypatch, "POSSIBLY_NORMAL")
+    calls = _scripted_observer(monkeypatch, [[_RUFFLED_OBS], [_TIGHT_OBS]])
+    c = _scan(db, monkeypatch, 1)["chickens"][0]
+    assert c["health_screening"]["health_status"] == "INSUFFICIENT_EVIDENCE" and calls[:2] == [1, 1]
+    assert c["market_ready"] is False
+
+
+def test_a_confirmed_concern_makes_no_extra_request(env, monkeypatch):
+    db, _ = env
+    _with_reviewer(monkeypatch, "SUPPORTED")
+    _scripted_observer(monkeypatch, [[_RUFFLED_OBS]])
+    result = _scan(db, monkeypatch, 1)
+    assert result["chickens"][0]["health_screening"]["health_status"] == "NOT_HEALTHY"
+    assert "health_recovery_after_review" not in result["token_usage"]          # no second look was spent
+
+
+def test_the_second_look_after_review_can_be_switched_off_with_the_recovery_flag(env, monkeypatch):
+    db, _ = env
+    monkeypatch.setenv("SCAN_HEALTH_RECOVERY", "false")
+    _with_reviewer(monkeypatch, "POSSIBLY_NORMAL")
+    calls = _scripted_observer(monkeypatch, [[_RUFFLED_OBS]])
+    c = _scan(db, monkeypatch, 1)["chickens"][0]
+    assert c["health_screening"]["health_status"] == "INSUFFICIENT_EVIDENCE" and calls[0] == 1

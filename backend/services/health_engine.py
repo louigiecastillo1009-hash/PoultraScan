@@ -13,7 +13,7 @@ from utils.user_messages import (HEALTH_INVALID, HEALTH_RECOMMENDATIONS, HEALTH_
 from schemas.analysis_schema import (
     STATUS_LABELS, ChickenObservation, ObservationStatus, ScreeningStatus, Visibility,
 )
-from services.health_validator import determine_status
+from services.health_validator import determine_status, qualify_observed_sign
 from services.knowledge_loader import KnowledgeBase, load_knowledge
 from services.scene_context import RELAXED_POSTURES, interpret_scale_reading, scene_report
 from services.symptom_matcher import match_conditions, normalize_symptom
@@ -37,7 +37,7 @@ HEALTH_STATUS_BY_SCREENING = {
 RETAKE_RECOMMENDATION = "Take a clearer photograph showing the chicken's body and head."
 
 
-def structured_result(status, observations, assessed) -> dict:
+def structured_result(status, observations, assessed, uncertain=(), set_aside=()) -> dict:
     health = HEALTH_STATUS_BY_SCREENING[status]
     seen = [o["label"] for o in observations if o.get("status") == ObservationStatus.OBSERVED.value and o.get("label")]
     recommendation = None
@@ -50,7 +50,13 @@ def structured_result(status, observations, assessed) -> dict:
     return {"health_status": health, "assessment_type": "VISUAL_SCREENING",
             "evidence_sufficient": health != "INSUFFICIENT_EVIDENCE",
             "visible_abnormalities": list(dict.fromkeys(seen)) if health == "NOT_HEALTHY" else [],
-            "visible_regions": sorted(assessed), "recommendation": recommendation}
+            "visible_regions": sorted(assessed), "recommendation": recommendation,
+            # What was looked at and NOT counted, kept apart from the findings: ordinary variation, things that are not this bird,
+            # and signs the observer itself could not settle. None of these is ever shown as an abnormality.
+            "normal_variations": list(dict.fromkeys(a["label"] for a in set_aside if a.get("reason") == "normal_variation")),
+            "photographic_artifacts": list(dict.fromkeys(a["label"] for a in set_aside if a.get("reason") == "not_this_chicken")),
+            "uncertain_signs": list(dict.fromkeys(u["label"] for u in uncertain if u.get("label"))),
+            "provenance": {"observation": "vision_model", "decision": "local_rule_engine", "review": [], "recovery": False}}
 
 
 def _unavailable(kb, message):
@@ -60,7 +66,7 @@ def _unavailable(kb, message):
 
 
 def _report(kb, status, reasons, assessed, not_assessed, observations, uncertain, contradictions,
-            associations, reported, missing, quality, provider_unavailable=False):
+            associations, reported, missing, quality, provider_unavailable=False, set_aside=(), partial=()):
     recs = []
     if status == ScreeningStatus.URGENT_VET_ASSESSMENT:
         recs.append(HEALTH_RECOMMENDATIONS["URGENT_VET_ASSESSMENT"])
@@ -74,7 +80,8 @@ def _report(kb, status, reasons, assessed, not_assessed, observations, uncertain
             seen.add(a["veterinary_recommendation"])
             recs.append(a["veterinary_recommendation"])
     return {
-        **structured_result(status, observations, assessed),
+        **structured_result(status, observations, assessed, uncertain, set_aside),
+        "partly_visible_regions": sorted(partial),
         "status": status.value,
         "status_label": STATUS_LABELS[status],
         "summary": health_summary(status.value),   # one plain sentence for the headline
@@ -98,7 +105,7 @@ def _report(kb, status, reasons, assessed, not_assessed, observations, uncertain
 
 
 def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
-                   kb: KnowledgeBase | None = None) -> dict:
+                   kb: KnowledgeBase | None = None, second_look: bool = False) -> dict:
     kb = kb or load_knowledge()
 
     if raw_observation is None:
@@ -127,6 +134,7 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
     observed_ids: set[str] = set()
     not_observed_ids: set[str] = set()
     observations, uncertain, contradictions = [], [], []
+    set_aside = []        # seen, but not a finding: ordinary variation or not this chicken (see qualify_observed_sign)
     movement_deferred = False
 
     for o in obs.observations:
@@ -135,7 +143,8 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
         entry = {"region": o.region, "symptom_id": sid, "raw_term": o.symptom,
                  "label": kb.symptoms[sid].label if sid else o.symptom,
                  "status": o.status.value, "evidence": o.evidence,
-                 "normalized_by": norm["method"], "source": "ai_observed"}
+                 "normalized_by": norm["method"], "source": "ai_observed",
+                 "clearly_visible": o.clearly_visible, "normal_cause": o.normal_cause, "on_target": o.on_target}
 
         if sid is None:
             entry["status"] = ObservationStatus.UNCERTAIN.value
@@ -179,6 +188,20 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
                 contradictions.append(entry["note"])
                 uncertain.append(entry)
                 continue
+            qualified = qualify_observed_sign(kb.rules, sid, o.clearly_visible, o.on_target, o.normal_cause, second_look)
+            if qualified in ("not_target", "explained"):
+                entry["status"] = ObservationStatus.NOT_OBSERVED.value
+                entry["reason"] = "not_this_chicken" if qualified == "not_target" else "normal_variation"
+                entry["note"] = (f"'{entry['label']}' was set aside: it belongs to another bird or the background."
+                                 if qualified == "not_target" else
+                                 f"'{entry['label']}' was set aside: it looks like ordinary variation ({o.normal_cause.replace('_', ' ')}).")
+                set_aside.append(entry)
+                continue
+            if qualified == "tentative":
+                entry["status"] = ObservationStatus.UNCERTAIN.value
+                entry["note"] = f"'{entry['label']}' was not clearly seen or may have an ordinary cause; it was not used as a finding."
+                uncertain.append(entry)
+                continue
             observed_ids.add(sid)
         else:
             not_observed_ids.add(sid)
@@ -210,7 +233,8 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
     missing.append("Droppings, breathing sounds, appetite, behaviour and flock history cannot be judged from a photo.")
 
     report = _report(kb, status, reasons, visible_regions, not_assessed, observations, uncertain,
-                     contradictions, associations, reported, missing, quality)
+                     contradictions, associations, reported, missing, quality, set_aside=set_aside, partial=partial_regions)
+    report["set_aside_observations"] = set_aside
     report["visual_weight_kg"] = obs.visual_weight_kg
     report["region_findings"] = region_findings
     report["assessment_scope"] = "PARTIAL" if not_assessed else "FULL"

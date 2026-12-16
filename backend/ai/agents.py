@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ai.orchestrator import Orchestrator, ScanBudget, get_orchestrator
 from ai.parallel import map_bounded
+from services import health_consistency
 from services.health_engine import screen_chicken
 from services.knowledge_loader import KnowledgeBase, load_knowledge
 from services.symptom_matcher import normalize_symptom
@@ -104,6 +105,9 @@ def _context(item: ReviewItem, kb: KnowledgeBase) -> dict:
             "specificity": kb.symptoms[o["symptom_id"]].specificity,
             "what_it_is": kb.symptoms[o["symptom_id"]].description[:140],
             "photo_evidence": (o.get("evidence") or "")[:160],
+            # The observer's own qualifiers, only when it gave them (see schemas.analysis_schema.Observation).
+            **({"observer_says_clearly_visible": o["clearly_visible"]} if o.get("clearly_visible") is not None else {}),
+            **({"observer_names_ordinary_cause": o["normal_cause"].replace("_", " ")} if o.get("normal_cause") else {}),
         } for o in _symptoms_for_review(item.screening)],
         "candidate_conditions": [{
             "id": c["condition_id"], "name": c["name"],
@@ -136,7 +140,12 @@ _RULES = (
     "percentages, weights, treatments or diagnoses. A photo alone cannot confirm disease. "
     "You only see the text evidence the observer wrote, never the photo: never invent or assume what the photo shows. "
     "Use NEEDS_MORE_EVIDENCE only when the evidence text cannot decide; a hidden or unlisted body part is missing "
-    "information, not a reason to reject a sign that was clearly described. Reply with JSON only."
+    "information, not a reason to reject a sign that was clearly described. "
+    "Judge ONLY the sign and the evidence text given: whether the chicken is light, small, not market ready or has little fat "
+    "is not health evidence and is never a reason. Choose SUPPORTED when the text clearly describes a visible injury, bleeding, "
+    "swelling, discharge or deformity; POSSIBLY_NORMAL when the described appearance fits ordinary variation (uneven or ruffled "
+    "feathers, moulting, natural bare skin, dirt, shadow, reflection, breed or age, resting) at least as well as a problem; "
+    "UNSUPPORTED when the text does not describe the sign at all. Reply with JSON only."
 )
 _SHAPE = ('{"items":[{"chicken":<int>,"observations":[{"symptom":"<id>","verdict":'
           '"SUPPORTED|POSSIBLY_NORMAL|UNSUPPORTED|NEEDS_MORE_EVIDENCE","note":"<=25 words",'
@@ -421,7 +430,17 @@ def review_screenings(items: list[ReviewItem], *, scan_id=None, orchestrator: Or
     out = []
     for it in items:
         t = trace[it.index]
-        t["final_status"] = finals[it.index]["status"]
+        final = finals[it.index]
+        if it.screening.get("health_recovery") and not final.get("health_recovery"):
+            final = {**final, "health_recovery": it.screening["health_recovery"]}     # a re-screen must not lose the trace
+        # The verdict must follow from this chicken's OWN evidence. Local, deterministic, no request (see health_consistency).
+        final = health_consistency.check(final, kb, raw=it.raw)
+        done = [{"stage": s["stage"], "provider": s["provider"]} for s in t["stages"] if s["outcome"] == "completed"]
+        final = {**final, "provenance": {**(final.get("provenance") or {}), "review": done,
+                                         "recovery": bool((final.get("health_recovery") or {}).get("resolved"))}}
+        t["final_status"] = final["status"]
         t["review_unavailable"] = any(s["outcome"] != "completed" for s in t["stages"])
-        out.append({**finals[it.index], "review": t})
+        if final.get("consistency") and not final["consistency"]["consistent"]:
+            t["consistency_issues"] = final["consistency"]["issues"]
+        out.append({**final, "review": t})
     return out, budget.summary()

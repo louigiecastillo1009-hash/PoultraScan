@@ -156,6 +156,6 @@ def test_one_invalid_item_only_affects_that_chicken():
 
 def test_prompt_is_bounded_and_forbids_diagnosis_and_numbers():
     prompt = build_prompt(4)
-    assert len(prompt) < 7000  # whole prompt, including the 33-sign vocabulary
+    assert len(prompt) < 7700  # whole prompt, including the 33-sign vocabulary (7,000 before the evidence-qualifier guidance)
     assert "Do NOT name diseases" in prompt and "weights" in prompt
     assert "AVIAN_INFLUENZA" not in prompt  # the disease knowledge stays local

@@ -28,6 +28,29 @@ def evidence_sufficient(rules, visible: set[str], partial: set[str]) -> bool:
     return groups >= rules.min_region_groups
 
 
+def qualify_observed_sign(rules, sid: str, clearly_visible, on_target, normal_cause, second_look: bool = False) -> str:
+    """How much an OBSERVED sign counts, from the observer's own structured qualifiers (never from free text).
+
+      accept      - no qualifier raised a doubt (also every older answer, which has no qualifiers): the sign is a finding.
+      not_target  - it belongs to another bird or to the background: it says nothing about THIS chicken.
+      explained   - an everyday cause was named for a sign that is nonspecific and easily mistaken for normal variation
+                    (ruffled or uneven feathers, a damp eye, dirt): set aside as normal.
+      tentative   - the observer doubts it (faint, or an ordinary cause fits) but it is not an easily-mistaken sign, so it can
+                    neither be a finding nor be dismissed: the chicken stays unresolved and gets the bounded second look.
+    Signs that can also be real injuries (feather loss, eye discharge, skin changes) are set aside only on a SECOND look
+    (`second_look`): one independent, wider-framed observation that also names the ordinary cause. A first look leaves them tentative.
+    Asymmetric on purpose: a qualifier can only make a sign less settled. A wound, swelling or serious sign is never set aside here.
+    """
+    if on_target is False or (normal_cause and normal_cause in rules.non_target_causes):
+        return "not_target"
+    if normal_cause and (sid in rules.normal_variation_prone_symptoms
+                         or (second_look and sid in rules.normal_variation_needs_second_look)):
+        return "explained"
+    if clearly_visible is False or normal_cause:
+        return "tentative"
+    return "accept"
+
+
 def determine_status(*, kb: KnowledgeBase, usable: bool, chicken_visible: bool,
                      observed: set[str], uncertain: list[dict], assessed_regions: set[str],
                      associations: list[dict], reported: set[str],
