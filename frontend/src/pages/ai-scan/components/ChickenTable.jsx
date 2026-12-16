@@ -55,12 +55,12 @@ export default function ChickenTable({ chickens }) {
           <thead>
             <tr>
               <th scope="col">Chicken</th>
-              <th scope="col" className="num">Est. weight</th>
-              <th scope="col" className="num">Est. fat</th>
-              <th scope="col" className="num">Est. oil</th>
+              <th scope="col" className="num">Weight</th>
+              <th scope="col" className="num">Fat</th>
+              <th scope="col" className="num">Oil</th>
               <th scope="col">Health</th>
-              <th scope="col">Market</th>
-              <th scope="col"><span className="sr-only">Details</span></th>
+              <th scope="col">Market readiness</th>
+              <th scope="col"><span className="sr-only">Show More</span></th>
             </tr>
           </thead>
           <tbody>
@@ -82,11 +82,8 @@ export default function ChickenTable({ chickens }) {
                     <td className="num">{f.oil ?? muted}</td>
                     <td>
                       <HealthBadge health={f.health} size="sm" />
-                      {(f.concern || f.health.detail) && (
-                        <p className="mt-0.5 max-w-[16rem] text-xs text-muted">{f.concern ?? f.health.detail}</p>
-                      )}
                     </td>
-                    <td className="text-[13px]">
+                    <td>
                       <MarketStatus market={f.market} />
                     </td>
                     <td className="text-right">
@@ -117,35 +114,28 @@ export default function ChickenTable({ chickens }) {
           const open = openKey === key;
           return (
             <li key={key} className="px-4 py-3">
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2.5 text-[13px] font-semibold text-ink">
-                  <CropThumb chicken={chicken} name={f.name} />
-                  {f.name}
-                </span>
+              <span className="flex items-center gap-2.5 text-[13px] font-semibold text-ink">
+                <CropThumb chicken={chicken} name={f.name} />
+                {f.name}
+              </span>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <HealthBadge health={f.health} size="sm" />
+                <MarketStatus market={f.market} />
               </div>
-              {(f.concern || f.health.detail) && (
-                <p className="mt-0.5 text-xs text-muted">{f.concern ?? f.health.detail}</p>
-              )}
               <dl className="mt-2 grid grid-cols-3 gap-2 text-[13px]">
                 <div>
-                  <dt className="text-xs text-muted">Est. weight</dt>
+                  <dt className="text-xs text-muted">Weight</dt>
                   <dd className="tabular-nums text-ink">{f.weight ?? muted}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">Est. fat</dt>
+                  <dt className="text-xs text-muted">Fat</dt>
                   <dd className="tabular-nums text-ink">{f.fat ?? muted}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">Est. oil</dt>
+                  <dt className="text-xs text-muted">Oil</dt>
                   <dd className="tabular-nums text-ink">{f.oil ?? muted}</dd>
                 </div>
               </dl>
-              <p className="mt-2 text-[13px]">
-                <span className="text-xs text-muted">Market readiness: </span>
-                <MarketStatus market={f.market} showReason={false} />
-                {f.market.reason && <span className="text-xs text-muted"> · {f.market.reason}</span>}
-              </p>
               <div className="-ml-2 mt-1">
                 <Toggle open={open} onClick={() => setOpenKey(open ? null : key)} controls={`chicken-m-${key}`} label={f.name} />
               </div>

@@ -1,19 +1,19 @@
-// Market readiness as one plain status plus, when it helps, one short reason. The status and thresholds come from the backend;
-// the wording and tone are chosen once, in utils/scanPresentation.marketView.
-const TONE = {
-  ready: 'font-medium text-sage-dark',
-  likely: 'font-medium text-sage-dark',
-  health: 'font-medium text-warn',
-  urgent: 'font-medium text-critical',
-  not_ready: 'text-ink',
-  unable: 'text-muted',
+import Badge from '../../../components/app/Badge';
+
+// Market readiness as one compact badge: Market Ready (green, check) / Not Market Ready (amber) / Needs Review (neutral).
+// The wording comes from utils/marketReadiness.marketView; the badge never carries an explanation (that lives in Show More).
+const STYLE = {
+  ready: { tone: 'success', glyph: '✓' },
+  not_ready: { tone: 'warning', glyph: null },
+  review: { tone: 'neutral', glyph: null },
 };
 
-export default function MarketStatus({ market, showReason = true }) {
+export default function MarketStatus({ market, size = 'sm' }) {
+  const style = STYLE[market.key] ?? STYLE.review;
   return (
-    <>
-      <span className={TONE[market.key] ?? TONE.unable}>{market.label}</span>
-      {showReason && market.reason && <span className="block text-xs font-normal text-muted">{market.reason}</span>}
-    </>
+    <Badge tone={style.tone} size={size} className="whitespace-nowrap">
+      {style.glyph && <span aria-hidden="true">{style.glyph}</span>}
+      {market.label}
+    </Badge>
   );
 }

@@ -62,3 +62,26 @@ def test_a_flagged_health_issue_always_blocks_readiness():
 def test_the_note_never_claims_the_chicken_is_safe_to_sell():
     note = decide_market_readiness(1.9, CLEAR, "scale_reading")["market_ready_note"]
     assert "not a veterinary or food-safety certificate" in note
+
+
+# ---- final readiness matrix: an AI-estimated weight never disqualifies a chicken by itself ----------------------------------
+@pytest.mark.parametrize("weight,status,expected_ready,expected_status", [
+    (1.5, CLEAR, True, "MARKET_LIKELY_READY"),                          # healthy at the target
+    (1.6, CLEAR, True, "MARKET_LIKELY_READY"),                          # healthy above it
+    (1.2, CLEAR, False, "NOT_MARKET_READY"),                            # healthy below it
+    (1.9, "POSSIBLE_VISIBLE_ABNORMALITIES", False, "PENDING_HEALTH_REVIEW"),   # visible concern
+    (1.9, "URGENT_VET_ASSESSMENT", False, "URGENT_EXAMINATION_REQUIRED"),
+    (1.9, "INSUFFICIENT_VISUAL_EVIDENCE", False, "PENDING_ASSESSMENT"),   # unclear health: not ready, needs review
+    (None, CLEAR, False, "PENDING_ASSESSMENT"),                         # no weight: nothing invented
+])
+def test_estimated_weight_readiness_matrix(weight, status, expected_ready, expected_status):
+    out = decide_market_readiness(weight, status, "legacy_visual")
+    assert out["market_ready"] is expected_ready and out["market_status"] == expected_status
+
+
+def test_an_estimated_weight_alone_is_never_the_reason_for_review():
+    """The legacy path (health not clearly assessed) asks for a review of the HEALTH; it must not blame the estimated weight."""
+    out = assess_market_readiness(1.9, None, "legacy_visual")
+    assert out["market_status"] == "NEEDS_CHECKING" and out["market_ready"] is False
+    assert "weight is an estimate" not in out["market_ready_note"].lower()
+    assert "health" in out["market_ready_note"].lower()

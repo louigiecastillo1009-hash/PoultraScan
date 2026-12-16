@@ -18,8 +18,8 @@ MARKET_TARGET_LABEL = "~45-day chicken"
 # ESTIMATED result ("Likely ready (estimate)" / "Not yet ready (estimate)") but never a plain "Ready": only a measured (scale /
 # typed) or calibrated-regression weight keeps the existing "Ready" rule.
 UNVALIDATED_WEIGHT_METHODS = ("legacy_visual",)
-NEEDS_CHECKING_NOTE = ("The weight is an estimate from the photo and has not been checked. "
-                       "Confirm the weight before deciding to sell.")
+# Health was not clearly assessed (a legacy record without a screening): the result needs a review. An estimated weight is NOT the reason.
+NEEDS_CHECKING_NOTE = "Health could not be checked clearly from the photo. Take a clearer photo before deciding to sell."
 ESTIMATE_SUFFIX = " (estimate)"
 
 

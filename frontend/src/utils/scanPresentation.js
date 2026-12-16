@@ -1,3 +1,7 @@
+import { marketView as readiness } from './marketReadiness.js';
+
+export { marketView, marketCounts } from './marketReadiness.js';
+
 // Pure presentation rules for a scanned chicken. The backend decides every number; nothing here calculates fat/oil.
 
 // Farmer-facing health words: exactly Healthy, Not Healthy, Unclear. The detailed findings live in Health details.
@@ -131,50 +135,22 @@ export function fatView(chicken) {
   return { value, unit: 'g', experimental: extrapolated };
 }
 
-// ---- one qualification per result (never repeated under each measurement) ---------------------------------------
-export const APPROXIMATE = 'Approximate values.';
-export const APPROXIMATE_EXPERIMENTAL = 'Approximate values. Fat and oil estimates are experimental.';
+// ---- one disclaimer per result (never repeated under each chicken or measurement) -----------------------------------
+// Names only what is actually an estimate in what is shown: a weight typed in or read from a scale is not, a market-readiness
+// verdict always rests on a visual health check. Returns null when nothing shown is an estimate.
 const MEASURED_SOURCES = ['scale', 'user'];
+export const ESTIMATE_ALL = 'Weight, fat, oil, and market readiness are estimated from visual assessment.';
 
-// Returns the one line to show for a chicken or a list of chickens, or null when every number shown was entered/read by the
-// farmer (nothing is approximate). "Experimental" appears only when the backend flagged the fat/oil estimate that way
-// (extrapolated beyond the research range, or an unvalidated legacy estimate): a validated-range result is not labelled so.
 export function estimateNote(chickens) {
   const list = (Array.isArray(chickens) ? chickens : [chickens]).filter(Boolean);
-  const isEstimate = (c) =>
-    (c.display_weight != null && !MEASURED_SOURCES.includes(c.weight_source)) ||
-    authoritativeFatG(c) != null ||
-    (authoritativeOilMl(c) != null && c.oil_source !== 'user');
-  const estimated = list.filter(isEstimate);
-  if (!estimated.length) return null;
-  const experimental = estimated.some((c) => fatView(c)?.experimental === true || (oilView(c).kind !== 'unavailable' && oilView(c).experimental === true));
-  return experimental ? APPROXIMATE_EXPERIMENTAL : APPROXIMATE;
-}
-
-// Market readiness in three plain words (plus the urgent health case, which is never softened). The backend decides the status
-// and thresholds; this only chooses what to read. `reason` is one short phrase or null.
-export function marketView(chicken) {
-  const status = chicken?.market_status;
-  const stored = chicken?.market_ready_label;
-  const weight = num(chicken?.display_weight);
-  const target = num(chicken?.market_target_kg);
-  const ready = status === 'MARKET_READY_PRELIMINARY' || (!status && (chicken?.market_ready === true || stored === 'Market ready' || stored === 'Ready for market'));
-  if (ready) return { key: 'ready', label: 'Ready', reason: null };
-  // An AI-estimated weight (never a measured one) can only give an explicitly estimated result.
-  const estimated = chicken?.weight_method === 'legacy_visual';
-  if (status === 'MARKET_LIKELY_READY') return { key: 'likely', label: 'Likely ready (estimate)', reason: null };
-  if (status === 'PENDING_HEALTH_REVIEW') return { key: 'health', label: 'Health check needed', reason: null };
-  if (status === 'URGENT_EXAMINATION_REQUIRED') return { key: 'urgent', label: 'Needs a vet check', reason: 'Health concern flagged.' };
-  if (status === 'NOT_MARKET_READY' || (!status && (stored === 'Not ready' || stored === 'Not yet ready'))) {
-    return { key: 'not_ready', label: estimated ? 'Not yet ready (estimate)' : 'Not yet ready', reason: weight != null && target != null && weight < target ? 'Below target weight.' : null };
-  }
-  const reason =
-    status === 'RESCAN_REQUIRED' ? 'Retake the photo.'
-        : weight == null ? 'No weight available.'
-          : status === 'NEEDS_CHECKING' ? 'Weight is only an estimate.'
-            : status === 'PENDING_ASSESSMENT' ? 'Health check unclear.'
-              : null;
-  return { key: 'unable', label: 'Unable to assess', reason };
+  const parts = [];
+  if (list.some((c) => c.display_weight != null && !MEASURED_SOURCES.includes(c.weight_source))) parts.push('weight');
+  if (list.some((c) => authoritativeFatG(c) != null)) parts.push('fat');
+  if (list.some((c) => authoritativeOilMl(c) != null && c.oil_source !== 'user')) parts.push('oil');
+  if (list.some((c) => readiness(c).key !== 'review')) parts.push('market readiness');
+  if (!parts.length) return null;
+  const head = parts.length > 2 ? `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}` : parts.join(' and ');
+  return `${head.charAt(0).toUpperCase()}${head.slice(1)} ${parts.length === 1 ? 'is' : 'are'} estimated from visual assessment.`;
 }
 
 

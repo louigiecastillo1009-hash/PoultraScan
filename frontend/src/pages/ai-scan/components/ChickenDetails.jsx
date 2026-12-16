@@ -13,8 +13,8 @@ function Row({ label, children }) {
   );
 }
 
-// Everything behind "Show More" for one chicken, limited to what helps a farmer read the result: why a figure is missing, a
-// photo limitation that affects it, and the health details. Methods, models, providers, formulas, thresholds and confidence
+// Everything behind "Show More" for one chicken, limited to what helps a farmer read the result: what was seen, what to do about
+// readiness, why a figure is missing, a photo limitation that affects it, and the health details. Methods, models, providers, formulas, thresholds and confidence
 // values are not shown here: they stay in the saved record (backend diagnostics and research documentation).
 export default function ChickenDetails({ chicken }) {
   const f = figuresOf(chicken);
@@ -25,8 +25,11 @@ export default function ChickenDetails({ chicken }) {
   return (
     <div className="flex flex-col gap-4">
       <dl className="divide-y divide-line empty:hidden">
+        {/* The short reasons the table leaves out, once per chicken: what was seen, and what to do about readiness. */}
+        <Row label="Health">{f.concern ?? (f.health.key === 'unclear' ? f.health.detail : null)}</Row>
+        <Row label="Market readiness">{f.market.hint}</Row>
         {/* A missing figure says why, once: fat and oil depend on the weight, so one line covers all three. */}
-        <Row label="Weight">{weightMissing ? chicken.weight_status?.reasons?.[0]?.message ?? 'Not available for this photo.' : null}</Row>
+        <Row label="Weight">{weightMissing ? chicken.weight_status?.reasons?.[0]?.message : null}</Row>
         <Row label="Oil">{!weightMissing && f.oil == null ? f.oilInfo.note : null}</Row>
         <Row label="Assessment">
           {incomplete && (
@@ -53,11 +56,6 @@ export default function ChickenDetails({ chicken }) {
         </Row>
       </dl>
 
-      {f.health.key === 'unclear' && (chicken.cannot_assess_reason || chicken.reasoning) && (
-        <p className="rounded-lg bg-cream-deep/70 px-3 py-2 text-xs text-soft">
-          {chicken.cannot_assess_reason || chicken.reasoning}
-        </p>
-      )}
       {/* The healthy case needs no narrative; a concern keeps its description. */}
       {f.health.key === 'concern' && !chicken.health_screening && chicken.reasoning && (
         <p className="text-[13px] text-soft">{chicken.reasoning}</p>

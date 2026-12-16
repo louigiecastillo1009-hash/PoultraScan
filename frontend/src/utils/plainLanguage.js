@@ -66,35 +66,8 @@ export function diseaseText(chicken) {
 export const REGION_NAME = (region) => (region ? region.charAt(0).toUpperCase() + region.slice(1) : '');
 
 // ---- market readiness ------------------------------------------------------------------------
-// By status code when present; the legacy map covers scans saved with the earlier labels.
-export const MARKET_BY_STATUS = {
-  MARKET_READY_PRELIMINARY: 'Ready for market',
-  NOT_MARKET_READY: 'Not yet ready',
-  MARKET_LIKELY_READY: 'Likely ready (estimate)',
-  PENDING_HEALTH_REVIEW: 'Health check needed',
-  PENDING_ASSESSMENT: 'Needs further checking',
-  RESCAN_REQUIRED: 'Retake the photo',
-  URGENT_EXAMINATION_REQUIRED: 'Needs a vet check now',
-  NEEDS_CHECKING: 'Needs Checking',
-};
-const MARKET_LEGACY = {
-  'Market ready': 'Ready for market',
-  'Not ready': 'Not yet ready',
-  'Check weight': 'Needs weight measurement',
-  'Pending health review': 'Health check needed',
-  'Needs health check': 'Health check needed',
-  'Pending assessment': 'Needs further checking',
-  'Rescan required': 'Retake the photo',
-  'Urgent examination required': 'Needs a vet check now',
-};
-
-export function marketLabel(chicken) {
-  const stored = chicken?.market_ready_label;
-  if (stored && MARKET_LEGACY[stored]) return MARKET_LEGACY[stored];
-  if (stored) return stored;
-  if (chicken?.market_status && MARKET_BY_STATUS[chicken.market_status]) return MARKET_BY_STATUS[chicken.market_status];
-  return chicken?.market_ready ? 'Ready for market' : 'Needs weight measurement';
-}
+// One mapping for every screen: see utils/marketReadiness.js (Market Ready / Not Market Ready / Needs Review).
+export { marketLabel } from './marketReadiness.js';
 
 // ---- errors ----------------------------------------------------------------------------------
 const TECHNICAL = /traceback|exception|undefined|nonetype|sqlalchemy|\bsql\b|econn|api[_ -]?key|\.env\b|\.json\b|\.onnx\b|scan_session_id|http \d{3}|status code|\bgemini\b|\bgroq\b|openrouter|cloudflare|\bmodel\b.*\b(path|file)\b/i;

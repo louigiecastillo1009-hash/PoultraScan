@@ -30,19 +30,14 @@ export default function SingleChickenResult({ chicken }) {
       </div>
 
       <dl className="divide-y divide-line px-4">
-        <Line label={f.weightLabel}>{f.weight ?? muted}</Line>
-        <Line label="Estimated fat">{f.fat ?? muted}</Line>
-        <Line label={f.oilMeasured ? 'Oil' : 'Estimated oil'}>{f.oil ?? muted}</Line>
+        <Line label="Weight">{f.weight ?? muted}</Line>
+        <Line label="Fat">{f.fat ?? muted}</Line>
+        <Line label="Oil">{f.oil ?? muted}</Line>
         <Line label="Health">
           <HealthBadge health={f.health} size="sm" />
-          {(f.concern || f.health.detail) && (
-            <span className="mt-0.5 block text-xs font-normal text-muted">{f.concern ?? f.health.detail}</span>
-          )}
         </Line>
         <Line label="Market readiness">
-          <span className="font-normal">
-            <MarketStatus market={f.market} />
-          </span>
+          <MarketStatus market={f.market} />
         </Line>
       </dl>
 

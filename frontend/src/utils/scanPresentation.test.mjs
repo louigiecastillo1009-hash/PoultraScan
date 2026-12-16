@@ -137,7 +137,7 @@ test('a Not Healthy chicken shows a short description built only from observed f
 });
 
 // ---- a visual 1.4 kg weight: experimental extrapolation, disclosed -------------------------------------------------
-import { APPROXIMATE, APPROXIMATE_EXPERIMENTAL, estimateNote } from './scanPresentation.js';
+import { estimateNote, marketCounts } from './scanPresentation.js';
 
 const visual14 = {
   weight_source: 'ai', weight_method: 'ai_visual', display_weight: 1.4, display_oil_ml: 39.4, display_fat_g: 133.2,
@@ -153,13 +153,17 @@ test('a visual 1.4 kg weight shows weight, fat and oil, with fat and oil flagged
   assert.equal(oilView(visual14).experimental, true);
 });
 
-test('one qualification: experimental fat/oil say so, in-range estimates are plain approximations, measured values need none', () => {
-  assert.equal(estimateNote(visual14), APPROXIMATE_EXPERIMENTAL);
-  assert.equal(estimateNote(visual14), 'Approximate values. Fat and oil estimates are experimental.');
-  assert.equal(estimateNote({ ...chicken6, weight_source: 'ai' }), APPROXIMATE);          // validated range: not labelled experimental
-  assert.equal(APPROXIMATE, 'Approximate values.');
+test('one disclaimer names only what is estimated; measured values drop out; nothing estimated shows none', () => {
+  const all = 'Weight, fat, oil, and market readiness are estimated from visual assessment.';
+  const ready = { market_status: 'MARKET_LIKELY_READY', weight_method: 'legacy_visual' };
+  assert.equal(estimateNote({ ...visual14, ...ready }), all);                                // experimental detail is no longer shown to farmers
+  assert.equal(estimateNote({ ...chicken6, weight_source: 'ai', ...ready }), all);
+  assert.equal(estimateNote([{ ...chicken6, ...ready }, { ...visual14, ...ready }]), all);   // said once for the list
+  const scale = { ...chicken6, weight_source: 'scale', market_status: 'MARKET_READY_PRELIMINARY' };
+  assert.equal(estimateNote(scale), 'Fat, oil, and market readiness are estimated from visual assessment.');   // weight is measured
+  assert.equal(estimateNote({ display_weight: 1.9, weight_source: 'user', display_oil_ml: 30, oil_source: 'user', oil_method: null, market_status: 'MARKET_READY_PRELIMINARY' }),
+    'Market readiness is estimated from visual assessment.');
   assert.equal(estimateNote({ display_weight: 1.9, weight_source: 'user', display_oil_ml: 30, oil_source: 'user', oil_method: null }), null);
-  assert.equal(estimateNote([chicken6, visual14]), APPROXIMATE_EXPERIMENTAL);              // any experimental chicken: said once for the list
   assert.equal(estimateNote([]), null);
 });
 
@@ -174,30 +178,56 @@ test('a chicken without a weight never gets numbers or a fake zero', () => {
   assert.equal(estimateNote(none), null);
 });
 
-// ---- market readiness: plain status, optional one-phrase reason; backend status and thresholds untouched ----------------------
-test('market readiness reads Ready / Not yet ready / Unable to assess, with a short reason only when it helps', () => {
-  assert.deepEqual(marketView({ market_status: 'MARKET_READY_PRELIMINARY', market_ready: true }), { key: 'ready', label: 'Ready', reason: null });
-  assert.deepEqual(marketView({ market_status: 'NOT_MARKET_READY', display_weight: 1.2, market_target_kg: 1.5 }),
-    { key: 'not_ready', label: 'Not yet ready', reason: 'Below target weight.' });
-  assert.equal(marketView({ market_status: 'NOT_MARKET_READY' }).reason, null);                      // no invented reason
-  assert.equal(marketView({ market_status: 'PENDING_ASSESSMENT', display_weight: null }).label, 'Unable to assess');
-  assert.equal(marketView({ market_status: 'PENDING_ASSESSMENT', display_weight: null }).reason, 'No weight available.');
-  assert.equal(marketView({ market_status: 'RESCAN_REQUIRED' }).reason, 'Retake the photo.');
-  assert.equal(marketView({ market_status: 'NEEDS_CHECKING', display_weight: 1.5 }).reason, 'Weight is only an estimate.');   // AI visual weight at/over target
-  assert.equal(marketView({ market_status: 'NEEDS_CHECKING', display_weight: 1.5 }).label, 'Unable to assess');
-  // Approved estimated classification (AI weight, no manual input): explicit "(estimate)" wording, never a plain "Ready".
-  assert.deepEqual(marketView({ market_status: 'MARKET_LIKELY_READY', market_ready: true, weight_method: 'legacy_visual' }),
-    { key: 'likely', label: 'Likely ready (estimate)', reason: null });
-  assert.equal(marketView({ market_status: 'NOT_MARKET_READY', weight_method: 'legacy_visual', display_weight: 1.4, market_target_kg: 1.5 }).label,
-    'Not yet ready (estimate)');
-  assert.equal(marketView({ market_status: 'NOT_MARKET_READY', weight_method: 'scale_reading', display_weight: 1.4, market_target_kg: 1.5 }).label,
-    'Not yet ready');                                                                                        // measured: no suffix
-  assert.deepEqual(marketView({ market_status: 'PENDING_HEALTH_REVIEW' }), { key: 'health', label: 'Health check needed', reason: null });
-  assert.equal(marketView({ market_status: 'MARKET_READY_PRELIMINARY', market_ready: true, weight_method: 'scale_reading' }).label, 'Ready');
-  const urgent = marketView({ market_status: 'URGENT_EXAMINATION_REQUIRED' });                          // a health concern is never softened
-  assert.equal(urgent.key, 'urgent');
-  assert.equal(marketView({ market_ready: true, market_ready_label: 'Market ready' }).key, 'ready'); // scans saved before statuses existed
-  assert.equal(marketView({ market_ready_label: 'Not ready' }).label, 'Not yet ready');
+// ---- market readiness: three farmer labels; backend status and thresholds untouched ------------------------------------------
+const view = (c) => { const { key, label, estimated } = marketView(c); return { key, label, estimated }; };
+
+test('every backend status maps to Market Ready / Not Market Ready / Needs Review', () => {
+  assert.deepEqual(view({ market_status: 'MARKET_READY_PRELIMINARY', market_ready: true }), { key: 'ready', label: 'Market Ready', estimated: false });
+  assert.deepEqual(view({ market_status: 'MARKET_LIKELY_READY', market_ready: true, weight_method: 'legacy_visual' }), { key: 'ready', label: 'Market Ready', estimated: true });
+  assert.equal(view({ market_status: 'NOT_MARKET_READY' }).label, 'Not Market Ready');
+  assert.equal(view({ market_status: 'NOT_MARKET_READY', weight_method: 'legacy_visual' }).label, 'Not Market Ready');   // no "(estimate)" suffix
+  assert.equal(view({ market_status: 'PENDING_HEALTH_REVIEW' }).label, 'Not Market Ready');
+  assert.equal(view({ market_status: 'URGENT_EXAMINATION_REQUIRED' }).label, 'Not Market Ready');
+  for (const status of ['PENDING_ASSESSMENT', 'RESCAN_REQUIRED', 'NEEDS_CHECKING', 'SOMETHING_NEW']) assert.equal(view({ market_status: status }).label, 'Needs Review');
+});
+
+test('the old wording never reaches a farmer', () => {
+  const bad = /unable to assess|only an estimate|no confirmed weight|unable to determine|likely ready|not yet ready|health check needed/i;
+  for (const status of ['MARKET_READY_PRELIMINARY', 'MARKET_LIKELY_READY', 'NOT_MARKET_READY', 'PENDING_HEALTH_REVIEW', 'URGENT_EXAMINATION_REQUIRED', 'PENDING_ASSESSMENT', 'RESCAN_REQUIRED', 'NEEDS_CHECKING']) {
+    const m = marketView({ market_status: status, weight_method: 'legacy_visual', display_weight: 1.5, market_target_kg: 1.5 });
+    assert.doesNotMatch(`${m.label} ${m.hint ?? ''}`, bad, status);
+  }
+});
+
+test('short, practical hints only where they help (Show More), never invented', () => {
+  assert.equal(marketView({ market_status: 'MARKET_LIKELY_READY' }).hint, null);
+  assert.equal(marketView({ market_status: 'NOT_MARKET_READY', display_weight: 1.2, market_target_kg: 1.5 }).hint, 'Below the 1.5 kg market weight.');
+  assert.equal(marketView({ market_status: 'NOT_MARKET_READY' }).hint, null);
+  assert.equal(marketView({ market_status: 'PENDING_HEALTH_REVIEW' }).hint, 'Health check recommended.');
+  assert.match(marketView({ market_status: 'URGENT_EXAMINATION_REQUIRED' }).hint, /veterinarian/);
+  assert.equal(marketView({ market_status: 'PENDING_ASSESSMENT', display_weight: null }).hint, 'Weight estimate unavailable.');
+  assert.equal(marketView({ market_status: 'RESCAN_REQUIRED', display_weight: 1.6 }).hint, 'Take a clearer photo.');
+});
+
+test('scans saved before status codes existed read the same way', () => {
+  assert.equal(marketView({ market_ready: true, market_ready_label: 'Market ready' }).key, 'ready');
+  assert.equal(marketView({ market_ready_label: 'Ready for market' }).key, 'ready');
+  assert.equal(marketView({ market_ready: true }).key, 'ready');
+  assert.equal(marketView({ market_ready_label: 'Not ready' }).key, 'not_ready');
+  assert.equal(marketView({ market_ready_label: 'Not yet ready (estimate)' }).key, 'not_ready');
+  assert.equal(marketView({ market_ready_label: 'Likely ready (estimate)', market_ready: true }).key, 'ready');
+  assert.equal(marketView({ market_ready_label: 'Needs weight measurement', market_ready: false }).key, 'review');
+  assert.equal(marketView({}).key, 'review');
+});
+
+test('group counts always match the rows, estimated-ready included', () => {
+  const rows = [
+    { market_status: 'MARKET_LIKELY_READY' }, { market_status: 'MARKET_READY_PRELIMINARY' }, { market_status: 'NOT_MARKET_READY' },
+    { market_status: 'PENDING_HEALTH_REVIEW' }, { market_status: 'PENDING_ASSESSMENT' },
+  ];
+  assert.deepEqual(marketCounts(rows), { ready: 2, not_ready: 2, review: 1, total: 5 });
+  assert.equal(rows.filter((r) => marketView(r).key === 'ready').length, marketCounts(rows).ready);
+  assert.deepEqual(marketCounts([]), { ready: 0, not_ready: 0, review: 0, total: 0 });
 });
 
 test('the figures themselves are identical before and after the wording change', () => {

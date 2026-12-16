@@ -7,7 +7,7 @@ import { getPredictionsBySession } from '../api/aiPredictionApi';
 import { getScanPhotos } from '../api/scanPhotoApi';
 import { ChickenTable } from '../../ai-scan/components';
 import { presentChicken } from '../../ai-scan/components/resultPresentation';
-import { HEALTH_NOTE, formatWholeEstimate, healthState, marketView, totalOil } from '../../../utils/scanPresentation';
+import { HEALTH_NOTE, formatWholeEstimate, healthState, marketCounts, totalOil } from '../../../utils/scanPresentation';
 import StatusBadge from './StatusBadge';
 
 function Fact({ label, children }) {
@@ -73,9 +73,8 @@ export default function ScanDetailModal({ scan, onClose }) {
   const avgWeight = scan.average_weight ?? derived?.avgWeight ?? null;
   const oilMl = scan.estimated_total_oil_ml ?? derived?.oil ?? null;
 
-  const marketKeys = chickens.map((chicken) => marketView(chicken).key);
-  const marketReadyValue = chickens.length
-    ? `${marketKeys.filter((key) => key === 'ready' || key === 'likely').length} of ${chickens.length}`
+  const marketReadyValue = presented.length
+    ? `${marketCounts(presented).ready} of ${presented.length}`
     : scan.total_detected
       ? `${scan.market_ready_count ?? 0} of ${scan.total_detected}`
       : null;
@@ -142,7 +141,7 @@ export default function ScanDetailModal({ scan, onClose }) {
               <Fact label="Oil (est.)">
                 {oilMl != null ? `~${formatWholeEstimate(oilMl) ?? 0} mL` : NOT_RECORDED}
               </Fact>
-              <Fact label={marketKeys.includes('likely') ? 'Likely ready' : 'Market ready'}>{marketReadyValue ?? NOT_RECORDED}</Fact>
+              <Fact label="Market ready">{marketReadyValue ?? NOT_RECORDED}</Fact>
             </dl>
           </div>
         </div>
