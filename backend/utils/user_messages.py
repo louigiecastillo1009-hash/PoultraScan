@@ -16,8 +16,8 @@ HEALTH_LABELS = {
     "POSSIBLE_VISIBLE_ABNORMALITIES": "Possible health issues",
     "FURTHER_EXAMINATION_RECOMMENDED": "Further health checks recommended",
     "URGENT_VET_ASSESSMENT": "Urgent: see a veterinarian",
-    "INSUFFICIENT_VISUAL_EVIDENCE": "Unable to check health clearly",
-    "RESCAN_REQUIRED": "Please retake the photo",
+    "INSUFFICIENT_VISUAL_EVIDENCE": "Retake photo",
+    "RESCAN_REQUIRED": "Retake photo",
 }
 
 # One short sentence per status: the headline explanation under the label.
@@ -26,8 +26,8 @@ HEALTH_SUMMARIES = {
     "POSSIBLE_VISIBLE_ABNORMALITIES": "Something unusual was seen. Watch this chicken and check it again.",
     "FURTHER_EXAMINATION_RECOMMENDED": "The signs seen need a closer look. Ask a veterinarian to check this chicken.",
     "URGENT_VET_ASSESSMENT": "Serious signs were seen. Keep this chicken apart and contact a veterinarian now.",
-    "INSUFFICIENT_VISUAL_EVIDENCE": "The photo did not show enough to check this chicken's health. Try a clearer photo.",
-    "RESCAN_REQUIRED": "The chicken could not be checked from this photo. Retake it with the whole bird in view.",
+    "INSUFFICIENT_VISUAL_EVIDENCE": "Take a clearer photograph showing the chicken's body and head.",
+    "RESCAN_REQUIRED": "Take a clearer photograph showing the chicken's body and head.",
 }
 
 HEALTH_REASONS = {

@@ -65,6 +65,57 @@ def retry_missing_observations(observe, crops, notes, observations, chickens, wa
     return usage
 
 
+UNRESOLVED_HEALTH = ("INSUFFICIENT_VISUAL_EVIDENCE", "RESCAN_REQUIRED")
+
+
+def recover_unresolved_health(observe, wide_crop, observations, screenings, screen, chickens=None) -> dict:
+    """Bounded, in-place recovery of chickens whose health could not be settled from the first look.
+
+    WHY: a tight box can clip the head or feet, and a model answer can omit its region ratings; the same bird is often
+    assessable from a wider framing. Only chickens whose rule-engine result is "insufficient evidence" / "retake" AND whose
+    observation actually arrived (a provider outage is not a crop problem) get ONE more look, all in ONE batched request keyed by
+    position (the stable id), capped at MAX_RETRY_CROPS. Nothing is repeated until a result "looks right":
+      * the new observation goes through the SAME rule engine (`screen`), so Healthy still needs real coverage and no unresolved
+        sign, and any visible abnormality is reported as such;
+      * it replaces the old result only if it settles the question; otherwise the first result is kept (and says it was retried);
+      * a misaligned answer is discarded entirely (never zipped), so one chicken's result can never land on another.
+    Weight is untouched unless the chicken had no visual weight at all (then the new look's labelled guess is kept, as with the
+    existing missing-weight retry).
+    `observe(crops) -> (observations, meta)`, `wide_crop(i) -> bytes`, `screen(observation) -> screening dict`.
+    """
+    wanted = [i for i, (obs, scr) in enumerate(zip(observations, screenings))
+              if obs is not None and scr.get("status") in UNRESOLVED_HEALTH and not scr.get("provider_unavailable")][:MAX_RETRY_CROPS]
+    usage = {"attempted": len(wanted), "resolved": 0, "requests": 0, "resolved_indices": [], "unresolved_indices": []}
+    if not wanted:
+        return usage
+    try:
+        retried, meta = observe([wide_crop(i) for i in wanted])
+        usage["requests"] = meta.get("requests", 0)
+    except Exception as exc:  # noqa: BLE001 - recovery must never break a scan
+        logger.warning("health recovery failed: %s", type(exc).__name__)
+        return usage
+    if len(retried) != len(wanted):
+        return usage
+    for i, new in zip(wanted, retried):
+        old = screenings[i]
+        outcome = {"attempted": True, "initial_status": old.get("status"), "resolved": False}
+        if new is not None:
+            fresh = screen(new)
+            if fresh.get("status") not in UNRESOLVED_HEALTH and not fresh.get("provider_unavailable"):
+                if old.get("visual_weight_kg") is not None or old.get("visual_weight_note"):
+                    fresh["visual_weight_kg"] = old.get("visual_weight_kg")     # an existing weight guess is never replaced
+                outcome["resolved"] = True
+                fresh["health_recovery"] = outcome
+                observations[i] = new
+                screenings[i] = fresh
+                usage["resolved"] += 1
+                usage["resolved_indices"].append(i)
+                continue
+        old["health_recovery"] = outcome
+        usage["unresolved_indices"].append(i)
+    return usage
+
+
 def finalize_isolated(db, finalize, items) -> tuple[list, list]:
     """Run `finalize(*item)` for every chicken in its OWN savepoint. Returns (results, failures)."""
     results, failures = [], []

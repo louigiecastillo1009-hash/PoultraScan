@@ -11,6 +11,9 @@ import os
 from PIL import Image
 
 CROP_PADDING_RATIO = 0.10  # 10% padding on each side of the box
+# A second, wider look at ONE chicken (health recovery only): keeps a head, wattles or feet that the tight box clipped, plus a
+# little surrounding context. The box centre is unchanged, so the crop still belongs to the same chicken.
+RECOVERY_PADDING_RATIO = 0.35
 
 # Longest side allowed for AI-submitted crops. Crops used to be sent at
 # their full pixel size (a close-up chicken could be thousands of pixels),
@@ -28,13 +31,14 @@ def decode_photo(image_bytes: bytes) -> Image.Image:
     return image
 
 
-def crop_chicken_image(image_bytes, x: float, y: float, width: float, height: float) -> bytes:
+def crop_chicken_image(image_bytes, x: float, y: float, width: float, height: float, padding: float | None = None) -> bytes:
     """`image_bytes` may be raw bytes or an already decoded image from decode_photo()."""
     image = image_bytes if isinstance(image_bytes, Image.Image) else decode_photo(image_bytes)
     img_w, img_h = image.size
 
-    pad_x = width * CROP_PADDING_RATIO
-    pad_y = height * CROP_PADDING_RATIO
+    ratio = CROP_PADDING_RATIO if padding is None else padding
+    pad_x = width * ratio
+    pad_y = height * ratio
 
     left = x - (width / 2) - pad_x
     top = y - (height / 2) - pad_y

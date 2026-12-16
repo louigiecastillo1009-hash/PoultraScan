@@ -25,6 +25,34 @@ RESCAN_TIPS = [
 ]
 
 
+# The farmer-facing health result in one stable shape. Derived from the rule engine's status: no model ever sets it.
+HEALTH_STATUS_BY_SCREENING = {
+    ScreeningStatus.NO_VISIBLE_ABNORMALITIES: "HEALTHY",
+    ScreeningStatus.POSSIBLE_VISIBLE_ABNORMALITIES: "NOT_HEALTHY",
+    ScreeningStatus.FURTHER_EXAMINATION_RECOMMENDED: "NOT_HEALTHY",
+    ScreeningStatus.URGENT_VET_ASSESSMENT: "NOT_HEALTHY",
+    ScreeningStatus.INSUFFICIENT_VISUAL_EVIDENCE: "INSUFFICIENT_EVIDENCE",
+    ScreeningStatus.RESCAN_REQUIRED: "INSUFFICIENT_EVIDENCE",
+}
+RETAKE_RECOMMENDATION = "Take a clearer photograph showing the chicken's body and head."
+
+
+def structured_result(status, observations, assessed) -> dict:
+    health = HEALTH_STATUS_BY_SCREENING[status]
+    seen = [o["label"] for o in observations if o.get("status") == ObservationStatus.OBSERVED.value and o.get("label")]
+    recommendation = None
+    if status == ScreeningStatus.URGENT_VET_ASSESSMENT:
+        recommendation = "See a veterinarian"
+    elif health == "NOT_HEALTHY":
+        recommendation = "Health check recommended"
+    elif health == "INSUFFICIENT_EVIDENCE":
+        recommendation = RETAKE_RECOMMENDATION
+    return {"health_status": health, "assessment_type": "VISUAL_SCREENING",
+            "evidence_sufficient": health != "INSUFFICIENT_EVIDENCE",
+            "visible_abnormalities": list(dict.fromkeys(seen)) if health == "NOT_HEALTHY" else [],
+            "visible_regions": sorted(assessed), "recommendation": recommendation}
+
+
 def _unavailable(kb, message):
     """No usable model output: never fall back to 'healthy'."""
     return _report(kb, ScreeningStatus.RESCAN_REQUIRED, [message], [], [], [], [], [], [], [],
@@ -46,6 +74,7 @@ def _report(kb, status, reasons, assessed, not_assessed, observations, uncertain
             seen.add(a["veterinary_recommendation"])
             recs.append(a["veterinary_recommendation"])
     return {
+        **structured_result(status, observations, assessed),
         "status": status.value,
         "status_label": STATUS_LABELS[status],
         "summary": health_summary(status.value),   # one plain sentence for the headline
@@ -89,7 +118,9 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
             reported.append({"id": raw, "label": kb.reportable[raw].label, "source": "farmer_reported"})
 
     visible_regions = {r for r, v in obs.regions.items() if v == Visibility.VISIBLE}
+    partial_regions = {r for r, v in obs.regions.items() if v == Visibility.PARTLY_VISIBLE}
     hidden_regions = {r for r, v in obs.regions.items() if v != Visibility.VISIBLE}
+    not_visible_regions = {r for r, v in obs.regions.items() if v == Visibility.NOT_VISIBLE}
     key = set(kb.rules.key_regions)
     not_assessed = sorted((key - visible_regions))
 
@@ -142,9 +173,9 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
                 contradictions.append(entry["note"])
                 uncertain.append(entry)
                 continue
-            if o.region in hidden_regions:
+            if o.region in not_visible_regions:      # a PARTLY visible region can show a real sign; a hidden one cannot
                 entry["status"] = ObservationStatus.UNCERTAIN.value
-                entry["note"] = f"Reported as seen in region '{o.region}', which was marked not clearly visible."
+                entry["note"] = f"Reported as seen in region '{o.region}', which was marked not visible."
                 contradictions.append(entry["note"])
                 uncertain.append(entry)
                 continue
@@ -169,7 +200,7 @@ def screen_chicken(raw_observation, farmer_reported: list[str] | None = None,
     status, reasons = determine_status(
         kb=kb, usable=quality["usable"], chicken_visible=obs.chicken_visible,
         observed=observed_ids, uncertain=uncertain, assessed_regions=visible_regions,
-        associations=associations, reported=set(reported_ids),
+        associations=associations, reported=set(reported_ids), partial_regions=partial_regions,
     )
 
     region_findings = _region_findings(obs, observations, uncertain, kb)

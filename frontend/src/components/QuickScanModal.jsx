@@ -68,7 +68,7 @@ export default function QuickScanModal({ isOpen, onClose, farmId }) {
     SEVERITY_STYLES[summary?.topSeverity?.toUpperCase()] || SEVERITY_STYLES.UNKNOWN;
   const severityText =
     !summary?.topSeverity || summary.topSeverity.toUpperCase() === 'UNKNOWN'
-      ? 'Health assessment unclear'
+      ? 'Retake photo for a health check'
       : summary.topSeverity.toUpperCase() === 'NONE'
         ? 'No visible warning signs'
         : severity.label;

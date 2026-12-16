@@ -8,9 +8,30 @@ from schemas.analysis_schema import ScreeningStatus
 from services.knowledge_loader import KnowledgeBase
 
 
+def evidence_sufficient(rules, visible: set[str], partial: set[str]) -> bool:
+    """Enough of the bird was seen to say "no visible abnormalities" for the parts that WERE seen.
+
+    Not every body part has to be visible (overhead, from behind, head turned and legs hidden are all normal photos), but a hidden
+    part is never treated as normal and a bird of which almost nothing was seen is never called healthy. Two ways to qualify:
+      * the original rule: enough regions clearly visible; or
+      * partial coverage: clearly visible + partly visible regions are enough, at least a few are clearly visible, and they span
+        more than one part of the bird (head / body / limbs), so one corner of one region can never carry the result.
+    """
+    if len(visible) >= rules.min_regions_assessed_for_no_abnormality:
+        return True
+    if not rules.allow_partial_coverage:
+        return False
+    seen = visible | partial
+    if len(seen) < rules.min_regions_including_partial or len(visible) < rules.min_clearly_visible_with_partial:
+        return False
+    groups = sum(1 for members in rules.region_groups.values() if seen & set(members))
+    return groups >= rules.min_region_groups
+
+
 def determine_status(*, kb: KnowledgeBase, usable: bool, chicken_visible: bool,
                      observed: set[str], uncertain: list[dict], assessed_regions: set[str],
-                     associations: list[dict], reported: set[str]) -> tuple[ScreeningStatus, list[str]]:
+                     associations: list[dict], reported: set[str],
+                     partial_regions: set[str] | None = None) -> tuple[ScreeningStatus, list[str]]:
     """Return (status, reasons). Order encodes precedence; every branch names its reason."""
     rules = kb.rules
     reasons: list[str] = []
@@ -48,10 +69,11 @@ def determine_status(*, kb: KnowledgeBase, usable: bool, chicken_visible: bool,
         reasons.append(HEALTH_REASONS["unclear"])
         return ScreeningStatus.INSUFFICIENT_VISUAL_EVIDENCE, reasons
 
-    if len(assessed_regions) < rules.min_regions_assessed_for_no_abnormality:
+    if not evidence_sufficient(rules, assessed_regions, partial_regions or set()):
         reasons.append(
-            f"Only {len(assessed_regions)} body part(s) could be seen clearly. "
-            f"At least {rules.min_regions_assessed_for_no_abnormality} are needed to say no issues were seen."
+            f"Only {len(assessed_regions)} body part(s) could be seen clearly"
+            + (f" and {len(partial_regions)} partly" if partial_regions else "")
+            + ". Not enough of the chicken was visible to say no issues were seen."
         )
         return ScreeningStatus.INSUFFICIENT_VISUAL_EVIDENCE, reasons
 

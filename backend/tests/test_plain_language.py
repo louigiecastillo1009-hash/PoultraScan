@@ -34,7 +34,7 @@ def test_every_status_has_a_label_and_codes_are_unchanged():
 
 
 def test_required_farmer_phrases():
-    assert um.HEALTH_LABELS["INSUFFICIENT_VISUAL_EVIDENCE"] == "Unable to check health clearly"
+    assert um.HEALTH_LABELS["INSUFFICIENT_VISUAL_EVIDENCE"] == "Retake photo"
     assert um.SCAN_MESSAGES["READY"] == "Ready to scan."
     assert um.SCAN_MESSAGES["TOO_CLOSE"] == "Move farther away."
     assert um.WEIGHT_OIL_REASONS["WEIGHT_UNAVAILABLE"][0] == "Chicken weight is needed to estimate oil."

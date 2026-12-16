@@ -16,6 +16,16 @@
     "posture"
   ],
   "min_regions_assessed_for_no_abnormality": 4,
+  "allow_partial_coverage": true,
+  "partial_coverage_note": "A chicken photographed from above, from behind, with the head turned or with legs hidden is still assessable: clearly visible plus partly visible regions count, provided at least two regions are clearly visible and they span at least two of the region groups below. A hidden region is never treated as normal.",
+  "min_regions_including_partial": 4,
+  "min_clearly_visible_with_partial": 2,
+  "min_region_groups": 2,
+  "region_groups": {
+    "head": ["head", "eyes", "comb", "wattles", "beak", "nostrils"],
+    "body": ["feathers", "wings", "skin", "posture"],
+    "limbs": ["legs", "feet"]
+  },
   "fuzzy_match_threshold": 90,
   "urgent_visible_any": [
     "COMB_WATTLE_DISCOLORATION_BLUE_PURPLE",

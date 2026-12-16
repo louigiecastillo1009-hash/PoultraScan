@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { authoritativeOilMl, displayWeight, fatView, formatPercent, formatScientific, formatWholeEstimate, healthConcern, healthState, marketView, oilView, totalOil, weightText } from './scanPresentation.js';
+import { HEALTH_NOTE, authoritativeOilMl, displayWeight, fatView, formatPercent, formatScientific, formatWholeEstimate, healthConcern, healthObservation, healthRecommendation, healthState, marketView, oilView, totalOil, weightText } from './scanPresentation.js';
 import { presentChicken } from '../pages/ai-scan/components/resultPresentation.js';
 
 const scan938 = {
@@ -12,8 +12,8 @@ const scan938 = {
 
 test('inconclusive screening is "unclear" even when the backend stored severity NONE / healthy true', () => {
   const s = healthState({ severity: 'NONE', healthy: true, health_screening: { status: 'INSUFFICIENT_VISUAL_EVIDENCE' } });
-  assert.equal(s.label, 'Unclear');
-  assert.equal(s.detail, 'Take a clearer photo.');
+  assert.equal(s.label, 'Retake Photo');
+  assert.equal(s.detail, "Take a clearer photograph showing the chicken's body and head.");
   assert.ok(!/healthy|no visible/i.test(s.label + s.detail));
 });
 
@@ -22,7 +22,7 @@ test('exactly three health states', () => {
   for (const status of ['POSSIBLE_VISIBLE_ABNORMALITIES', 'FURTHER_EXAMINATION_RECOMMENDED', 'URGENT_VET_ASSESSMENT']) {
     assert.equal(healthState({ health_screening: { status } }).label, 'Not Healthy');
   }
-  assert.equal(healthState({}).label, 'Unclear');
+  assert.equal(healthState({}).label, 'Retake Photo');
 });
 
 test('the experimental oil value is a truncated whole number, flagged as experimental, with no explanatory text', () => {
@@ -237,4 +237,38 @@ test('the figures themselves are identical before and after the wording change',
   assert.equal(oilView(c).value, '39');
   assert.equal(c.fat_oil.estimated_fat_g, 133.2);        // the saved scientific metadata is still on the record
   assert.equal(c.fat_oil.is_extrapolated, true);
+});
+
+// ---- health wording: Healthy / Not Healthy / Retake Photo, one disclaimer, plain Show More lines ---------------------------------
+const HEALTHY = { health_screening: { status: 'NO_VISIBLE_ABNORMALITIES' } };
+const WOUNDED = { health_screening: { status: 'POSSIBLE_VISIBLE_ABNORMALITIES', observations: [{ status: 'OBSERVED', label: 'Skin wounds or bleeding' }] } };
+const BLURRY = { health_screening: { status: 'RESCAN_REQUIRED' } };
+
+test('both unresolved statuses read "Retake Photo", never "Unclear", and never as Healthy', () => {
+  for (const status of ['INSUFFICIENT_VISUAL_EVIDENCE', 'RESCAN_REQUIRED']) {
+    const s = healthState({ healthy: true, severity: 'NONE', health_screening: { status } });
+    assert.equal(s.label, 'Retake Photo');
+    assert.doesNotMatch(s.label, /unclear|healthy/i);
+  }
+});
+
+test('the one visual-screening disclaimer is the requested sentence and is not repeated per chicken', () => {
+  assert.equal(HEALTH_NOTE, 'Health results are based on visible physical signs and are not a veterinary diagnosis.');
+});
+
+test('Show More: a healthy chicken has no concern text, a not-healthy one names the abnormality, a retake asks for a photo', () => {
+  assert.equal(healthObservation(HEALTHY), 'No visible health concerns detected.');
+  assert.equal(healthRecommendation(HEALTHY), null);
+  assert.equal(healthObservation(WOUNDED), 'Skin wounds or bleeding');
+  assert.equal(healthRecommendation(WOUNDED), 'Health check recommended.');
+  assert.equal(healthRecommendation({ health_screening: { status: 'URGENT_VET_ASSESSMENT', observations: [] } }), 'See a veterinarian.');
+  assert.equal(healthObservation({ health_screening: { status: 'FURTHER_EXAMINATION_RECOMMENDED', observations: [] } }), 'A visible health concern was detected.');
+  assert.equal(healthObservation(BLURRY), null);
+  assert.equal(healthRecommendation(BLURRY), "Take a clearer photograph showing the chicken's body and head.");
+});
+
+test('old scans keep their stored status: a saved "insufficient" result is NOT turned into Healthy', () => {
+  assert.equal(healthState({ severity: 'NONE', healthy: true, health_screening: { status: 'INSUFFICIENT_VISUAL_EVIDENCE' } }).key, 'unclear');
+  assert.equal(healthState({ healthy: true }).key, 'clear');                      // a pre-screening record that said healthy still says so
+  assert.equal(healthState({ healthy: null }).key, 'unclear');
 });

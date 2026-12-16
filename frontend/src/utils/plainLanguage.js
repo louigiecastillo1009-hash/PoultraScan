@@ -27,12 +27,12 @@ export const HEALTH = {
     summary: 'Serious signs were seen. Keep this chicken apart and contact a veterinarian now.',
   },
   INSUFFICIENT_VISUAL_EVIDENCE: {
-    label: 'Unclear',
-    summary: 'The photo did not show enough to check this chicken. Take a clearer photo.',
+    label: 'Retake Photo',
+    summary: "Take a clearer photograph showing the chicken's body and head.",
   },
   RESCAN_REQUIRED: {
-    label: 'Unclear',
-    summary: 'The chicken could not be checked from this photo. Retake it with the whole bird in view.',
+    label: 'Retake Photo',
+    summary: "Take a clearer photograph showing the chicken's body and head.",
   },
 };
 

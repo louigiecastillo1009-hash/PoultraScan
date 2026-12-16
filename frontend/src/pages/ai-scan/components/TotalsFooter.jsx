@@ -36,7 +36,7 @@ export default function TotalsFooter({ chickens, totalWeight, totalOilMl, market
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-card">
       <Stat label="Chickens">{chickens.length}</Stat>
-      <Stat label="Health" note={unclear ? `${unclear} unclear` : undefined}>
+      <Stat label="Health" note={unclear ? `${unclear} to retake` : undefined}>
         <span className="text-sage-dark">{healthy}</span>
         <span className="text-sm font-medium text-muted"> healthy</span>
         {notHealthy > 0 && (

@@ -14,7 +14,7 @@ from models.farm import Farm
 from models.scan_photo import ScanPhoto
 from utils.image_compression import compress_image
 from utils.image_converter import ImageDimensionsError, check_decodable
-from utils.image_cropper import crop_chicken_image, decode_photo
+from utils.image_cropper import RECOVERY_PADDING_RATIO, crop_chicken_image, decode_photo
 from utils.image_storage import save_compressed_image, UPLOAD_DIR
 from utils.gemini_client import get_disease_insights_batch, GeminiInsightsError
 from utils.gemini_disease_classifier import (
@@ -1044,6 +1044,16 @@ class AIPredictionService:
             want_weight=os.getenv("SCAN_ALLOW_LEGACY_VISUAL_WEIGHT", "true").lower() not in ("0", "false", "no", "off"))}
         reported = AIPredictionService._clean_reported(reported_symptoms)
         screenings = [screen_chicken(observation, reported) for observation in observations]
+        # A chicken the first look could not settle gets ONE bounded, batched, wider-framed second look (see
+        # individual_assessment.recover_unresolved_health). Switch off with SCAN_HEALTH_RECOVERY=false.
+        if os.getenv("SCAN_HEALTH_RECOVERY", "true").lower() not in ("0", "false", "no", "off"):
+            def _wide_crop(i):
+                chicken = detected_chickens[i]
+                source = decoded[chicken.scan_photo_id] if photos else contents
+                return crop_chicken_image(source, chicken.bounding_box_x, chicken.bounding_box_y, chicken.bounding_box_width,
+                                          chicken.bounding_box_height, padding=RECOVERY_PADDING_RATIO)
+            obs_meta = {**obs_meta, "health_recovery": individual_assessment.recover_unresolved_health(
+                observe_chickens, _wide_crop, observations, screenings, lambda o: screen_chicken(o, reported))}
         mark = lap("knowledge_screening_ms", mark)
 
         # Conditional review: only flagged/uncertain chickens reach Groq, and only disputed or

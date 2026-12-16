@@ -1,11 +1,11 @@
-const REGION_LABEL = (r) => r.charAt(0).toUpperCase() + r.slice(1);
+const REGION_LABEL = (r) => (r ? r.charAt(0).toUpperCase() + r.slice(1) : '');
 
 /**
  * Health details for one chicken (shown directly inside Show More, no toggle), limited to what a farmer can act on: what was seen, what was reported, what to do next and how
  * to retake the photo. How the screening was run (review stages, second checks, reference links, limitations) is kept in the saved
  * record and is not shown here. No percentages are shown: the engine produces none.
  */
-export default function HealthScreeningPanel({ screening }) {
+export default function HealthScreeningPanel({ screening, compact = false }) {
   if (!screening) return null;
   const unclear = ['INSUFFICIENT_VISUAL_EVIDENCE', 'RESCAN_REQUIRED'].includes(screening.status);
   const observed = (screening.observations ?? []).filter((o) => o.status === 'OBSERVED');
@@ -15,7 +15,7 @@ export default function HealthScreeningPanel({ screening }) {
 
   return (
     <div className="space-y-3 rounded-lg border border-line bg-white px-3 py-3 text-xs leading-relaxed text-soft">
-        {screening.reasons?.length > 0 && <p>{screening.reasons.join(' ')}</p>}
+        {!compact && screening.reasons?.length > 0 && <p>{screening.reasons.join(' ')}</p>}
 
         {observed.length > 0 && (
           <Block title="Seen in the photo">
@@ -38,7 +38,7 @@ export default function HealthScreeningPanel({ screening }) {
           </Block>
         )}
 
-        {conditions.length > 0 && (
+        {!compact && conditions.length > 0 && (
           <Block title="Worth asking a veterinarian about (not a diagnosis)">
             <ul className="space-y-1.5">
               {conditions.map((c) => (
@@ -54,7 +54,7 @@ export default function HealthScreeningPanel({ screening }) {
           </Block>
         )}
 
-        {extraEvidence.length > 0 && (
+        {!compact && extraEvidence.length > 0 && (
           <Block title="What would help">
             <ul className="list-disc space-y-1 pl-4">
               {extraEvidence.map((m, i) => <li key={i}>{m}</li>)}
@@ -63,7 +63,7 @@ export default function HealthScreeningPanel({ screening }) {
         )}
 
         {/* An unclear assessment must not list body parts as "Appears normal": only real findings are shown. */}
-        {screening.region_findings?.length > 0 ? (
+        {compact ? null : screening.region_findings?.length > 0 ? (
           (unclear ? screening.region_findings.filter((r) => r.status === 'POSSIBLE_ABNORMALITY') : screening.region_findings).length > 0 && (
           <Block title={screening.assessment_scope === 'PARTIAL' ? 'Body parts (some not checked)' : 'Body parts'}>
             <ul className="space-y-0.5">
@@ -82,7 +82,7 @@ export default function HealthScreeningPanel({ screening }) {
           </Block>
         )}
 
-        {screening.missing_information?.length > 0 && (
+        {!compact && screening.missing_information?.length > 0 && (
           <Block title="Missing">
             <ul className="list-disc space-y-1 pl-4">
               {screening.missing_information.map((m, i) => <li key={i}>{m}</li>)}
@@ -98,7 +98,7 @@ export default function HealthScreeningPanel({ screening }) {
           </Block>
         )}
 
-        {screening.rescan_instructions?.length > 0 && (
+        {!compact && screening.rescan_instructions?.length > 0 && (
           <Block title="How to retake the photo">
             <ul className="list-disc space-y-1 pl-4">
               {screening.rescan_instructions.map((m, i) => <li key={i}>{m}</li>)}

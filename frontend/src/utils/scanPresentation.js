@@ -4,16 +4,16 @@ export { marketView, marketCounts } from './marketReadiness.js';
 
 // Pure presentation rules for a scanned chicken. The backend decides every number; nothing here calculates fat/oil.
 
-// Farmer-facing health words: exactly Healthy, Not Healthy, Unclear. The detailed findings live in Health details.
+// Farmer-facing health words: Healthy, Not Healthy, and (only when a photo genuinely cannot support either) Retake Photo.
+// The internal key stays 'unclear'; the words a farmer reads are chosen here, once.
 export const HEALTH_STATE = {
   clear: { key: 'clear', label: 'Healthy', detail: null, severity: 'NONE' },
   concern: { key: 'concern', label: 'Not Healthy', detail: null, severity: null },
-  unclear: { key: 'unclear', label: 'Unclear', detail: 'Take a clearer photo.', severity: 'UNKNOWN' },
+  unclear: { key: 'unclear', label: 'Retake Photo', detail: "Take a clearer photograph showing the chicken's body and head.", severity: 'UNKNOWN' },
 };
 
 // Shown once per result, never per chicken. Healthy never means guaranteed disease-free.
-export const HEALTH_NOTE =
-  'Healthy means no visible signs of illness were found. It does not guarantee a chicken is disease-free.';
+export const HEALTH_NOTE = 'Health results are based on visible physical signs and are not a veterinary diagnosis.';
 
 const CONCERN = new Set([
   'POSSIBLE_VISIBLE_ABNORMALITIES',
@@ -46,6 +46,25 @@ export function healthConcern(chicken) {
   const parts = unique.length ? [unique.join(', ')] : [];
   if (screening.status === 'URGENT_VET_ASSESSMENT') parts.push('See a veterinarian');
   return parts.length ? parts.join('. ') : null;
+}
+
+// What the Show More details say about health, in plain words. Built only from what the screening actually recorded.
+//   Healthy      -> "No visible health concerns detected."
+//   Not Healthy  -> the visible abnormality (when one was named) + the recommendation
+//   Retake Photo -> only the instruction to retake
+export function healthObservation(chicken) {
+  const state = healthState(chicken);
+  if (state.key === 'clear') return 'No visible health concerns detected.';
+  if (state.key !== 'concern') return null;
+  const seen = (chicken?.health_screening?.observations ?? []).filter((o) => o.status === 'OBSERVED' && o.label).map((o) => o.label);
+  return [...new Set(seen)].slice(0, 3).join(', ') || 'A visible health concern was detected.';
+}
+
+export function healthRecommendation(chicken) {
+  const state = healthState(chicken);
+  if (state.key === 'unclear') return state.detail;
+  if (state.key !== 'concern') return null;
+  return chicken?.health_screening?.status === 'URGENT_VET_ASSESSMENT' ? 'See a veterinarian.' : 'Health check recommended.';
 }
 
 const num = (v) => {

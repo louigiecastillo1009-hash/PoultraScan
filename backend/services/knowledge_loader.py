@@ -65,6 +65,11 @@ class Rules(BaseModel):
     rules_status: str = "pending_review"
     key_regions: list[str]
     min_regions_assessed_for_no_abnormality: int
+    allow_partial_coverage: bool = False
+    min_regions_including_partial: int = 4
+    min_clearly_visible_with_partial: int = 2
+    min_region_groups: int = 2
+    region_groups: dict[str, list[str]] = {}
     fuzzy_match_threshold: int
     urgent_visible_any: list[str]
     urgent_visible_combinations: list[list[str]]

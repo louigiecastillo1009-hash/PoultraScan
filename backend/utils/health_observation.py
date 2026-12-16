@@ -66,11 +66,19 @@ neighbouring birds) report ONLY what is visible. Do NOT name diseases, give prob
 oil yield, measurements or treatment. A separate rule engine interprets your observations.
 
 Body regions: {', '.join(REGIONS)}.
-Rate each region: VISIBLE (clearly seen), PARTLY_VISIBLE, or NOT_VISIBLE (hidden/cropped/out of focus).
-Never treat a hidden or poorly visible region as normal.
+Rate each region: VISIBLE (clearly seen), PARTLY_VISIBLE (part of it seen), or NOT_VISIBLE (hidden, cropped out or too small/blurred
+to judge). Rate what you can actually see: a chicken photographed from above, from behind or with its head turned still has
+visible regions (feathers, wings, back, posture, legs). A region you cannot see is NOT_VISIBLE, never normal, and you must not
+report a sign in it.
 
-List an observation ONLY for a sign you can point to (status OBSERVED) or are unsure about (UNCERTAIN).
-Do not list normal findings. Use symptom ids from this vocabulary exactly:
+Look carefully at what IS visible for: eye appearance, eye discharge or swelling; nasal discharge; beak abnormalities; comb and
+wattle colour and swelling (allow for breed, age and lighting); facial injury; visible wounds; abnormal swelling; unusual feather
+loss or damage; skin abnormalities; abnormal posture; leg or foot injury, swelling or deformity; visible distress.
+
+List an observation ONLY for a sign you can point to (status OBSERVED), or (UNCERTAIN) for ONE specific sign you genuinely cannot
+decide. Do not list normal findings and do not use UNCERTAIN to say the photo is poor: that belongs in image_quality. If the bird
+is clearly visible and you see nothing abnormal in the visible regions, return an empty observations list. Use symptom ids from
+this vocabulary exactly:
 {vocab}
 
 Resting, sitting, fluffed feathers and colour variation of comb/wattles are common in healthy birds:
@@ -88,6 +96,9 @@ for an analog dial always use legible=false and value=null. Never guess digits.
 visual_weight_kg: your rough visual guess of this bird's live weight in kg, or null if the whole bird is not
 clearly visible. It is an unvalidated estimate and is shown to the user as such.
 {_facts_block(notes)}
+
+image_quality: set usable=false only if the bird cannot be examined at all, and blurry=true only if its feathers and head
+cannot be made out. A small or distant bird that can still be examined is usable.
 
 Respond ONLY with a JSON array of exactly {count} objects, no markdown:
 [{{"image_id":"image_1","chicken_visible":true,

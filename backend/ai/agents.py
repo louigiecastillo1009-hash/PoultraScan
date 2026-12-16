@@ -134,7 +134,9 @@ def _normal_hints() -> list[str]:
 _RULES = (
     "Rules: use ONLY the symptom ids provided; never add new findings, diseases, probabilities, "
     "percentages, weights, treatments or diagnoses. A photo alone cannot confirm disease. "
-    "Reply with JSON only."
+    "You only see the text evidence the observer wrote, never the photo: never invent or assume what the photo shows. "
+    "Use NEEDS_MORE_EVIDENCE only when the evidence text cannot decide; a hidden or unlisted body part is missing "
+    "information, not a reason to reject a sign that was clearly described. Reply with JSON only."
 )
 _SHAPE = ('{"items":[{"chicken":<int>,"observations":[{"symptom":"<id>","verdict":'
           '"SUPPORTED|POSSIBLY_NORMAL|UNSUPPORTED|NEEDS_MORE_EVIDENCE","note":"<=25 words",'

@@ -463,3 +463,58 @@ def test_each_chicken_history_image_is_cropped_from_its_own_box(env, monkeypatch
         centre = crop.getpixel((crop.width // 2, crop.height // 2))
         want = colours[chicken.tracking_id]
         assert max(abs(a - b) for a, b in zip(centre, want)) < 40, (chicken.tracking_id, centre, want)
+
+
+# ---- health recovery in the real flow (mocked provider): one bounded second look for an unsettled chicken ----------------------
+REGIONS = ["head", "eyes", "comb", "wattles", "beak", "nostrils", "feathers", "wings", "skin", "legs", "feet", "posture"]
+_GOOD_OBS = {"chicken_visible": True, "image_quality": {"usable": True}, "regions": {r: "VISIBLE" for r in REGIONS}, "observations": []}
+_TIGHT_OBS = {"chicken_visible": True, "image_quality": {"usable": True},
+              "regions": {r: ("VISIBLE" if r == "feathers" else "NOT_VISIBLE") for r in REGIONS}, "observations": []}
+
+
+def _scripted_observer(monkeypatch, answers):
+    calls = []
+
+    def observe(crops, notes=None):
+        calls.append(len(crops))
+        out = answers.pop(0) if answers else [_TIGHT_OBS] * len(crops)
+        assert len(out) == len(crops)
+        return out, {"requests": 1, "prompt_tokens": 0, "output_tokens": 0, "providers": ["mock"], "failed": False}
+
+    monkeypatch.setattr("services.ai_prediction_service.observe_chickens", observe)
+    return calls
+
+
+def _scan(db, monkeypatch, n):
+    from services.detection_service import DetectionService
+    from services.ai_prediction_service import AIPredictionService
+    monkeypatch.setattr("services.detection_service.analyze", lambda *_, **__: _result([_det(i) for i in range(1, n + 1)]))
+    DetectionService.detect_and_count(db, 1, photo(), "FRONT", mode="multiple")
+    return AIPredictionService.predict(db, 1, "FRONT")
+
+
+def test_an_unsettled_chicken_is_recovered_once_and_only_that_chicken_is_resent(env, monkeypatch):
+    db, _ = env
+    calls = _scripted_observer(monkeypatch, [[_GOOD_OBS, _TIGHT_OBS], [_GOOD_OBS]])
+    result = _scan(db, monkeypatch, 2)
+    assert calls == [2, 1]                                          # one scan request, ONE one-crop recovery request
+    first, second = result["chickens"]
+    assert first["screening_status"] == second["screening_status"] == "NO_VISIBLE_ABNORMALITIES"
+    assert "health_recovery" not in first["health_screening"] and second["health_screening"]["health_recovery"]["resolved"] is True
+    assert result["token_usage"]["health_recovery"]["resolved"] == 1
+
+
+def test_a_chicken_that_stays_unclear_is_retried_exactly_once_and_never_forced_healthy(env, monkeypatch):
+    db, _ = env
+    calls = _scripted_observer(monkeypatch, [[_TIGHT_OBS], [_TIGHT_OBS]])
+    c = _scan(db, monkeypatch, 1)["chickens"][0]
+    assert calls == [1, 1] and c["screening_status"] == "INSUFFICIENT_VISUAL_EVIDENCE"
+    assert c["health_screening"]["health_status"] == "INSUFFICIENT_EVIDENCE" and c["health_screening"]["health_recovery"]["resolved"] is False
+    assert c["market_status"] == "PENDING_ASSESSMENT" and c["market_ready"] is False
+
+
+def test_recovery_can_be_switched_off(env, monkeypatch):
+    db, _ = env
+    monkeypatch.setenv("SCAN_HEALTH_RECOVERY", "false")
+    calls = _scripted_observer(monkeypatch, [[_TIGHT_OBS]])
+    assert _scan(db, monkeypatch, 1)["chickens"][0]["screening_status"] == "INSUFFICIENT_VISUAL_EVIDENCE" and calls == [1]

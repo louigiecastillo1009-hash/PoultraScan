@@ -2,6 +2,7 @@ import { MdOutlinePets } from 'react-icons/md';
 
 import HealthScreeningPanel from './HealthScreeningPanel';
 import { figuresOf } from './chickenFigures';
+import { healthObservation, healthRecommendation } from '../../../utils/scanPresentation';
 
 function Row({ label, children }) {
   if (children == null || children === '' || children === false) return null;
@@ -26,8 +27,11 @@ export default function ChickenDetails({ chicken }) {
     <div className="flex flex-col gap-4">
       <dl className="divide-y divide-line empty:hidden">
         {/* The short reasons the table leaves out, once per chicken: what was seen, and what to do about readiness. */}
-        <Row label="Health">{f.concern ?? (f.health.key === 'unclear' ? f.health.detail : null)}</Row>
-        <Row label="Market readiness">{f.market.hint}</Row>
+        <Row label="Health">{f.health.label}</Row>
+        <Row label="Observation">{healthObservation(chicken)}</Row>
+        <Row label="Recommendation">{healthRecommendation(chicken)}</Row>
+        {/* Health already says what to do for a concern or a retake; the readiness line only adds what health does not (weight). */}
+        <Row label="Market readiness">{f.health.key === 'clear' ? f.market.hint : null}</Row>
         {/* A missing figure says why, once: fat and oil depend on the weight, so one line covers all three. */}
         <Row label="Weight">{weightMissing ? chicken.weight_status?.reasons?.[0]?.message : null}</Row>
         <Row label="Oil">{!weightMissing && f.oil == null ? f.oilInfo.note : null}</Row>
@@ -56,12 +60,8 @@ export default function ChickenDetails({ chicken }) {
         </Row>
       </dl>
 
-      {/* The healthy case needs no narrative; a concern keeps its description. */}
-      {f.health.key === 'concern' && !chicken.health_screening && chicken.reasoning && (
-        <p className="text-[13px] text-soft">{chicken.reasoning}</p>
-      )}
-
-      <HealthScreeningPanel screening={chicken.health_screening} />
+      {/* Only a real concern carries detail (what was seen, what to do). Healthy and Retake Photo need no narrative. */}
+      {f.health.key === 'concern' && <HealthScreeningPanel screening={chicken.health_screening} compact />}
 
       {f.health.key === 'concern' && chicken.care_tips && (
         <div className="rounded-lg border border-line bg-cream-deep/50 p-3">
