@@ -77,6 +77,13 @@ export default function ChickenDetails({ chicken, onMeasurementSaved }) {
             </span>
           </Row>
         )}
+        {chicken.detection_basis === 'weak_detector_verified' && (
+          <Row label="Detection">
+            <span className="text-xs text-muted">
+              The detector was unsure about this chicken, so it was confirmed with a separate chicken check.
+            </span>
+          </Row>
+        )}
         {chicken.visibility?.level === 'SUFFICIENT' && (
           <Row label="Visibility">
             <span className="text-xs text-muted">

@@ -277,8 +277,11 @@ class DetectionService:
                 detected_chicken.weight_method = weight["method"] if has_weight else None
                 detected_chicken.weight_model_version = weight["model_version"] if has_weight else None
                 vis = check.get("visibility")
-                if check.get("segmentation") or (vis and vis.get("edges")):
+                if check.get("segmentation") or (vis and vis.get("edges")) or check.get("weak_verified"):
                     stored = dict(check.get("segmentation") or {})
+                    if check.get("weak_verified"):
+                        # Recovered below the detector threshold and confirmed by the on-device chicken check: auditable, not hidden.
+                        stored["detection_basis"] = "weak_detector_verified"
                     if vis and vis.get("edges"):
                         # Edge-contact evidence for the assessment notes and the result card. Box-only; no pixels.
                         stored["visibility"] = {k: vis.get(k) for k in ("level", "edges", "reason", "geometry_eligible", "peer_area_ratio")}
@@ -309,6 +312,7 @@ class DetectionService:
                 "box_norm": check.get("box_norm") if check else None,
                 "mask": mask_summary(check.get("segmentation")) if check else None,
                 "visibility": check.get("visibility") if check else None,
+                "weak_verified": bool(check.get("weak_verified")) if check else False,
             })
 
         db.commit()

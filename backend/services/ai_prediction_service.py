@@ -874,6 +874,7 @@ class AIPredictionService:
                 oil_status(effective_weight, oil_est), oil_est, screening, classification.get("eligibility")),
             "weight_experimental": weight_info["weight_experimental"],
             "visibility": AIPredictionService._mask_json(detected_chicken).get("visibility"),
+            "detection_basis": AIPredictionService._mask_json(detected_chicken).get("detection_basis"),
             "weight_trace": AIPredictionService._weight_trace(
                 detected_chicken, estimated_weight, effective_weight, fat_oil_engine.public_record(fat_record), weight_info,
                 (screening or {}).get("visual_weight_note")),

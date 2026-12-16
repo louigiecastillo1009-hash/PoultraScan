@@ -165,7 +165,7 @@ def validate_detections(boxes: list[dict], width: int, height: int,
         vis = visibility_assessment(visible, edges, short_side, long_side, peer_median if touches_edge else None,
                                     _area(clipped), params)
         framing = None
-        if box["confidence"] < params.low_confidence_below:
+        if box["confidence"] < params.low_confidence_below and not box.get("weak_verified"):
             status = LOW_CONFIDENCE
         elif short_side < params.min_analysis_side_px:
             status = COUNT_ONLY
@@ -190,6 +190,8 @@ def validate_detections(boxes: list[dict], width: int, height: int,
         out.append({
             "detection_id": i + 1,
             "confidence": round(box["confidence"], 4),
+            # True when the detector score was below the threshold and the chicken was recovered by verification instead.
+            "weak_verified": bool(box.get("weak_verified")),
             "bounding_box": {"x": round(clipped["x1"], 1), "y": round(clipped["y1"], 1),
                              "width": round(bw, 1), "height": round(bh, 1)},
             "box_norm": {"x": round(clipped["x1"] / width, 4), "y": round(clipped["y1"] / height, 4),

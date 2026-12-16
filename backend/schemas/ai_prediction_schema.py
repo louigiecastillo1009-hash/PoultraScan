@@ -86,6 +86,10 @@ class ChickenPredictionSchema(BaseModel):
     # Experimental research-regression collected-fat estimate (g) + its provenance (model versions, density, weight source).
     estimated_fat_g: Optional[float] = None
     fat_oil: Optional[dict[str, Any]] = None
+    # Declared so the browser actually receives them (an undeclared field is silently dropped from the response):
+    visibility: Optional[dict[str, Any]] = None        # edge-contact / visibility level of this chicken
+    detection_basis: Optional[str] = None              # "weak_detector_verified" = recovered below the detector threshold
+    weight_trace: Optional[dict[str, Any]] = None      # where this chicken's weight came from (provenance, no defaults)
     market_status: Optional[str] = None
     market_target_kg: Optional[float] = None
     market_ready_label: Optional[str] = None
@@ -122,6 +126,7 @@ class BatchPredictionResponseSchema(BaseModel):
     weighed_count: Optional[int] = None
     average_weight: Optional[float] = None
     aggregate_scope: Optional[str] = None
+    verified_count: Optional[int] = None
     skipped_chickens: List[dict[str, Any]] = []
     screening_counts: dict[str, int] = {}
     token_usage: Optional[dict[str, Any]] = None

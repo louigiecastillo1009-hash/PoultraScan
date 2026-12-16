@@ -223,13 +223,15 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
     # The one authoritative count: duplicates, background boxes and ambiguous extras are resolved here, once.
     boxes, count_info = counting.resolve(image, boxes, params, single=(mode == SINGLE),
                                          checker=count_checker if verifier is not None else None, image_bytes=image_bytes)
-    outcome = object_recovery = None
+    outcome = object_recovery = weak_check = None
     if verifier is not None and object_verifier is not None and params.object_validation and boxes:
         # Object identity first: a detector box is only a CANDIDATE until it is verified as a chicken.
         outcome = object_validation.validate(image, boxes, params, object_verifier)
         if (outcome.missed_suspected and mode == MULTIPLE and params.recovery_enabled and enhanced is not True
                 and not (recovery_info and recovery_info["triggered"])):
             outcome, object_recovery = object_validation.recover_missed(image, outcome, weak, params, object_verifier)
+        if mode == MULTIPLE and params.weak_verification and weak and enhanced is not True:
+            outcome, weak_check = object_validation.verify_weak(image, outcome, weak, params)
         boxes = sorted(outcome.accepted, key=lambda b: -b["confidence"])
         recognition = object_recognition(boxes, weak, outcome)
         if not boxes and not outcome.unresolved:
@@ -300,6 +302,8 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
     unverified = bool(outcome and outcome.unresolved)   # candidates that could not be settled block the scan
     if outcome and outcome.missed_suspected and not (object_recovery or {}).get("validated_new"):
         possible_missed = True                          # the vision model saw an unboxed chicken recovery did not find
+    if weak_check and weak_check["not_verified"]:
+        possible_missed = True                          # a weak candidate nothing could verify: say so, never add it
     count_uncertain = count_info["state"] == "UNCERTAIN" and mode == SINGLE and len(detections) > 1
     if mode == SINGLE:
         accepted = quality["ok"] and len(detections) == 1 and detections[0]["valid"] and not count_uncertain
@@ -358,7 +362,7 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         "object_validation": ({**outcome.summary(), "recovery": object_recovery} if outcome else {"active": False}),
         "count_audit": {"original_detected": original_detected, "recovered_detected": recovered_detected,
                         "verified_detected": len(detections), "user_confirmed": None, "analyzed": None,
-                        "recovery": recovery_info, "ai_check": count_check,
+                        "recovery": recovery_info, "ai_check": count_check, "weak_verification": weak_check,
                         "object_validation": ({**outcome.summary(), "recovery": object_recovery} if outcome else None),
                         "detector": {k: v for k, v in model_info().items() if k in ("mode", "version", "file")}},
         "ignored_low_confidence": ignored,  # single mode: weak boxes beside a confident chicken

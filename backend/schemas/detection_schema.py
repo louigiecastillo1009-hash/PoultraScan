@@ -22,6 +22,8 @@ class ChickenDetection(BaseModel):
     valid: Optional[bool] = None
     message: Optional[str] = None
     weight_eligibility: Optional[str] = None
+    visibility: Optional[dict[str, Any]] = None
+    weak_verified: Optional[bool] = None     # recovered below the detector threshold by the on-device chicken check
     box_norm: Optional[BoundingBox] = None   # top-left fractions (0-1) of the analysed image
     # Compact mask summary (pixels/ratios, no mask pixels). Boxes stay what the app draws.
     mask: Optional[Any] = None

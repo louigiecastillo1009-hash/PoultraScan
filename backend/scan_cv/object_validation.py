@@ -505,6 +505,44 @@ def recover_missed(image: np.ndarray, outcome: Outcome, weak: list[dict], params
     return merge_outcomes(outcome, second), info
 
 
+def verify_weak(image: np.ndarray, outcome: Outcome, weak: list[dict], params: ScanParams) -> tuple[Outcome, dict]:
+    """Weak detector boxes that nothing explains: verify them as chickens with the on-device classifier ONLY.
+
+    Candidates are best-first, capped at `weak_verify_max`, and skipped when they overlap (or sit inside) a box that already has
+    a decision (accepted OR rejected, so a rejected stand is not re-proposed) or an earlier weak candidate (so one bird
+    seen twice is not counted twice). Only a VERIFIED_CHICKEN decision is kept. A candidate the classifier cannot verify is
+    reported in the audit and discarded: it is neither a chicken nor a non-chicken, and it must never block a scan."""
+    known = [d.box for d in outcome.decisions]
+    chosen: list[dict] = []
+    for w in sorted(weak, key=lambda b: -b.get("confidence", 0.0)):
+        if w.get("candidate_id"):
+            continue
+        if any((lambda iou, inside: iou >= 0.3 or inside >= params.containment_suppress)(*overlap(k, w)) for k in known + chosen):
+            continue
+        chosen.append(dict(w))
+        if len(chosen) >= params.weak_verify_max:
+            break
+    info = {"considered": len(weak), "examined": len(chosen), "verified": 0, "not_verified": 0, "candidates": []}
+    if not chosen:
+        return outcome, info
+    second = validate(image, chosen, params, None, decided=outcome.decisions)       # ask=None: local classifier only
+    kept = []
+    for d in second.decisions:
+        row = {"candidate_id": d.candidate_id, "state": d.state, "detector_confidence": round(float(d.box.get("confidence", 0)), 3),
+               "classifier": (d.evidence or {}).get("classifier") if isinstance(d.evidence, dict) else None}
+        info["candidates"].append(row)
+        if d.state == VERIFIED_CHICKEN:
+            d.box["weak_verified"] = True      # identity settled by the classifier; the weak detector score is not held against it
+            kept.append(d)
+            info["verified"] += 1
+        else:
+            info["not_verified"] += 1
+    second.decisions = kept
+    second.issues, second.vision_calls = [], 0
+    second.vision_status = "not_needed"
+    return merge_outcomes(outcome, second), info
+
+
 def to_public_state(decision: CandidateDecision | None) -> dict | None:
     if decision is None:
         return None
@@ -512,4 +550,4 @@ def to_public_state(decision: CandidateDecision | None) -> dict | None:
 
 
 __all__ = ["VERIFIED_CHICKEN", "NOT_CHICKEN", "UNCERTAIN_OBJECT", "STATES", "ParsedVerification", "parse_response",
-           "validate", "recover_missed", "merge_outcomes", "Outcome", "CandidateDecision"]
+           "validate", "recover_missed", "verify_weak", "merge_outcomes", "Outcome", "CandidateDecision"]

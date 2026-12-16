@@ -68,6 +68,14 @@ class ScanParams:
     object_recheck_max: int = 3           # wider-context second looks per scan (uncertain + contested rejections)
     object_reject_recheck_conf: float = 0.85  # a vision rejection of a box this confident is re-checked once
     object_context_expand: float = 0.5    # second-look crop = box + this share of its size on every side
+    # --- weak-candidate verification (multiple-chicken photos) ---
+    # A detector box between weak_floor and min_confidence that recovery could not explain (no accepted box, no independent tile
+    # pass) used to be discarded silently: a real chicken at 0.38 was lost with no signal. It is now put through the SAME
+    # per-candidate chicken check as every other candidate, LOCAL classifier only (no provider request, so no quota and no
+    # outage dependency); only a VERIFIED chicken is added and an unverified one is never added and never blocks the scan.
+    # The global confidence threshold is unchanged. SCAN_WEAK_VERIFICATION=false restores the previous behaviour.
+    weak_verification: bool = True
+    weak_verify_max: int = 2              # at most this many weak candidates are examined per scan (best first)
     # --- display box (visual only; never used for measurements) ---
     display_padding: float = 0.08         # expand each side by this share of the box size
     # Smaller than this (short side, analysed pixels) a bird can be counted but not measured or assessed.
