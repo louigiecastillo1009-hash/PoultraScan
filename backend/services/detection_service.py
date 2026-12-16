@@ -22,7 +22,8 @@ from models.chicken_image import ChickenImage
 from models.ai_prediction import AIPrediction
 from models.scan_photo import ScanPhoto
 from services.scan_validation_service import (prepare_image, normalise_mode, rejection_message, _vision_check,
-                                              _object_check, secondary_localizer)
+                                              _object_check, secondary_localizer,
+                                              secondary_skip_reason)
 from scan_cv.config import load_params
 from scan_cv.detector import DetectorUnavailable
 from scan_cv.pipeline import analyze
@@ -54,7 +55,8 @@ class DetectionService:
         try:
             localizer, secondary_mode = secondary_localizer()
             result = analyze(prepared, mode, verifier=_vision_check, object_verifier=_object_check,
-                             secondary_localizer=localizer, secondary_mode=secondary_mode)
+                             secondary_localizer=localizer, secondary_mode=secondary_mode,
+                             secondary_skip_reason=None if localizer else secondary_skip_reason())
         except DetectorUnavailable:
             raise HTTPException(
                 http_status.HTTP_503_SERVICE_UNAVAILABLE,

@@ -130,7 +130,8 @@ WEIGHT_METHOD_TEXT = {
 MARKET_LABELS = {
     "MARKET_READY_PRELIMINARY": "Ready for market",
     "NOT_MARKET_READY": "Not yet ready",
-    "PENDING_HEALTH_REVIEW": "Needs health check",
+    "MARKET_LIKELY_READY": "Likely ready (estimate)",
+    "PENDING_HEALTH_REVIEW": "Health check needed",
     "PENDING_ASSESSMENT": "Needs further checking",
     "NEEDS_WEIGHT": "Needs weight measurement",
     "NEEDS_CHECKING": "Needs Checking",

@@ -190,7 +190,8 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
             enhanced: bool | None = None, verifier: Callable[[bytes], dict | None] | None = None,
             count_checker: Callable[[bytes], dict | None] | None = None,
             object_verifier: object_validation.Ask | None = None,
-            secondary_localizer: Callable[[np.ndarray, list[dict]], object] | None = None, secondary_mode: str = "adaptive") -> dict:
+            secondary_localizer: Callable[[np.ndarray, list[dict]], object] | None = None, secondary_mode: str = "adaptive",
+            secondary_skip_reason: str | None = None) -> dict:
     """`object_verifier` (final photos) enables per-candidate chicken verification: no box reaches weight, health
     or persistence unless it was verified as an actual chicken. Live frames never pass it: their boxes are provisional."""
     params = params or load_params()
@@ -253,6 +254,12 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
             recognition["rejected_candidates"] = len(outcome.of(object_validation.NOT_CHICKEN))
     elif verifier is not None:
         boxes, recognition = recognise(image, image_bytes, boxes, weak, quality, params, verifier)
+    if secondary_info is None:
+        # The audit always says why the whole-scene look did not run (a configured flag alone proves nothing about a scan).
+        secondary_info = {"activated": False, "status": "skipped", "added": 0, "skip_reason": (
+            "single_chicken_scan" if mode != MULTIPLE else "enhanced_pass" if enhanced is True
+            else (secondary_skip_reason or "disabled") if secondary_localizer is None
+            else "object_validation_inactive")}
     detections = validate_detections(boxes, w, h, calibration, params, group=(mode == MULTIPLE))
     by_id = {d.candidate_id: d for d in (outcome.decisions if outcome else [])}
     for d, b in zip(detections, boxes):                  # internal ids survive reindexing (detection_id is 1..n)

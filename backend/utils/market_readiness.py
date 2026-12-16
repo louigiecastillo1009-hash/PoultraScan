@@ -14,12 +14,24 @@ varies by breed, sex, feed, and management.
 MARKET_TARGET_KG = 1.5
 MARKET_TARGET_LABEL = "~45-day chicken"
 
-# Weight methods (services.weight_selection) that are an unvalidated AI visual guess. A guess that happens to reach the
-# target is not enough to claim a chicken is ready for sale, so those results read "Needs Checking" instead. Measured
-# (scale / typed) and calibrated-regression weights keep the existing rule unchanged.
+# Weight methods (services.weight_selection) that are an unvalidated AI visual guess. Such a weight can support an explicitly
+# ESTIMATED result ("Likely ready (estimate)" / "Not yet ready (estimate)") but never a plain "Ready": only a measured (scale /
+# typed) or calibrated-regression weight keeps the existing "Ready" rule.
 UNVALIDATED_WEIGHT_METHODS = ("legacy_visual",)
 NEEDS_CHECKING_NOTE = ("The weight is an estimate from the photo and has not been checked. "
                        "Confirm the weight before deciding to sell.")
+ESTIMATE_SUFFIX = " (estimate)"
+
+
+def _estimated(weight_method) -> bool:
+    return weight_method in UNVALIDATED_WEIGHT_METHODS
+
+
+def _likely_ready(weight: float, target: float, health_note: str) -> dict:
+    return {"market_target_kg": target, "market_ready": True, "market_status": "MARKET_LIKELY_READY",
+            "market_ready_label": MARKET_LABELS["MARKET_LIKELY_READY"],
+            "market_ready_note": (f"About {weight:.1f} kg (estimated from the photo) reaches the {target:g} kg market target for "
+                                  f"{MARKET_TARGET_LABEL}s, and {health_note}. Confirm the weight before selling." + PRELIMINARY_NOTE)}
 
 
 def _needs_checking(base: dict) -> dict:
@@ -57,8 +69,10 @@ def assess_market_readiness(weight_kg, healthy, weight_method=None) -> dict:
             "market_ready_note": "A health issue was flagged in this scan.",
         }
 
-    if weight >= target and weight_method in UNVALIDATED_WEIGHT_METHODS:
-        return _needs_checking({"market_target_kg": target})
+    if weight >= target and _estimated(weight_method):
+        if healthy is True:
+            return _likely_ready(weight, target, "no health issue was flagged")
+        return _needs_checking({"market_target_kg": target})        # health not clearly assessed: no result is claimed
 
     if weight >= target:
         return {
@@ -74,7 +88,7 @@ def assess_market_readiness(weight_kg, healthy, weight_method=None) -> dict:
     return {
         "market_target_kg": target,
         "market_ready": False,
-        "market_ready_label": MARKET_LABELS["NOT_MARKET_READY"],
+        "market_ready_label": MARKET_LABELS["NOT_MARKET_READY"] + (ESTIMATE_SUFFIX if _estimated(weight_method) else ""),
         "market_ready_note": (
             f"{weight:.2f} kg is below the {target:g} kg market target "
             f"for {MARKET_TARGET_LABEL}s."
@@ -110,7 +124,7 @@ def decide_market_readiness(weight_kg, screening_status, weight_method=None) -> 
         return out("URGENT_EXAMINATION_REQUIRED", MARKET_LABELS["URGENT_EXAMINATION_REQUIRED"],
                    "Serious signs were seen. Have a veterinarian check this chicken before any selling decision.")
     if weight_kg is not None and float(weight_kg) < target:
-        return out("NOT_MARKET_READY", MARKET_LABELS["NOT_MARKET_READY"],
+        return out("NOT_MARKET_READY", MARKET_LABELS["NOT_MARKET_READY"] + (ESTIMATE_SUFFIX if _estimated(weight_method) else ""),
                    f"{float(weight_kg):.2f} kg is below the {target:g} kg market target for {MARKET_TARGET_LABEL}s.")
     if screening_status in ("FURTHER_EXAMINATION_RECOMMENDED", "POSSIBLE_VISIBLE_ABNORMALITIES"):
         return out("PENDING_HEALTH_REVIEW", MARKET_LABELS["PENDING_HEALTH_REVIEW"],
@@ -122,8 +136,8 @@ def decide_market_readiness(weight_kg, screening_status, weight_method=None) -> 
     if weight_kg is None:
         return out("PENDING_ASSESSMENT", MARKET_LABELS["NEEDS_WEIGHT"],
                    f"No weight yet. Weigh the chicken and enter it. The market target is at least {target:g} kg for {MARKET_TARGET_LABEL}s.")
-    if weight_method in UNVALIDATED_WEIGHT_METHODS:
-        return _needs_checking(base)
+    if _estimated(weight_method):
+        return _likely_ready(float(weight_kg), target, "no visible health issues were detected")
     return {**base, "market_ready": True, "market_status": "MARKET_READY_PRELIMINARY",
             "market_ready_label": MARKET_LABELS["MARKET_READY_PRELIMINARY"],
             "market_ready_note": (f"{float(weight_kg):.2f} kg reaches the {target:g} kg market target for "

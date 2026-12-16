@@ -16,7 +16,7 @@ function Stat({ label, children, note, wide }) {
 
 // Totals for the scan, shown once at the top of the results. Same numbers and rules as before:
 // totals cover only chickens with a value, and a total with no data says so instead of showing 0.
-export default function TotalsFooter({ chickens, totalWeight, totalOilMl, marketReadyCount = 0 }) {
+export default function TotalsFooter({ chickens, totalWeight, totalOilMl, marketReadyCount = 0, marketEstimated = false }) {
   const hasWeight = chickens.some((chicken) => chicken.display_weight != null);
   const hasOil = chickens.some((chicken) => chicken.display_oil_ml != null);
   const weightCount = chickens.filter((chicken) => chicken.display_weight != null).length;
@@ -74,7 +74,7 @@ export default function TotalsFooter({ chickens, totalWeight, totalOilMl, market
       <Stat
         wide
         label="Oil (est.)"
-        note={`${hasOil ? `${coverageNote(oilCount, chickens.length)} · ` : ''}${marketReadyCount} of ${chickens.length} market ready`}
+        note={`${hasOil ? `${coverageNote(oilCount, chickens.length)} · ` : ''}${marketReadyCount} of ${chickens.length} ${marketEstimated ? 'likely ready' : 'market ready'}`}
       >
         {hasOil ? (
           <>

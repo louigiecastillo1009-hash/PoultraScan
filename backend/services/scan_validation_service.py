@@ -40,8 +40,26 @@ def secondary_localizer():
     if not cfg.configured:
         return None, "off"
     from scan_cv.config import load_params
-    cap = load_params().secondary_max_candidates
-    return (lambda image, known: secondary_vision.localize(image, known, cfg, max_candidates=cap)), cfg.mode
+    # Parse generously: the per-scan cap (secondary_max_candidates) is applied by the recovery stage to NEW proposals only, so
+    # repeats of already-accepted chickens cannot use up its slots.
+    return (lambda image, known: secondary_vision.localize(image, known, cfg, max_candidates=secondary_vision.PARSE_LIMIT)), cfg.mode
+
+
+def secondary_skip_reason() -> str:
+    """Why secondary_localizer() returned no localizer, as a short code for the scan audit (never a key or a message body)."""
+    from scan_cv import secondary_vision
+    cfg = secondary_vision.load_config()
+    if not cfg.enabled:
+        return "disabled"
+    if cfg.mode == "off":
+        return "mode_off"
+    if not cfg.api_key:
+        return "missing_key"
+    if not cfg.model:
+        return "missing_model"
+    if cfg.provider not in ("openrouter", "gemini"):
+        return "unsupported_provider"
+    return "not_configured"
 
 
 def _count_check(image_bytes: bytes) -> dict:
@@ -98,7 +116,8 @@ def validate_image(contents: bytes, mode: str | None, final: bool = False) -> di
     localizer, secondary_mode = secondary_localizer() if final else (None, "off")
     try:
         return analyze(jpeg, mode, verifier=_vision_check if final else None, count_checker=_count_check if final else None,
-                       object_verifier=_object_check if final else None, secondary_localizer=localizer, secondary_mode=secondary_mode)
+                       object_verifier=_object_check if final else None, secondary_localizer=localizer, secondary_mode=secondary_mode,
+                       secondary_skip_reason=None if localizer or not final else secondary_skip_reason())
     except DetectorUnavailable:
         logger.exception("Chicken detector unavailable")
         # Never silently bypass validation when a dependency fails.

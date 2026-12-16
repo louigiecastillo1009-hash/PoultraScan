@@ -143,6 +143,7 @@ def recover(image: np.ndarray, outcome: ov.Outcome, weak: list[dict], params: Sc
     reasons = activation(mode, outcome, weak, recovery_info, weak_check, params)
     info["reasons"] = reasons
     if not reasons:
+        info["skip_reason"] = f"no_trigger_in_{mode}_mode"
         return outcome, info
     info["activated"] = True
     accepted = outcome.accepted
@@ -161,13 +162,18 @@ def recover(image: np.ndarray, outcome: ov.Outcome, weak: list[dict], params: Sc
     h, w = image.shape[:2]
     known = [d.box for d in outcome.decisions]          # accepted AND rejected: a rejected stand is not re-proposed
     fresh: list[dict] = []
-    for p in parsed.proposals[: params.secondary_max_candidates]:
+    examined = 0
+    for p in parsed.proposals:
         row = {"candidate_id": p.candidate_id, "visibility": p.visibility,
                "proposal_box": {k: round(v, 1) for k, v in p.box.items()}, "result": None}
         info["proposals"].append(row)
         if is_duplicate(p.box, known + fresh, params):
-            row["result"] = "duplicate_of_existing"
+            row["result"] = "duplicate_of_existing"       # an accepted chicken again: costs no slot
             continue
+        if examined >= params.secondary_max_candidates:
+            row["result"] = "over_candidate_cap"
+            continue
+        examined += 1
         box = None
         if params.secondary_targeted_yolo:
             t = targeted_detection(image, p.box, params, detect)

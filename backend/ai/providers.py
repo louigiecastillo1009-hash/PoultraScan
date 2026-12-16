@@ -7,6 +7,7 @@ None when a provider does not report it, never an invented number.
 from __future__ import annotations
 
 import base64
+import json
 import os
 import re
 import time
@@ -100,6 +101,8 @@ class ChatCompletionsProvider(Provider):
         }
         if self.config.json_mode:
             payload["response_format"] = {"type": "json_object"}
+        if self.config.extra_body_json:
+            payload.update(json.loads(self.config.extra_body_json))
         try:
             response = httpx.post(
                 self.config.base_url, json=payload, timeout=self.config.timeout_s,

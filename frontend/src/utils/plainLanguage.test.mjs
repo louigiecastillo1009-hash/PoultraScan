@@ -23,7 +23,7 @@ test('the clean-photo summary never claims the chicken is healthy', () => {
 test('market labels map legacy stored text and codes to the same words', () => {
   assert.equal(marketLabel({ market_ready_label: 'Check weight' }), 'Needs weight measurement');
   assert.equal(marketLabel({ market_ready_label: 'Market ready' }), 'Ready for market');
-  assert.equal(marketLabel({ market_status: 'PENDING_HEALTH_REVIEW' }), 'Needs health check');
+  assert.equal(marketLabel({ market_status: 'PENDING_HEALTH_REVIEW' }), 'Health check needed');
   assert.equal(marketLabel({ market_ready: true }), 'Ready for market');
   assert.equal(marketLabel({ market_ready: false }), 'Needs weight measurement');
 });

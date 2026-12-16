@@ -17,15 +17,30 @@ def test_measured_calibrated_or_unlabelled_weights_keep_the_existing_rule(method
     assert out["market_ready"] is True and out["market_status"] == "MARKET_READY_PRELIMINARY"
 
 
-def test_an_ai_visual_guess_over_target_needs_checking_not_ready():
-    for out in (decide_market_readiness(1.9, CLEAR, "legacy_visual"), assess_market_readiness(1.9, True, "legacy_visual")):
-        assert out["market_ready"] is False
-        assert out["market_ready_label"] == "Needs Checking"
-        assert "Confirm the weight" in out["market_ready_note"]
+def test_an_ai_visual_estimate_at_or_over_target_with_no_health_concern_is_likely_ready_never_plain_ready():
+    for out in (decide_market_readiness(1.9, CLEAR, "legacy_visual"), assess_market_readiness(1.9, True, "legacy_visual"),
+                decide_market_readiness(1.5, CLEAR, "legacy_visual")):
+        assert out["market_status"] == "MARKET_LIKELY_READY" and out["market_ready"] is True
+        assert out["market_ready_label"] == "Likely ready (estimate)"
+        assert "Confirm the weight" in out["market_ready_note"] and "estimated from the photo" in out["market_ready_note"]
 
 
-def test_an_ai_guess_under_target_is_still_simply_not_ready():
+def test_an_ai_estimate_under_target_is_not_yet_ready_and_says_estimate():
+    for out in (decide_market_readiness(1.2, CLEAR, "legacy_visual"), assess_market_readiness(1.2, True, "legacy_visual")):
+        assert out["market_ready"] is False and out["market_ready_label"] == "Not yet ready (estimate)"
     assert decide_market_readiness(1.2, CLEAR, "legacy_visual")["market_status"] == "NOT_MARKET_READY"
+    assert decide_market_readiness(1.2, CLEAR, "scale_reading")["market_ready_label"] == "Not yet ready"      # measured: no suffix
+
+
+def test_an_estimate_with_visible_health_concern_or_unclear_health_is_never_likely_ready():
+    for status in ("POSSIBLE_VISIBLE_ABNORMALITIES", "FURTHER_EXAMINATION_RECOMMENDED"):
+        out = decide_market_readiness(1.9, status, "legacy_visual")
+        assert out["market_ready"] is False and out["market_ready_label"] == "Health check needed"
+    assert decide_market_readiness(1.9, "URGENT_VET_ASSESSMENT", "legacy_visual")["market_status"] == "URGENT_EXAMINATION_REQUIRED"
+    unclear = decide_market_readiness(1.9, "INSUFFICIENT_VISUAL_EVIDENCE", "legacy_visual")
+    assert unclear["market_ready"] is False and unclear["market_status"] == "PENDING_ASSESSMENT"
+    assert assess_market_readiness(1.9, None, "legacy_visual")["market_status"] == "NEEDS_CHECKING"   # legacy record, health not assessed
+    assert decide_market_readiness(None, CLEAR, "legacy_visual")["market_ready"] is False              # no weight: nothing is invented
 
 
 def test_unclear_health_never_reads_as_ready_even_with_a_measured_weight():

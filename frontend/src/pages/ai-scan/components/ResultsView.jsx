@@ -12,7 +12,7 @@ import {
   TotalsFooter,
 } from './index';
 import { presentChicken } from './resultPresentation';
-import { HEALTH_NOTE, totalOil } from '../../../utils/scanPresentation';
+import { HEALTH_NOTE, marketView, totalOil } from '../../../utils/scanPresentation';
 
 const MAX_CHICKENS = 6;
 
@@ -31,7 +31,9 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
     [chickens]
   );
   const totalOilMl = useMemo(() => totalOil(chickens), [chickens]);
-  const marketReadyCount = chickens.filter((chicken) => chicken.market_ready).length;
+  const marketKeys = chickens.map((chicken) => marketView(chicken).key);
+  const marketReadyCount = marketKeys.filter((key) => key === 'ready' || key === 'likely').length;
+  const marketEstimated = marketKeys.includes('likely');
   const detectedCount = predictionData?.total_detected ?? chickens.length;
 
   const containerRef = useRef(null);
@@ -136,6 +138,7 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
               totalWeight={totalWeight}
               totalOilMl={totalOilMl}
               marketReadyCount={marketReadyCount}
+              marketEstimated={marketEstimated}
             />
           )}
         </div>

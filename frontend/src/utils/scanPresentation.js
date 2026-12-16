@@ -160,15 +160,20 @@ export function marketView(chicken) {
   const target = num(chicken?.market_target_kg);
   const ready = status === 'MARKET_READY_PRELIMINARY' || (!status && (chicken?.market_ready === true || stored === 'Market ready' || stored === 'Ready for market'));
   if (ready) return { key: 'ready', label: 'Ready', reason: null };
+  // An AI-estimated weight (never a measured one) can only give an explicitly estimated result.
+  const estimated = chicken?.weight_method === 'legacy_visual';
+  if (status === 'MARKET_LIKELY_READY') return { key: 'likely', label: 'Likely ready (estimate)', reason: null };
+  if (status === 'PENDING_HEALTH_REVIEW') return { key: 'health', label: 'Health check needed', reason: null };
   if (status === 'URGENT_EXAMINATION_REQUIRED') return { key: 'urgent', label: 'Needs a vet check', reason: 'Health concern flagged.' };
   if (status === 'NOT_MARKET_READY' || (!status && (stored === 'Not ready' || stored === 'Not yet ready'))) {
-    return { key: 'not_ready', label: 'Not yet ready', reason: weight != null && target != null && weight < target ? 'Below target weight.' : null };
+    return { key: 'not_ready', label: estimated ? 'Not yet ready (estimate)' : 'Not yet ready', reason: weight != null && target != null && weight < target ? 'Below target weight.' : null };
   }
   const reason =
-    status === 'PENDING_HEALTH_REVIEW' ? 'Health check needed.'
-      : status === 'RESCAN_REQUIRED' ? 'Retake the photo.'
+    status === 'RESCAN_REQUIRED' ? 'Retake the photo.'
         : weight == null ? 'No weight available.'
-          : null;
+          : status === 'NEEDS_CHECKING' ? 'Weight is only an estimate.'
+            : status === 'PENDING_ASSESSMENT' ? 'Health check unclear.'
+              : null;
   return { key: 'unable', label: 'Unable to assess', reason };
 }
 

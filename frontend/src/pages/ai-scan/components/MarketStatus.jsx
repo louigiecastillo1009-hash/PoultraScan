@@ -2,6 +2,8 @@
 // the wording and tone are chosen once, in utils/scanPresentation.marketView.
 const TONE = {
   ready: 'font-medium text-sage-dark',
+  likely: 'font-medium text-sage-dark',
+  health: 'font-medium text-warn',
   urgent: 'font-medium text-critical',
   not_ready: 'text-ink',
   unable: 'text-muted',

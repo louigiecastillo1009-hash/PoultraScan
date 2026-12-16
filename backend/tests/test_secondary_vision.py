@@ -405,7 +405,7 @@ def test_at_most_the_configured_number_of_proposals_is_examined(image, monkeypat
     props = [px(600, 100, 750, 250), px(600, 400, 750, 550)]
     out, info = recover(image, accepted_outcome(box(50, 100, 300, 400)), [], params, localizer_returning(*props),
                            detect=lambda c, p: [box(10, 10, 140, 140, .9)])
-    assert info["added"] == 1 and len(info["proposals"]) == 1
+    assert info["added"] == 1 and [r["result"] for r in info["proposals"]][1] == "over_candidate_cap"   # reported, never examined
 
 
 def test_provenance_is_internal_only_and_primary_detections_are_unchanged():
@@ -423,7 +423,8 @@ def test_disabled_secondary_vision_leaves_the_pipeline_identical(monkeypatch):
     jpeg = cv2.imencode(".jpg", img)[1].tobytes()
     monkeypatch.setattr("scan_cv.pipeline.detect", lambda image, params: [])
     r = analyze(jpeg, "multiple", enhanced=False, verifier=lambda b: None, object_verifier=lambda *a: None)
-    assert r["count_audit"]["secondary_vision"] is None
+    sv = r["count_audit"]["secondary_vision"]
+    assert sv["activated"] is False and sv["skip_reason"] == "disabled" and sv["added"] == 0
 
 
 # ------------------------------------------------------------------------------------------------ TTA
@@ -480,3 +481,65 @@ def test_tta_detector_failure_leaves_the_scan_untouched(image):
 
 def test_tta_is_off_by_default():
     assert ScanParams().tta_enabled is False and ScanParams().secondary_vision_only is False and ScanParams().secondary_verify_with_chain is False
+
+
+# ------------------------------------------------------------------------------------------------ audit: why it did not run
+@pytest.mark.parametrize("env,code", [
+    ({}, "disabled"),
+    ({"SECONDARY_VISION_ENABLED": "true", "SECONDARY_VISION_MODE": "off"}, "mode_off"),
+    ({"SECONDARY_VISION_ENABLED": "true", "SECONDARY_VISION_API_KEY": "", "OPENROUTER_VISION_API_KEY": ""}, "missing_key"),
+    ({"SECONDARY_VISION_ENABLED": "true", "SECONDARY_VISION_API_KEY": "k", "SECONDARY_VISION_MODEL": "",
+      "OPENROUTER_VISION_MODEL": ""}, "missing_model"),
+])
+def test_skip_reason_names_the_configuration_gap(monkeypatch, env, code):
+    from services.scan_validation_service import secondary_skip_reason
+    for k in ("SECONDARY_VISION_ENABLED", "SECONDARY_VISION_MODE", "SECONDARY_VISION_API_KEY", "OPENROUTER_VISION_API_KEY",
+              "SECONDARY_VISION_MODEL", "OPENROUTER_VISION_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    assert secondary_skip_reason() == code
+
+
+def test_a_single_chicken_scan_records_why_the_whole_scene_look_was_skipped(monkeypatch):
+    from scan_cv.pipeline import analyze
+    import cv2
+    img = np.random.default_rng(2).integers(0, 255, (640, 800, 3), dtype=np.uint8)
+    jpeg = cv2.imencode(".jpg", img)[1].tobytes()
+    monkeypatch.setattr("scan_cv.pipeline.detect", lambda image, params: [])
+    r = analyze(jpeg, "single", verifier=lambda b: None, object_verifier=lambda *a: None,
+                secondary_localizer=lambda image, known: None)
+    assert r["count_audit"]["secondary_vision"]["skip_reason"] == "single_chicken_scan"
+
+
+def test_repeats_of_accepted_chickens_do_not_use_up_the_proposal_cap(image, monkeypatch):
+    """Measured live: the model repeated accepted birds and the cap kept those, dropping the genuinely missed ones."""
+    stub_classifier(monkeypatch, 0.95)
+    params = dataclasses.replace(P, secondary_max_candidates=1)
+    repeat = px(50, 100, 300, 400)                                  # the accepted chicken again
+    missed = px(600, 100, 750, 250)
+    out, info = recover(image, accepted_outcome(box(50, 100, 300, 400)), [], params, localizer_returning(repeat, missed),
+                        detect=lambda c, p: [box(10, 10, 140, 140, .9)])
+    assert [r["result"] for r in info["proposals"]][0] == "duplicate_of_existing"
+    assert info["added"] == 1
+
+
+def test_a_reply_that_used_the_whole_output_budget_is_reported_as_truncated(image):
+    cfg = SV.SecondaryConfig(enabled=True, api_key="k", model="x/y:free", max_output_tokens=512)
+    loc = SV.localize(image, [], cfg, send=lambda c, p, j: ("", 1583, 512), budget=SV.DailyBudget())
+    assert loc.status == "truncated" and loc.usage["output_tokens"] == 512
+
+
+def test_reasoning_is_switched_off_for_the_openrouter_request_by_default(monkeypatch):
+    seen = {}
+    class Fake:
+        def __init__(self, pc): seen["extra"] = pc.extra_body_json
+        def complete(self, **kw):
+            class R: text, prompt_tokens, output_tokens = "{}", 1, 1
+            return R
+    monkeypatch.setattr("ai.providers.ChatCompletionsProvider", Fake)
+    SV._send_openrouter(SV.SecondaryConfig(enabled=True, api_key="k", model="x/y:free"), "p", b"j")
+    assert json.loads(seen["extra"]) == {"reasoning": {"enabled": False}}
+    SV._send_openrouter(SV.SecondaryConfig(enabled=True, api_key="k", model="x/y:free", reasoning="default"), "p", b"j")
+    assert seen["extra"] == ""
+

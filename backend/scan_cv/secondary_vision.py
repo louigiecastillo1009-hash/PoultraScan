@@ -42,6 +42,7 @@ logger = logging.getLogger("poultry.secondary_vision")
 #   xyxy_px    [x_min, y_min, x_max, y_max] pixels of the image that was SENT (needs sent_size to map back)
 FORMATS = ("xyxy_1000", "yxyx_1000", "xyxy_unit", "yxyx_unit", "xyxy_px")
 DEFAULT_FORMAT = {"gemini": "yxyx_1000"}          # everything else: the format the prompt requests
+PARSE_LIMIT = 8                                     # proposals kept from one reply; the pipeline's own cap counts only NEW (non-duplicate) ones
 OVERSHOOT = 0.01                                    # tolerated overshoot past the frame (share of the range); larger = rejected
 
 
@@ -269,6 +270,7 @@ class SecondaryConfig:
     daily_budget: int = 40                               # requests per UTC day for THIS process (a shared account quota is NOT visible here)
     bbox_format: str = "xyxy_1000"
     free_only: bool = True
+    reasoning: str = "off"                               # "off" | "low" | "medium" | "high" | "default" (provider decides)
 
     @property
     def configured(self) -> bool:
@@ -279,7 +281,7 @@ class SecondaryConfig:
         return {"enabled": self.enabled, "provider": self.provider, "model": self.model or None, "mode": self.mode,
                 "configured": self.configured, "max_calls_per_scan": self.max_calls_per_scan,
                 "max_output_tokens": self.max_output_tokens, "timeout_s": self.timeout_s, "daily_budget": self.daily_budget,
-                "bbox_format": self.bbox_format}
+                "bbox_format": self.bbox_format, "reasoning": self.reasoning}
 
 
 def load_config() -> SecondaryConfig:
@@ -299,7 +301,8 @@ def load_config() -> SecondaryConfig:
         max_output_tokens=max(64, int(_num("SECONDARY_VISION_MAX_OUTPUT_TOKENS", 512))),
         timeout_s=max(2.0, _num("SECONDARY_VISION_TIMEOUT_SECONDS", 20)),
         daily_budget=max(0, int(_num("SECONDARY_VISION_DAILY_BUDGET", 40))),
-        bbox_format=fmt, free_only=_flag("SECONDARY_VISION_FREE_ONLY", True))
+        bbox_format=fmt, free_only=_flag("SECONDARY_VISION_FREE_ONLY", True),
+        reasoning=(_env("SECONDARY_VISION_REASONING", "off").lower() or "off"))
 
 
 class DailyBudget:
@@ -330,7 +333,7 @@ class DailyBudget:
 
 @dataclass
 class Localization:
-    status: str                                  # ok | disabled | not_configured | budget | busy | circuit_open | quota | auth | timeout |
+    status: str                                  # ok | disabled | not_configured | budget | busy | circuit_open | quota | auth | timeout | truncated |
     #                                              unsupported | malformed | unavailable | error
     parsed: Parsed | None = None
     reason: str | None = None
@@ -350,8 +353,12 @@ _busy = threading.BoundedSemaphore(1)           # one secondary request at a tim
 def _send_openrouter(cfg: SecondaryConfig, prompt: str, image_jpeg: bytes):
     from ai.config import ProviderConfig
     from ai.providers import ChatCompletionsProvider
+    # A reasoning model (nvidia/nemotron-3.5-super-vl) spends the whole output budget thinking and returns an EMPTY answer unless
+    # reasoning is switched off (measured: 512 of 512 tokens, empty text; reasoning off: 236 tokens, valid JSON).
+    extra = {"off": {"reasoning": {"enabled": False}}, "default": {}}.get(cfg.reasoning, {"reasoning": {"effort": cfg.reasoning}})
     pc = ProviderConfig("secondary_vision", True, cfg.api_key, models=(), vision_models=(cfg.model,), timeout_s=cfg.timeout_s,
-                        base_url="https://openrouter.ai/api/v1/chat/completions", json_mode=False)
+                        base_url="https://openrouter.ai/api/v1/chat/completions", json_mode=False,
+                        extra_body_json=json.dumps(extra) if extra else "")
     res = ChatCompletionsProvider(pc).complete(model=cfg.model, system=SYSTEM, user=prompt, max_tokens=cfg.max_output_tokens,
                                                images=[image_jpeg])
     return res.text, res.prompt_tokens, res.output_tokens
@@ -410,10 +417,13 @@ def localize(image: np.ndarray, known_boxes: list[dict], cfg: SecondaryConfig | 
     usage = {"requests": 1, "prompt_tokens": prompt_tokens, "output_tokens": output_tokens,
              "latency_ms": int((time.monotonic() - started) * 1000)}
     parsed = parse_response(text, width, height, cfg.bbox_format, max_candidates=max_candidates, sent_size=sent_size, **parse_limits)
+    if parsed is None and output_tokens is not None and output_tokens >= cfg.max_output_tokens:
+        return Localization("truncated", reason="reply used the whole output budget (reasoning or a long answer)", usage=usage,
+                            provider=cfg.provider, model=cfg.model)
     if parsed is None:
         return Localization("malformed", reason="unparseable or wrong structure", usage=usage, provider=cfg.provider, model=cfg.model)
     return Localization("ok", parsed=parsed, usage=usage, provider=cfg.provider, model=cfg.model)
 
 
 __all__ = ["FORMATS", "normalise_box", "to_pixels", "to_norm1000", "parse_response", "build_prompt", "encode_scene", "load_config",
-           "SecondaryConfig", "localize", "Localization", "Proposal", "Parsed", "DailyBudget", "default_format"]
+           "PARSE_LIMIT", "SecondaryConfig", "localize", "Localization", "Proposal", "Parsed", "DailyBudget", "default_format"]

@@ -183,6 +183,17 @@ test('market readiness reads Ready / Not yet ready / Unable to assess, with a sh
   assert.equal(marketView({ market_status: 'PENDING_ASSESSMENT', display_weight: null }).label, 'Unable to assess');
   assert.equal(marketView({ market_status: 'PENDING_ASSESSMENT', display_weight: null }).reason, 'No weight available.');
   assert.equal(marketView({ market_status: 'RESCAN_REQUIRED' }).reason, 'Retake the photo.');
+  assert.equal(marketView({ market_status: 'NEEDS_CHECKING', display_weight: 1.5 }).reason, 'Weight is only an estimate.');   // AI visual weight at/over target
+  assert.equal(marketView({ market_status: 'NEEDS_CHECKING', display_weight: 1.5 }).label, 'Unable to assess');
+  // Approved estimated classification (AI weight, no manual input): explicit "(estimate)" wording, never a plain "Ready".
+  assert.deepEqual(marketView({ market_status: 'MARKET_LIKELY_READY', market_ready: true, weight_method: 'legacy_visual' }),
+    { key: 'likely', label: 'Likely ready (estimate)', reason: null });
+  assert.equal(marketView({ market_status: 'NOT_MARKET_READY', weight_method: 'legacy_visual', display_weight: 1.4, market_target_kg: 1.5 }).label,
+    'Not yet ready (estimate)');
+  assert.equal(marketView({ market_status: 'NOT_MARKET_READY', weight_method: 'scale_reading', display_weight: 1.4, market_target_kg: 1.5 }).label,
+    'Not yet ready');                                                                                        // measured: no suffix
+  assert.deepEqual(marketView({ market_status: 'PENDING_HEALTH_REVIEW' }), { key: 'health', label: 'Health check needed', reason: null });
+  assert.equal(marketView({ market_status: 'MARKET_READY_PRELIMINARY', market_ready: true, weight_method: 'scale_reading' }).label, 'Ready');
   const urgent = marketView({ market_status: 'URGENT_EXAMINATION_REQUIRED' });                          // a health concern is never softened
   assert.equal(urgent.key, 'urgent');
   assert.equal(marketView({ market_ready: true, market_ready_label: 'Market ready' }).key, 'ready'); // scans saved before statuses existed

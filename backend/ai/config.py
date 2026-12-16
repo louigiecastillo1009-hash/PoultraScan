@@ -75,6 +75,7 @@ class ProviderConfig:
     daily_neuron_budget: int = 0
     neuron_safety_margin: int = 0
     usage_file: str = ""
+    extra_body_json: str = ""          # optional JSON object merged into a chat-completions request (e.g. OpenRouter reasoning controls)
 
     @property
     def usable(self) -> bool:
