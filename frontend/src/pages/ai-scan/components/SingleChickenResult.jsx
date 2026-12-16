@@ -3,7 +3,9 @@ import { MdExpandLess, MdExpandMore } from 'react-icons/md';
 
 import { Surface } from '../../../components/index';
 import ChickenDetails from './ChickenDetails';
+import EstimateNote from './EstimateNote';
 import HealthBadge from './HealthBadge';
+import MarketStatus from './MarketStatus';
 import { figuresOf, NOT_AVAILABLE } from './chickenFigures';
 
 function Line({ label, children }) {
@@ -15,33 +17,36 @@ function Line({ label, children }) {
   );
 }
 
-// One chicken: name, four facts, details on demand.
-export default function SingleChickenResult({ chicken, onMeasurementSaved }) {
+// One chicken: the figures a farmer reads (weight, fat, oil, health, market readiness), one qualification, details on demand.
+export default function SingleChickenResult({ chicken }) {
   const [open, setOpen] = useState(false);
   const f = figuresOf(chicken);
   const muted = <span className="font-normal text-muted">{NOT_AVAILABLE}</span>;
 
   return (
     <Surface padding="none" className="overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+      <div className="border-b border-line px-4 py-3">
         <h2 className="text-[15px] font-semibold text-ink">{f.name}</h2>
-        <HealthBadge health={f.health} />
       </div>
 
       <dl className="divide-y divide-line px-4">
-        <Line label="Weight">{f.weight ?? muted}</Line>
+        <Line label={f.weightLabel}>{f.weight ?? muted}</Line>
         <Line label="Estimated fat">{f.fat ?? muted}</Line>
-        <Line label="Estimated oil">
-          {f.oil ?? muted}
-          {f.oilExperimental && <span className="ml-1.5 text-xs font-medium text-warn">Experimental</span>}
-        </Line>
+        <Line label={f.oilMeasured ? 'Oil' : 'Estimated oil'}>{f.oil ?? muted}</Line>
         <Line label="Health">
-          <span className="block">{f.health.label}</span>
+          <HealthBadge health={f.health} size="sm" />
           {(f.concern || f.health.detail) && (
-            <span className="block text-xs font-normal text-muted">{f.concern ?? f.health.detail}</span>
+            <span className="mt-0.5 block text-xs font-normal text-muted">{f.concern ?? f.health.detail}</span>
           )}
         </Line>
+        <Line label="Market readiness">
+          <span className="font-normal">
+            <MarketStatus market={f.market} />
+          </span>
+        </Line>
       </dl>
+
+      <EstimateNote chickens={chicken} className="px-4 pb-3 pt-1" />
 
       <div className="border-t border-line px-2 py-1.5">
         <button
@@ -57,8 +62,8 @@ export default function SingleChickenResult({ chicken, onMeasurementSaved }) {
       </div>
 
       {open && (
-        <div id="single-chicken-details" className="border-t border-line bg-cream-deep/30 px-4 py-4">
-          <ChickenDetails chicken={chicken} onMeasurementSaved={onMeasurementSaved} />
+        <div id="single-chicken-details" className="animate-expand border-t border-line bg-cream-deep/30 px-4 py-4">
+          <ChickenDetails chicken={chicken} />
         </div>
       )}
     </Surface>

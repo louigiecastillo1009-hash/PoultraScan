@@ -165,7 +165,7 @@ def validate_detections(boxes: list[dict], width: int, height: int,
         vis = visibility_assessment(visible, edges, short_side, long_side, peer_median if touches_edge else None,
                                     _area(clipped), params)
         framing = None
-        if box["confidence"] < params.low_confidence_below and not box.get("weak_verified"):
+        if box["confidence"] < params.low_confidence_below and not box.get("weak_verified") and not box.get("recovery_verified"):
             status = LOW_CONFIDENCE
         elif short_side < params.min_analysis_side_px:
             status = COUNT_ONLY
@@ -189,9 +189,16 @@ def validate_detections(boxes: list[dict], width: int, height: int,
                             width, height, params.display_padding)
         out.append({
             "detection_id": i + 1,
-            "confidence": round(box["confidence"], 4),
+            # None for a chicken recovered WITHOUT a detector box (vision-only): a detector score is never fabricated.
+            "confidence": None if box.get("confidence_source") == "none" else round(box["confidence"], 4),
             # True when the detector score was below the threshold and the chicken was recovered by verification instead.
             "weak_verified": bool(box.get("weak_verified")),
+            # Internal provenance (never shown to farmers): which mechanism produced this box. Sources are NOT comparable
+            # confidence measurements: a score on a targeted crop is not the same quantity as a full-image score.
+            "detection_source": box.get("recovery_source") or ("weak_candidate_recovery" if box.get("weak_verified") else "primary_yolo"),
+            "recovery": ({"source": box["recovery_source"], "secondary_candidate_id": box.get("secondary_candidate_id"),
+                          "proposal_box": box.get("proposal_box"), "confidence_source": box.get("confidence_source"),
+                          "refined_by": box.get("refined_by")} if box.get("recovery_source") else None),
             "bounding_box": {"x": round(clipped["x1"], 1), "y": round(clipped["y1"], 1),
                              "width": round(bw, 1), "height": round(bh, 1)},
             "box_norm": {"x": round(clipped["x1"] / width, 4), "y": round(clipped["y1"] / height, 4),

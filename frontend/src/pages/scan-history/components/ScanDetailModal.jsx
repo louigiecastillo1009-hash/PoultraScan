@@ -73,14 +73,6 @@ export default function ScanDetailModal({ scan, onClose }) {
   const avgWeight = scan.average_weight ?? derived?.avgWeight ?? null;
   const oilMl = scan.estimated_total_oil_ml ?? derived?.oil ?? null;
 
-  const handleMeasurementSaved = (updated) => {
-    setChickens((previous) =>
-      previous.map((chicken) =>
-        chicken.detected_chicken_id === updated.detected_chicken_id ? { ...chicken, ...updated } : chicken
-      )
-    );
-  };
-
   const marketReadyValue = chickens.length
     ? `${chickens.filter((chicken) => chicken.market_ready).length} of ${chickens.length}`
     : scan.total_detected
@@ -171,7 +163,7 @@ export default function ScanDetailModal({ scan, onClose }) {
             <p className="rounded-lg bg-cream-deep/60 px-3 py-3 text-[13px] text-muted">No chicken results for this scan.</p>
           ) : (
             <>
-              <ChickenTable chickens={presented} onMeasurementSaved={handleMeasurementSaved} />
+              <ChickenTable chickens={presented} />
               <p className="text-xs text-muted">{HEALTH_NOTE}</p>
             </>
           )}

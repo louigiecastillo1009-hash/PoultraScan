@@ -22,7 +22,7 @@ from models.chicken_image import ChickenImage
 from models.ai_prediction import AIPrediction
 from models.scan_photo import ScanPhoto
 from services.scan_validation_service import (prepare_image, normalise_mode, rejection_message, _vision_check,
-                                              _object_check)
+                                              _object_check, secondary_localizer)
 from scan_cv.config import load_params
 from scan_cv.detector import DetectorUnavailable
 from scan_cv.pipeline import analyze
@@ -52,7 +52,9 @@ class DetectionService:
         mode = normalise_mode(mode)
         prepared = prepare_image(image_bytes)
         try:
-            result = analyze(prepared, mode, verifier=_vision_check, object_verifier=_object_check)
+            localizer, secondary_mode = secondary_localizer()
+            result = analyze(prepared, mode, verifier=_vision_check, object_verifier=_object_check,
+                             secondary_localizer=localizer, secondary_mode=secondary_mode)
         except DetectorUnavailable:
             raise HTTPException(
                 http_status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -277,9 +279,15 @@ class DetectionService:
                 detected_chicken.weight_method = weight["method"] if has_weight else None
                 detected_chicken.weight_model_version = weight["model_version"] if has_weight else None
                 vis = check.get("visibility")
-                if check.get("segmentation") or (vis and vis.get("edges")) or check.get("weak_verified"):
+                recovery = check.get("recovery")
+                if check.get("segmentation") or (vis and vis.get("edges")) or check.get("weak_verified") or recovery:
                     stored = dict(check.get("segmentation") or {})
-                    if check.get("weak_verified"):
+                    if recovery:
+                        # Recovered by secondary-vision localization and then verified as a chicken: provenance is kept for audit
+                        # (internal; the farmer-facing result is identical to any other chicken).
+                        stored["detection_basis"] = recovery["source"]
+                        stored["recovery"] = {k: v for k, v in recovery.items() if v is not None}
+                    elif check.get("weak_verified"):
                         # Recovered below the detector threshold and confirmed by the on-device chicken check: auditable, not hidden.
                         stored["detection_basis"] = "weak_detector_verified"
                     if vis and vis.get("edges"):
@@ -313,6 +321,7 @@ class DetectionService:
                 "mask": mask_summary(check.get("segmentation")) if check else None,
                 "visibility": check.get("visibility") if check else None,
                 "weak_verified": bool(check.get("weak_verified")) if check else False,
+                "detection_source": check.get("detection_source") if check else None,
             })
 
         db.commit()

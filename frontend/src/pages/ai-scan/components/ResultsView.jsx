@@ -34,16 +34,6 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
   const marketReadyCount = chickens.filter((chicken) => chicken.market_ready).length;
   const detectedCount = predictionData?.total_detected ?? chickens.length;
 
-  const handleMeasurementSaved = useCallback((updated) => {
-    setChickens((previous) =>
-      previous.map((chicken) =>
-        chicken.detected_chicken_id === updated.detected_chicken_id
-          ? presentChicken({ ...chicken, ...updated })
-          : chicken
-      )
-    );
-  }, []);
-
   const containerRef = useRef(null);
   const imgRef = useRef(null);
   // Rendered rect of the actual picture content inside the container (object-contain letterboxing), plus the
@@ -139,7 +129,7 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
 
         <div className="flex flex-col gap-5 lg:col-span-7">
           {single ? (
-            <SingleChickenResult chicken={chickens[0]} onMeasurementSaved={handleMeasurementSaved} />
+            <SingleChickenResult chicken={chickens[0]} />
           ) : (
             <TotalsFooter
               chickens={chickens}
@@ -148,9 +138,6 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
               marketReadyCount={marketReadyCount}
             />
           )}
-          {single && marketReadyCount === 1 && (
-            <p className="text-xs text-muted">Ready for market by estimated weight.</p>
-          )}
         </div>
       </div>
 
@@ -158,20 +145,13 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
         <Notice tone="info" title="Tip for a clearer estimate">{framingAdvisory}</Notice>
       )}
 
-      {!single && <ChickenTable chickens={chickens} onMeasurementSaved={handleMeasurementSaved} />}
+      {!single && <ChickenTable chickens={chickens} />}
 
       <ResearchApproval chickens={chickens} />
 
       <ScanValidationSummary predictionData={predictionData} />
 
-      <div className="space-y-1 text-xs leading-5 text-muted">
-        <p>{HEALTH_NOTE}</p>
-        <p>
-          Weight, fat and oil are estimates, not measurements. Confirm weight with a scale before selling. Market
-          readiness is based on estimated weight, not age or food safety. Open Show More to add your own scale
-          reading.
-        </p>
-      </div>
+      <p className="text-xs leading-5 text-muted">{HEALTH_NOTE}</p>
     </div>
   );
 }

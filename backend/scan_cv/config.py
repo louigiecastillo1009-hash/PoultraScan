@@ -76,6 +76,21 @@ class ScanParams:
     # The global confidence threshold is unchanged. SCAN_WEAK_VERIFICATION=false restores the previous behaviour.
     weak_verification: bool = True
     weak_verify_max: int = 2              # at most this many weak candidates are examined per scan (best first)
+    # --- secondary-vision recovery (scan_cv/secondary_recovery.py; provider settings are SECONDARY_VISION_* in the environment) ---
+    # A vision model proposes WHERE a chicken the detector missed might be; a proposal is never a chicken until it is verified.
+    # Pathway A (targeted YOLO): the same loaded detector runs on an original-resolution crop around the proposal.
+    # Pathway B (vision-only): no detector box in the region; the proposal box itself must be verified as a chicken. EXPERIMENTAL:
+    # off until evaluated. SCAN_SECONDARY_VERIFY_WITH_CHAIN adds ONE batched call through the existing provider chain to verify
+    # the recovered candidates (it spends the same Gemini/OpenRouter detection-verification quota every primary box already uses).
+    secondary_targeted_yolo: bool = True
+    secondary_vision_only: bool = False
+    secondary_verify_with_chain: bool = False
+    secondary_max_candidates: int = 3     # proposals examined per scan (best first); the request asks for all at once
+    secondary_crop_pad: float = 0.25      # context added around a proposal before targeted detection (share of its size)
+    secondary_target_iou: float = 0.30    # targeted detector box must agree with the proposal at least this much
+    secondary_adaptive_min_verified: int = 2   # adaptive mode also looks at group photos with at least this many verified birds
+    # Test-time augmentation (flip / rotation) of the whole photo. Unvalidated: off. See scan_cv/tta.py.
+    tta_enabled: bool = False
     # --- display box (visual only; never used for measurements) ---
     display_padding: float = 0.08         # expand each side by this share of the box size
     # Smaller than this (short side, analysed pixels) a bird can be counted but not measured or assessed.

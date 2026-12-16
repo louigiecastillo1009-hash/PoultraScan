@@ -99,28 +99,27 @@ export function totalOil(chickens) {
   return values.length ? values.reduce((a, b) => a + b, 0) : null;
 }
 
-// Which oil text to show. Values are formatted only; an unavailable oil estimate is one concise message.
+// Which oil value to show. Values are formatted only. `experimental` is the one flag the interface reads to decide whether the
+// single qualification says so (see estimateNote); explanatory sentences about WHY live in the backend record, not here.
 export function oilView(chicken) {
   const measured = chicken?.oil_source === 'user';
   const fo = chicken?.fat_oil || {};
   const experimental = chicken?.oil_method === 'allometric_regression' || fo.is_extrapolated === true;
   const research = chicken?.oil_method === 'research_regression' || experimental;
   const ml = authoritativeOilMl(chicken);
-  if (measured && ml != null) return { kind: 'measured', value: oneDecimal(ml), unit: 'mL', badge: null, note: 'You entered this value' };
+  if (measured && ml != null) return { kind: 'measured', value: oneDecimal(ml), unit: 'mL', experimental: false, note: null };
   if (ml == null || ml < 0) {
     const why = chicken?.oil_unavailable_message;
-    return { kind: 'unavailable', value: null, unit: null, badge: null, note: why || 'Shown once a weight is entered' };
+    return { kind: 'unavailable', value: null, unit: null, experimental: false, note: why || 'Needs a weight first.' };
   }
   if (experimental) {
-    return {
-      kind: 'experimental', value: formatWholeEstimate(ml), unit: 'mL', badge: 'Experimental estimate',
-      note: 'Estimated beyond the current research weight range.',
-    };
+    return { kind: 'experimental', value: formatWholeEstimate(ml), unit: 'mL', experimental: true, note: null };
   }
   if (research) {
-    return { kind: 'research', value: formatWholeEstimate(ml), unit: 'mL', badge: 'Research estimate', note: null };
+    return { kind: 'research', value: formatWholeEstimate(ml), unit: 'mL', experimental: false, note: null };
   }
-  return { kind: 'legacy', value: formatWholeEstimate(ml), unit: 'mL', badge: null, note: 'Earlier estimate, unvalidated' };
+  // Earlier estimate (assumed fat share) that was never validated: identified as experimental rather than presented as plain.
+  return { kind: 'legacy', value: formatWholeEstimate(ml), unit: 'mL', experimental: true, note: null };
 }
 
 // Estimated (never detected, never total body) fat from the research regression.
@@ -129,20 +128,48 @@ export function fatView(chicken) {
   const value = formatWholeEstimate(authoritativeFatG(chicken));
   if (!research || chicken?.oil_source === 'user' || value == null) return null;
   const extrapolated = chicken?.oil_method === 'allometric_regression' || chicken?.fat_oil?.is_extrapolated === true;
-  return { value, unit: 'g', badge: extrapolated ? 'Experimental estimate' : 'Research estimate' };
+  return { value, unit: 'g', experimental: extrapolated };
 }
 
-// Why fat/oil must be read cautiously: extrapolated beyond the five-chicken research range and/or built on an AI visual weight.
-export function estimateCaveats(chicken) {
-  const out = [];
-  const fo = chicken?.fat_oil || {};
-  if (chicken?.oil_method === 'allometric_regression' || fo.is_extrapolated === true) {
-    out.push('Fat and oil for this weight are experimental: extrapolated beyond the research range (1.6-2.5 kg) and not independently validated.');
+// ---- one qualification per result (never repeated under each measurement) ---------------------------------------
+export const APPROXIMATE = 'Approximate values.';
+export const APPROXIMATE_EXPERIMENTAL = 'Approximate values. Fat and oil estimates are experimental.';
+const MEASURED_SOURCES = ['scale', 'user'];
+
+// Returns the one line to show for a chicken or a list of chickens, or null when every number shown was entered/read by the
+// farmer (nothing is approximate). "Experimental" appears only when the backend flagged the fat/oil estimate that way
+// (extrapolated beyond the research range, or an unvalidated legacy estimate): a validated-range result is not labelled so.
+export function estimateNote(chickens) {
+  const list = (Array.isArray(chickens) ? chickens : [chickens]).filter(Boolean);
+  const isEstimate = (c) =>
+    (c.display_weight != null && !MEASURED_SOURCES.includes(c.weight_source)) ||
+    authoritativeFatG(c) != null ||
+    (authoritativeOilMl(c) != null && c.oil_source !== 'user');
+  const estimated = list.filter(isEstimate);
+  if (!estimated.length) return null;
+  const experimental = estimated.some((c) => fatView(c)?.experimental === true || (oilView(c).kind !== 'unavailable' && oilView(c).experimental === true));
+  return experimental ? APPROXIMATE_EXPERIMENTAL : APPROXIMATE;
+}
+
+// Market readiness in three plain words (plus the urgent health case, which is never softened). The backend decides the status
+// and thresholds; this only chooses what to read. `reason` is one short phrase or null.
+export function marketView(chicken) {
+  const status = chicken?.market_status;
+  const stored = chicken?.market_ready_label;
+  const weight = num(chicken?.display_weight);
+  const target = num(chicken?.market_target_kg);
+  const ready = status === 'MARKET_READY_PRELIMINARY' || (!status && (chicken?.market_ready === true || stored === 'Market ready' || stored === 'Ready for market'));
+  if (ready) return { key: 'ready', label: 'Ready', reason: null };
+  if (status === 'URGENT_EXAMINATION_REQUIRED') return { key: 'urgent', label: 'Needs a vet check', reason: 'Health concern flagged.' };
+  if (status === 'NOT_MARKET_READY' || (!status && (stored === 'Not ready' || stored === 'Not yet ready'))) {
+    return { key: 'not_ready', label: 'Not yet ready', reason: weight != null && target != null && weight < target ? 'Below target weight.' : null };
   }
-  if (chicken?.display_weight != null && !['scale', 'user'].includes(chicken?.weight_source) && chicken?.weight_method !== 'calibrated_regression') {
-    out.push('The weight is an AI visual estimate, not a measurement, so fat and oil inherit its uncertainty.');
-  }
-  return out;
+  const reason =
+    status === 'PENDING_HEALTH_REVIEW' ? 'Health check needed.'
+      : status === 'RESCAN_REQUIRED' ? 'Retake the photo.'
+        : weight == null ? 'No weight available.'
+          : null;
+  return { key: 'unable', label: 'Unable to assess', reason };
 }
 
 

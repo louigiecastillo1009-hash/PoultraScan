@@ -4,7 +4,9 @@ from __future__ import annotations
 import dataclasses
 from typing import Callable
 
-from . import counting, gate, object_validation, recovery, segmentation
+import numpy as np
+
+from . import counting, gate, object_validation, recovery, secondary_recovery, segmentation, tta
 from .calibration import calibrate
 from .config import ScanParams, load_params
 from .detector import detect, enhance, model_info
@@ -187,7 +189,8 @@ def object_recognition(boxes: list[dict], weak: list[dict], outcome) -> dict:
 def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
             enhanced: bool | None = None, verifier: Callable[[bytes], dict | None] | None = None,
             count_checker: Callable[[bytes], dict | None] | None = None,
-            object_verifier: object_validation.Ask | None = None) -> dict:
+            object_verifier: object_validation.Ask | None = None,
+            secondary_localizer: Callable[[np.ndarray, list[dict]], object] | None = None, secondary_mode: str = "adaptive") -> dict:
     """`object_verifier` (final photos) enables per-candidate chicken verification: no box reaches weight, health
     or persistence unless it was verified as an actual chicken. Live frames never pass it: their boxes are provisional."""
     params = params or load_params()
@@ -223,8 +226,10 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
     # The one authoritative count: duplicates, background boxes and ambiguous extras are resolved here, once.
     boxes, count_info = counting.resolve(image, boxes, params, single=(mode == SINGLE),
                                          checker=count_checker if verifier is not None else None, image_bytes=image_bytes)
-    outcome = object_recovery = weak_check = None
-    if verifier is not None and object_verifier is not None and params.object_validation and boxes:
+    outcome = object_recovery = weak_check = secondary_info = tta_info = None
+    secondary_possible = mode == MULTIPLE and secondary_localizer is not None and enhanced is not True
+    tta_possible = mode == MULTIPLE and params.tta_enabled and enhanced is not True
+    if verifier is not None and object_verifier is not None and params.object_validation and (boxes or secondary_possible or tta_possible):
         # Object identity first: a detector box is only a CANDIDATE until it is verified as a chicken.
         outcome = object_validation.validate(image, boxes, params, object_verifier)
         if (outcome.missed_suspected and mode == MULTIPLE and params.recovery_enabled and enhanced is not True
@@ -232,6 +237,14 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
             outcome, object_recovery = object_validation.recover_missed(image, outcome, weak, params, object_verifier)
         if mode == MULTIPLE and params.weak_verification and weak and enhanced is not True:
             outcome, weak_check = object_validation.verify_weak(image, outcome, weak, params)
+        if tta_possible and (not outcome.accepted or secondary_recovery.activation("adaptive", outcome, weak, recovery_info, weak_check, params)):
+            # Rotated / flipped passes of the same detector (local compute, no provider): candidates only, verified like any other.
+            outcome, tta_info = tta.recover(image, outcome, params, ask=object_verifier)
+        if secondary_possible:
+            # Whole-scene localization by a vision model: proposals only; the validator decides what becomes a chicken.
+            outcome, secondary_info = secondary_recovery.recover(
+                image, outcome, weak, params, secondary_localizer, mode=secondary_mode, ask=object_verifier,
+                recovery_info=recovery_info, weak_check=weak_check)
         boxes = sorted(outcome.accepted, key=lambda b: -b["confidence"])
         recognition = object_recognition(boxes, weak, outcome)
         if not boxes and not outcome.unresolved:
@@ -363,6 +376,7 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
         "count_audit": {"original_detected": original_detected, "recovered_detected": recovered_detected,
                         "verified_detected": len(detections), "user_confirmed": None, "analyzed": None,
                         "recovery": recovery_info, "ai_check": count_check, "weak_verification": weak_check,
+                        "secondary_vision": secondary_info, "tta": tta_info,
                         "object_validation": ({**outcome.summary(), "recovery": object_recovery} if outcome else None),
                         "detector": {k: v for k, v in model_info().items() if k in ("mode", "version", "file")}},
         "ignored_low_confidence": ignored,  # single mode: weak boxes beside a confident chicken

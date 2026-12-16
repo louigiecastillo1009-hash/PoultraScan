@@ -66,9 +66,3 @@ export const TONE_CLASSES = {
   bad: { box: 'border-critical', chip: 'bg-critical text-white' },
   neutral: { box: 'border-cream/60', chip: 'bg-ink/70 text-cream' },
 };
-
-export const WEIGHT_METHOD_LABELS = {
-  user_measured: 'Weighed on a scale',
-  calibrated_regression: 'Estimated from measurements',
-  legacy_visual: 'Estimated by AI \u2014 not measured',
-};

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { authoritativeOilMl, displayWeight, fatView, formatPercent, formatScientific, formatWholeEstimate, healthConcern, healthState, oilView, totalOil, weightText } from './scanPresentation.js';
+import { authoritativeOilMl, displayWeight, fatView, formatPercent, formatScientific, formatWholeEstimate, healthConcern, healthState, marketView, oilView, totalOil, weightText } from './scanPresentation.js';
 import { presentChicken } from '../pages/ai-scan/components/resultPresentation.js';
 
 const scan938 = {
@@ -25,22 +25,22 @@ test('exactly three health states', () => {
   assert.equal(healthState({}).label, 'Unclear');
 });
 
-test('the experimental oil value is shown with its labels as a truncated whole number', () => {
+test('the experimental oil value is a truncated whole number, flagged as experimental, with no explanatory text', () => {
   const v = oilView(scan938);
   assert.equal(v.value, '12');
-  assert.equal(v.badge, 'Experimental estimate');
-  assert.equal(v.note, 'Estimated beyond the current research weight range.');
+  assert.equal(v.experimental, true);
+  assert.equal(v.note, null);
 });
 
 test('in-range research oil is a research estimate; unavailable shows one message; measured oil wins', () => {
-  assert.equal(oilView({ display_oil_ml: 64.2, oil_method: 'research_regression' }).badge, 'Research estimate');
+  assert.equal(oilView({ display_oil_ml: 64.2, oil_method: 'research_regression' }).experimental, false);
   const u = oilView({ display_oil_ml: null, oil_unavailable_message: 'Oil estimate unavailable for this weight range.' });
   assert.equal(u.kind, 'unavailable');
   assert.equal(oilView({ display_oil_ml: 50, oil_source: 'user' }).kind, 'measured');
 });
 
 test('fat is an estimate of collected fat, shown only for research methods and never when oil is user-measured', () => {
-  assert.deepEqual(fatView(scan938), { value: '67', unit: 'g', badge: 'Experimental estimate' });
+  assert.deepEqual(fatView(scan938), { value: '67', unit: 'g', experimental: true });
   assert.equal(fatView({ display_fat_g: 10, oil_method: 'assumption' }), null);
   assert.equal(fatView({ ...scan938, oil_source: 'user' }), null);
 });
@@ -137,7 +137,7 @@ test('a Not Healthy chicken shows a short description built only from observed f
 });
 
 // ---- a visual 1.4 kg weight: experimental extrapolation, disclosed -------------------------------------------------
-import { estimateCaveats } from './scanPresentation.js';
+import { APPROXIMATE, APPROXIMATE_EXPERIMENTAL, estimateNote } from './scanPresentation.js';
 
 const visual14 = {
   weight_source: 'ai', weight_method: 'ai_visual', display_weight: 1.4, display_oil_ml: 39.4, display_fat_g: 133.2,
@@ -146,28 +146,54 @@ const visual14 = {
     estimated_oil_g: 35.9, estimated_oil_ml: 39.4, is_extrapolated: true, model_status: 'experimental' },
 };
 
-test('a visual 1.4 kg weight shows weight, fat and oil, all labelled experimental', () => {
+test('a visual 1.4 kg weight shows weight, fat and oil, with fat and oil flagged experimental', () => {
   assert.equal(weightText(visual14), '1.4');
-  assert.equal(fatView(visual14).badge, 'Experimental estimate');
+  assert.equal(fatView(visual14).experimental, true);
   assert.equal(oilView(visual14).kind, 'experimental');
-  assert.equal(oilView(visual14).badge, 'Experimental estimate');
+  assert.equal(oilView(visual14).experimental, true);
 });
 
-test('Show More discloses both the extrapolation and the visual-weight uncertainty', () => {
-  const notes = estimateCaveats(visual14).join(' ');
-  assert.match(notes, /experimental/i);
-  assert.match(notes, /not independently validated/);
-  assert.match(notes, /AI visual estimate/);
+test('one qualification: experimental fat/oil say so, in-range estimates are plain approximations, measured values need none', () => {
+  assert.equal(estimateNote(visual14), APPROXIMATE_EXPERIMENTAL);
+  assert.equal(estimateNote(visual14), 'Approximate values. Fat and oil estimates are experimental.');
+  assert.equal(estimateNote({ ...chicken6, weight_source: 'ai' }), APPROXIMATE);          // validated range: not labelled experimental
+  assert.equal(APPROXIMATE, 'Approximate values.');
+  assert.equal(estimateNote({ display_weight: 1.9, weight_source: 'user', display_oil_ml: 30, oil_source: 'user', oil_method: null }), null);
+  assert.equal(estimateNote([chicken6, visual14]), APPROXIMATE_EXPERIMENTAL);              // any experimental chicken: said once for the list
+  assert.equal(estimateNote([]), null);
 });
 
-test('in-range scale weights carry no caveats and fat stays a research estimate', () => {
-  assert.deepEqual(estimateCaveats(chicken6), []);
-  assert.equal(fatView(chicken6).badge, 'Research estimate');
+test('in-range scale weights keep fat as a non-experimental estimate', () => {
+  assert.equal(fatView(chicken6).experimental, false);
 });
 
 test('a chicken without a weight never gets numbers or a fake zero', () => {
   const none = { display_weight: null, display_oil_ml: null, oil_method: null, fat_oil: null };
   assert.equal(fatView(none), null);
   assert.equal(oilView(none).kind, 'unavailable');
-  assert.deepEqual(estimateCaveats(none), []);
+  assert.equal(estimateNote(none), null);
+});
+
+// ---- market readiness: plain status, optional one-phrase reason; backend status and thresholds untouched ----------------------
+test('market readiness reads Ready / Not yet ready / Unable to assess, with a short reason only when it helps', () => {
+  assert.deepEqual(marketView({ market_status: 'MARKET_READY_PRELIMINARY', market_ready: true }), { key: 'ready', label: 'Ready', reason: null });
+  assert.deepEqual(marketView({ market_status: 'NOT_MARKET_READY', display_weight: 1.2, market_target_kg: 1.5 }),
+    { key: 'not_ready', label: 'Not yet ready', reason: 'Below target weight.' });
+  assert.equal(marketView({ market_status: 'NOT_MARKET_READY' }).reason, null);                      // no invented reason
+  assert.equal(marketView({ market_status: 'PENDING_ASSESSMENT', display_weight: null }).label, 'Unable to assess');
+  assert.equal(marketView({ market_status: 'PENDING_ASSESSMENT', display_weight: null }).reason, 'No weight available.');
+  assert.equal(marketView({ market_status: 'RESCAN_REQUIRED' }).reason, 'Retake the photo.');
+  const urgent = marketView({ market_status: 'URGENT_EXAMINATION_REQUIRED' });                          // a health concern is never softened
+  assert.equal(urgent.key, 'urgent');
+  assert.equal(marketView({ market_ready: true, market_ready_label: 'Market ready' }).key, 'ready'); // scans saved before statuses existed
+  assert.equal(marketView({ market_ready_label: 'Not ready' }).label, 'Not yet ready');
+});
+
+test('the figures themselves are identical before and after the wording change', () => {
+  const c = presentChicken({ ...visual14, health_screening: null });
+  assert.equal(weightText(c), '1.4');
+  assert.equal(fatView(c).value, '133');
+  assert.equal(oilView(c).value, '39');
+  assert.equal(c.fat_oil.estimated_fat_g, 133.2);        // the saved scientific metadata is still on the record
+  assert.equal(c.fat_oil.is_extrapolated, true);
 });

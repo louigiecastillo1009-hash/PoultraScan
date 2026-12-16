@@ -31,6 +31,19 @@ def _object_check(image_bytes: bytes, prompt: str, parse):
     return ask_objects(image_bytes, prompt, parse)
 
 
+def secondary_localizer():
+    """(localizer, mode) for the secondary-vision recovery stage, or (None, "off") when it is disabled or not configured.
+    Read at call time so the flag can be switched without a code change; SECONDARY_VISION_ENABLED=false (the default) means the
+    original pipeline runs exactly as before."""
+    from scan_cv import secondary_vision
+    cfg = secondary_vision.load_config()
+    if not cfg.configured:
+        return None, "off"
+    from scan_cv.config import load_params
+    cap = load_params().secondary_max_candidates
+    return (lambda image, known: secondary_vision.localize(image, known, cfg, max_candidates=cap)), cfg.mode
+
+
 def _count_check(image_bytes: bytes) -> dict:
     """Distinct-chicken count from the existing vision chain plus the dedicated independent verifier.
     Only called for an AMBIGUOUS count on a final photo; failures simply leave the count uncertain."""
@@ -82,9 +95,10 @@ def validate_image(contents: bytes, mode: str | None, final: bool = False) -> di
     check (on-device classifier, then the vision model only if that is unclear). Live frames never do."""
     mode = normalise_mode(mode)
     jpeg = prepare_image(contents)
+    localizer, secondary_mode = secondary_localizer() if final else (None, "off")
     try:
         return analyze(jpeg, mode, verifier=_vision_check if final else None, count_checker=_count_check if final else None,
-                       object_verifier=_object_check if final else None)
+                       object_verifier=_object_check if final else None, secondary_localizer=localizer, secondary_mode=secondary_mode)
     except DetectorUnavailable:
         logger.exception("Chicken detector unavailable")
         # Never silently bypass validation when a dependency fails.

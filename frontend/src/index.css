@@ -418,6 +418,11 @@ textarea:focus-visible,
   animation: fade-in-up 0.18s ease-out backwards;
 }
 
+/* Details revealed by Show More: a soft fade and slide, a touch slower than the default. */
+.animate-expand {
+  animation: fade-in-up 0.28s ease-out backwards;
+}
+
 /* Respect the user's reduced-motion setting */
 @media (prefers-reduced-motion: reduce) {
   *,

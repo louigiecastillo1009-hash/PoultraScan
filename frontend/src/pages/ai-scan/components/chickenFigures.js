@@ -1,4 +1,4 @@
-import { fatView, healthConcern, healthState, oilView, weightText } from '../../../utils/scanPresentation';
+import { fatView, healthConcern, healthState, marketView, oilView, weightText } from '../../../utils/scanPresentation';
 
 // Display strings for one chicken. Presentation only: every number is formatted from the backend value by
 // scanPresentation (never recalculated), and a missing value stays missing ("Not available"), never 0.
@@ -8,8 +8,7 @@ export function figuresOf(chicken) {
   const health = healthState(chicken);
   const measured = ['user', 'scale'].includes(chicken.weight_source);
 
-  const weight =
-    chicken.display_weight == null ? null : `${measured ? '' : '~'}${weightText(chicken)} kg`;
+  const weight = chicken.display_weight == null ? null : `${weightText(chicken)} kg`;
 
   const fatInfo = fatView(chicken);
   const fat = fatInfo ? `${fatInfo.value} g` : null;
@@ -22,30 +21,15 @@ export function figuresOf(chicken) {
     concern: healthConcern(chicken),
     weight,
     weightMeasured: measured,
+    // "Estimated weight" unless the farmer entered it or it was read from a scale.
+    weightLabel: measured ? 'Weight' : 'Estimated weight',
+    market: marketView(chicken),
     fat,
     fatInfo,
     oil,
     oilInfo,
-    oilExperimental: oilInfo.kind === 'experimental',
+    oilExperimental: oilInfo.experimental === true,
     oilMeasured: oilInfo.kind === 'measured',
     name: chicken.tracking_id != null ? `Chicken ${chicken.tracking_id}` : 'Chicken',
   };
-}
-
-// One line explaining where the weight came from. Mirrors the earlier card wording, shortened.
-export function weightNote(chicken) {
-  if (chicken.display_weight == null) {
-    const reason = chicken.weight_status?.reasons?.[0];
-    return reason
-      ? `${reason.message} ${reason.action}`
-      : 'Weight could not be estimated from this photo. Add your own scale reading.';
-  }
-  if (chicken.weight_source === 'scale') return 'Scale reading.';
-  if (chicken.weight_source === 'user') return 'You entered this weight. It replaces the AI estimate in totals.';
-  if (chicken.weight_method === 'calibrated_regression') {
-    return `Estimated from the marker in the photo${
-      chicken.weight_model_version ? ` (model ${chicken.weight_model_version})` : ''
-    }. Experimental: confirm with a scale.`;
-  }
-  return 'Estimated by AI from the photo, not measured. Enter the scale weight for an accurate value.';
 }

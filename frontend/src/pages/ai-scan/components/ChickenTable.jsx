@@ -3,7 +3,9 @@ import { MdExpandLess, MdExpandMore } from 'react-icons/md';
 
 import { ProtectedImage } from '../../../components/index';
 import ChickenDetails from './ChickenDetails';
+import EstimateNote from './EstimateNote';
 import HealthBadge from './HealthBadge';
+import MarketStatus from './MarketStatus';
 import { figuresOf, NOT_AVAILABLE } from './chickenFigures';
 
 const muted = <span className="text-muted">{NOT_AVAILABLE}</span>;
@@ -31,7 +33,7 @@ function Toggle({ open, onClick, controls, label }) {
       aria-expanded={open}
       aria-controls={controls}
       aria-label={`${open ? 'Show less' : 'Show more'} for ${label}`}
-      className="inline-flex min-h-9 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold text-sage-dark transition-colors hover:bg-cream-deep"
+      className="inline-flex whitespace-nowrap min-h-9 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold text-sage-dark transition-colors hover:bg-cream-deep"
     >
       {open ? 'Show Less' : 'Show More'}
       {open ? <MdExpandLess className="text-base" aria-hidden="true" /> : <MdExpandMore className="text-base" aria-hidden="true" />}
@@ -39,19 +41,9 @@ function Toggle({ open, onClick, controls, label }) {
   );
 }
 
-function OilText({ f }) {
-  if (!f.oil) return muted;
-  return (
-    <>
-      {f.oil}
-      {f.oilExperimental && <span className="ml-1 text-[11px] font-medium text-warn">Experimental</span>}
-    </>
-  );
-}
-
 // Desktop: a compact table. Phones: stacked rows. Both expand to the same details, and both keep every
 // chicken tied to its own result (rows are keyed by the chicken, never by position alone).
-export default function ChickenTable({ chickens, onMeasurementSaved }) {
+export default function ChickenTable({ chickens }) {
   const [openKey, setOpenKey] = useState(null);
   const keyOf = (chicken, index) => String(chicken.detected_chicken_id ?? chicken.tracking_id ?? index);
 
@@ -63,10 +55,11 @@ export default function ChickenTable({ chickens, onMeasurementSaved }) {
           <thead>
             <tr>
               <th scope="col">Chicken</th>
-              <th scope="col" className="num">Weight</th>
-              <th scope="col" className="num">Fat (est.)</th>
-              <th scope="col" className="num">Oil (est.)</th>
+              <th scope="col" className="num">Est. weight</th>
+              <th scope="col" className="num">Est. fat</th>
+              <th scope="col" className="num">Est. oil</th>
               <th scope="col">Health</th>
+              <th scope="col">Market</th>
               <th scope="col"><span className="sr-only">Details</span></th>
             </tr>
           </thead>
@@ -86,12 +79,15 @@ export default function ChickenTable({ chickens, onMeasurementSaved }) {
                     </td>
                     <td className="num">{f.weight ?? muted}</td>
                     <td className="num">{f.fat ?? muted}</td>
-                    <td className="num"><OilText f={f} /></td>
+                    <td className="num">{f.oil ?? muted}</td>
                     <td>
                       <HealthBadge health={f.health} size="sm" />
                       {(f.concern || f.health.detail) && (
                         <p className="mt-0.5 max-w-[16rem] text-xs text-muted">{f.concern ?? f.health.detail}</p>
                       )}
+                    </td>
+                    <td className="text-[13px]">
+                      <MarketStatus market={f.market} />
                     </td>
                     <td className="text-right">
                       <Toggle open={open} onClick={() => setOpenKey(open ? null : key)} controls={`chicken-${key}`} label={f.name} />
@@ -99,9 +95,9 @@ export default function ChickenTable({ chickens, onMeasurementSaved }) {
                   </tr>
                   {open && (
                     <tr>
-                      <td colSpan={6} className="bg-cream-deep/30 !px-4 !py-4">
-                        <div id={`chicken-${key}`} className="max-w-3xl">
-                          <ChickenDetails chicken={chicken} onMeasurementSaved={onMeasurementSaved} />
+                      <td colSpan={7} className="bg-cream-deep/30 !px-4 !py-4">
+                        <div id={`chicken-${key}`} className="animate-expand max-w-3xl">
+                          <ChickenDetails chicken={chicken} />
                         </div>
                       </td>
                     </tr>
@@ -133,30 +129,37 @@ export default function ChickenTable({ chickens, onMeasurementSaved }) {
               )}
               <dl className="mt-2 grid grid-cols-3 gap-2 text-[13px]">
                 <div>
-                  <dt className="text-xs text-muted">Weight</dt>
+                  <dt className="text-xs text-muted">Est. weight</dt>
                   <dd className="tabular-nums text-ink">{f.weight ?? muted}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">Fat (est.)</dt>
+                  <dt className="text-xs text-muted">Est. fat</dt>
                   <dd className="tabular-nums text-ink">{f.fat ?? muted}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">Oil (est.)</dt>
-                  <dd className="tabular-nums text-ink"><OilText f={f} /></dd>
+                  <dt className="text-xs text-muted">Est. oil</dt>
+                  <dd className="tabular-nums text-ink">{f.oil ?? muted}</dd>
                 </div>
               </dl>
+              <p className="mt-2 text-[13px]">
+                <span className="text-xs text-muted">Market readiness: </span>
+                <MarketStatus market={f.market} showReason={false} />
+                {f.market.reason && <span className="text-xs text-muted"> · {f.market.reason}</span>}
+              </p>
               <div className="-ml-2 mt-1">
                 <Toggle open={open} onClick={() => setOpenKey(open ? null : key)} controls={`chicken-m-${key}`} label={f.name} />
               </div>
               {open && (
-                <div id={`chicken-m-${key}`} className="mt-2 border-t border-line pt-3">
-                  <ChickenDetails chicken={chicken} onMeasurementSaved={onMeasurementSaved} />
+                <div id={`chicken-m-${key}`} className="animate-expand mt-2 border-t border-line pt-3">
+                  <ChickenDetails chicken={chicken} />
                 </div>
               )}
             </li>
           );
         })}
       </ul>
+
+      <EstimateNote chickens={chickens} className="border-t border-line px-4 py-2.5" />
     </div>
   );
 }

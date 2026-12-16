@@ -126,3 +126,87 @@ reference boxes at IoU >= 0.7.
 25. **Not validated:** recall on a larger independent multi-chicken set; live-vision interaction; end-to-end weights for this photo; browser flow; RSS for 1/3/6 chickens.
 26. **Ready for local testing?** Yes, with the caveats in section 4; start a local backend and set `VITE_BACKEND_URL` to it first.
 27. **Rollback:** `SCAN_WEAK_VERIFICATION=false`.
+
+---
+
+# Addendum: secondary-vision localization and TTA recovery (2026-12-16)
+
+Status: implemented, **uncommitted, disabled by default**. Backend 1,441 tests pass (77 in `tests/test_secondary_vision.py`). No live provider
+request was made; no quota spent. `backend/.env` received the new keys (all off); `.env.example` was not touched.
+
+## Audit (what already existed, reused)
+| Component | State |
+|---|---|
+| Primary YOLO (`scan_cv/detector.py`), NMS, equipment/false-positive filters | implemented, unchanged |
+| Weak-candidate verification (`verify_weak`, `SCAN_WEAK_VERIFICATION`) | implemented, unchanged |
+| Tiled recovery (`scan_cv/recovery.py`) | implemented, unchanged (earlier experiments: no broad gain) |
+| Object validator (`object_validation.validate`: local classifier + provider chain) | implemented, **reused** for every recovered candidate |
+| Provider chain (`utils/chicken_verifier.ask_objects`), circuit breaker, single-flight (`ai/resilience.py`), `ChatCompletionsProvider` | implemented, **reused** |
+| Dedicated second OpenRouter key (`OPENROUTER_VISION_*`, `ai/dual_vision.py`, evidence checks, no boxes) | implemented, **reused as the key fallback**; it never produced boxes |
+| Whole-scene bounding-box proposals, coordinate adapters, targeted crop recovery, TTA | **missing, now added** |
+| Assessment completeness recovery, weights, fat/oil, persistence, history, frontend rendering | implemented, unchanged; recovered chickens enter the same list |
+| PIO / GEL models | rejected earlier, not touched |
+
+## Root cause on the failure photos (stage evidence, `scripts/diagnose_detection_stages.py`)
+Six-chicken photo (6 visible, hand-drawn references): the standard pass has **no box at all, even at 0.10**, for the bird facing left on the right and for the bottom bird;
+the two centre birds share one merged box; production final = 2. Five top-down photo: the detector does box most birds (>= 0.5), but the
+on-device classifier leaves them UNCERTAIN (providers stubbed), so only 2 survive offline; in production the provider chain verifies. So misses
+come from two different stages: (a) no detector box (needs another view or a locator), (b) identity not settled (needs the provider chain).
+
+## New pipeline stages (multiple-chicken photos only)
+`primary YOLO -> weak verification -> tiled recovery -> object validation -> [TTA recovery] -> [secondary vision proposals] -> final`
+
+* `scan_cv/tta.py` (`SCAN_TTA_ENABLED`, default **false**): the same loaded detector on 90/180/270 degree rotations and a flip at the weak floor, boxes mapped back
+  (exact inverse, tested per transform). A rotated-pass box under 0.5 needs a second transform to agree; everything is only a candidate and must be verified.
+  **Measured offline** (`scripts/evaluate_tta_offline.py`): rotated passes box birds that have no standard-pass box (six-chicken photo: bottom 0.92 at 90 degrees, right 0.56;
+  five-bird photo: right-bottom 0.87 at 180 degrees). Free local compute, but 4 extra detector passes (about +1 to 2 s on this machine; **Render not measured**).
+* `scan_cv/secondary_vision.py` (`SECONDARY_VISION_*`, default **off**): one bounded request returns structured proposals
+  `{visible_count, missed_candidates[{candidate_id,bbox,visibility}], scene_uncertain}`. Internal convention `[x_min,y_min,x_max,y_max]` becomes original pixels
+  (`normalised/1000 x size`; on 1920x1080, `[280,350,450,590]` gives `[538,378,864,637]`, tested). Adapters: `xyxy_1000` (requested in the prompt), `yxyx_1000`
+  (Gemini native), `xyxy_unit`, `yxyx_unit`, `xyxy_px`. The format is **configured, never guessed**, and an inverted box is rejected, not swapped.
+  Validation: JSON only (no number scraping from prose), required fields, id uniqueness, bounds (1% overshoot clamped), minimum/maximum area, shape,
+  candidate cap. `visible_count` is advisory and never becomes the count. The photo is sent once (long side <= 1280, JPEG 85); accepted boxes go in the text,
+  not painted on the photo (an overlay would hide the missed birds).
+* `scan_cv/secondary_recovery.py`: duplicate resolution (IoU >= 0.5, or containment **and** similar size; accepted *and* rejected boxes, so a rejected barrel is not
+  re-proposed), then pathway A targeted YOLO on an original-resolution crop (+25% context, the existing threshold, weak boxes still need verification), then
+  pathway B vision-only (**experimental, `SCAN_SECONDARY_VISION_ONLY=false`**; confidence is **None**, never fabricated; optional reliable-mask refinement), then
+  the existing validator. Only VERIFIED_CHICKEN is added; unverified candidates never block the scan.
+* Provenance (internal): `detection_source` is one of `primary_yolo`, `weak_candidate_recovery`, `tta_recovery`, `targeted_yolo_recovery`, `independently_verified_vision_recovery`;
+  `recovery` keeps the proposal box and `confidence_source` (`targeted_crop`, `tta_pass`, `none`); persisted as `detection_basis`; the audit is in `count_audit.secondary_vision` and `.tta`.
+  Sources are not calibrated against each other. The farmer UI is unchanged (it draws `box_norm` for every verified chicken).
+
+## Activation, quota, failure behaviour
+`SECONDARY_VISION_MODE=adaptive`: group photo with >= 2 verified birds, or unresolved recovery / unverified weak candidate / provider "missed" suspicion / unresolved candidates.
+`always` = controlled group-verification runs. `off` disables. A detector miss leaves no local trace, so "group photo" is itself the trigger: **this rule is unvalidated**.
+Max 1 request per scan (all proposals in one response), 0 retries, daily process budget (`SECONDARY_VISION_DAILY_BUDGET`, default 40, in-memory), 20 s timeout, one request at a time,
+circuit breaker per model, `:free` model required unless `SECONDARY_VISION_FREE_ONLY=false`. Quota, timeout, auth, malformed, unavailable, budget and busy all return a status and the scan continues
+with its local detections. A second key does **not** add quota: OpenRouter's free limit is per account. Gemini is supported only by explicit `SECONDARY_VISION_PROVIDER=gemini`
+(it then spends the assessment quota). Verifying recovered candidates through the existing provider chain is **off** (`SCAN_SECONDARY_VERIFY_WITH_CHAIN`): one extra batched call when on.
+
+## Offline evidence (`scripts/evaluate_secondary_recovery.py`)
+Proposals are SIMULATED from my hand-drawn references (jitter 6%, 3 seeds); identity verification is the on-device classifier only. This measures what the pipeline does with good or bad
+proposals, **not** whether a real vision model can produce them. References were drawn by me, not an independent annotator, and these are the same photos that motivated the work (no held-out set exists).
+
+| Photo (refs) | Baseline TP | TTA only | A | A+B | TTA+A+B | equipment FP |
+|---|---|---|---|---|---|---|
+| Six-chicken (6) | 1 | 2 | 1.7 | 2.7 | **3.7** | 0 |
+| Five top-down (6) | 2 | 2 | 2 | 2 | 2 | 0 |
+| Three-chicken (3) | 3 | 3 | 3 | 3 | 3 | 0 (no regression) |
+
+Equipment proposals (barrel, wheel stand, shoes, tyre) and re-proposals of accepted birds were rejected in every run. The ceiling is the on-device classifier: it verifies few real birds
+(five top-down: none of the 4 missed birds recovered). Whether the provider chain closes that gap is **not measured**. Pathway B and TTA never bypass the validator.
+
+## Not done / unknown
+Live model capability (can it localize?), its coordinate behaviour, token cost, Render latency and memory for TTA, recall and precision on independent photos, chain-verified recovery, browser end-to-end.
+Live plan (needs authorization): provider OpenRouter, a `:free` model with image input chosen from OpenRouter's model list; at most 6 requests (3 failure photos x 2 repeats), about 1.5k input + 0.5k output tokens each;
+criteria: valid JSON, boxes with IoU >= 0.5 against references, no equipment, count of verified birds.
+
+## Environment and rollback
+```
+SECONDARY_VISION_ENABLED=false  SECONDARY_VISION_PROVIDER=openrouter  SECONDARY_VISION_API_KEY=(blank = OPENROUTER_VISION_API_KEY)
+SECONDARY_VISION_MODEL=(a :free vision model)  SECONDARY_VISION_MODE=adaptive|always|off  SECONDARY_VISION_MAX_CALLS_PER_SCAN=1
+SECONDARY_VISION_MAX_OUTPUT_TOKENS=512  SECONDARY_VISION_TIMEOUT_SECONDS=20  SECONDARY_VISION_DAILY_BUDGET=40
+SCAN_TTA_ENABLED=false  SCAN_SECONDARY_TARGETED_YOLO=true  SCAN_SECONDARY_VISION_ONLY=false  SCAN_SECONDARY_VERIFY_WITH_CHAIN=false
+```
+Rollback: `SECONDARY_VISION_ENABLED=false` and `SCAN_TTA_ENABLED=false` (the defaults) restore the previous pipeline exactly (tested: no localizer means the stage never runs).
+Local trial: `python scripts/local_dev/local_server.py --mode mock` with `SCAN_TTA_ENABLED=true` costs nothing; add `SECONDARY_VISION_ENABLED=true` only for the authorised live run.

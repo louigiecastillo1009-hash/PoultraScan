@@ -94,22 +94,6 @@ export function marketLabel(chicken) {
   return chicken?.market_ready ? 'Ready for market' : 'Needs weight measurement';
 }
 
-// ---- weight and oil --------------------------------------------------------------------------
-export const WEIGHT_TEXT = {
-  user_measured: { label: 'Weighed on a scale', note: 'You entered this weight.' },
-  calibrated_regression: {
-    label: 'Estimated from measurements',
-    note: 'Measured from the marker in the photo. It is an estimate and has not been checked on your farm yet.',
-  },
-  legacy_visual: {
-    label: 'Estimated by AI — not measured',
-    note: 'Estimated by AI from the photo. Enter the scale weight for an accurate value.',
-  },
-};
-export const WEIGHT_UNAVAILABLE = 'Weight could not be estimated from this photo. Enter the weight from your scale.';
-export const OIL_ESTIMATE_NOTE =
-  'Estimated from the chicken’s weight using an assumed fat share. Real oil yield varies with breed, age and condition.';
-
 // ---- errors ----------------------------------------------------------------------------------
 const TECHNICAL = /traceback|exception|undefined|nonetype|sqlalchemy|\bsql\b|econn|api[_ -]?key|\.env\b|\.json\b|\.onnx\b|scan_session_id|http \d{3}|status code|\bgemini\b|\bgroq\b|openrouter|cloudflare|\bmodel\b.*\b(path|file)\b/i;
 
