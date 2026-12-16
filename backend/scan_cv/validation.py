@@ -39,6 +39,22 @@ def _clip(box, width, height):
     }
 
 
+def flock_region(detections: list[dict], width: int, height: int, pad: float = 0.10) -> dict | None:
+    """Axis-aligned region (ORIGINAL-image pixels) around the accepted chickens, padded and clamped. CONTEXT ONLY: it is not
+    used to re-detect (measured: re-detecting on it added nothing), it never replaces the original image, and its share of the
+    frame is not evidence of physical distance or of more detail. Computed once, never iterated."""
+    boxes = [d["bounding_box"] for d in detections if not d.get("count_only")]
+    if not boxes:
+        return None
+    x1 = min(b["x"] for b in boxes); y1 = min(b["y"] for b in boxes)
+    x2 = max(b["x"] + b["width"] for b in boxes); y2 = max(b["y"] + b["height"] for b in boxes)
+    px, py = (x2 - x1) * pad, (y2 - y1) * pad
+    x1, y1, x2, y2 = max(0.0, x1 - px), max(0.0, y1 - py), min(float(width), x2 + px), min(float(height), y2 + py)
+    return {"x": round(x1, 1), "y": round(y1, 1), "width": round(x2 - x1, 1), "height": round(y2 - y1, 1),
+            "frame_share": round((x2 - x1) * (y2 - y1) / float(width * height), 3), "chickens": len(boxes),
+            "coordinate_space": "original_image_px", "context_only": True}
+
+
 def display_box(box: dict, others: list[dict], width: int, height: int, pad: float) -> dict:
     """Expand a box for DRAWING only. Proportional padding, clamped to the image, and reduced
     (halved, then removed) when it would push the box further into a neighbouring chicken.
@@ -54,9 +70,14 @@ def display_box(box: dict, others: list[dict], width: int, height: int, pad: flo
     return {k: float(box[k]) for k in ("x1", "y1", "x2", "y2")}
 
 
-def _framing_status(area_frac, params, short_side=None):
-    """Image-space only (never a physical distance). Returns (status, 'small'|'large'|None)."""
-    if area_frac < params.min_box_area_fraction and not (short_side is not None and short_side >= params.min_framing_side_px):
+def _framing_status(area_frac, params, short_side=None, group=False):
+    """Image-space only (never a physical distance). Returns (status, 'small'|'large'|None).
+    Single bird: frame share (unchanged). Group photo: the bird's own original-resolution size decides, because every bird in a
+    group holds a small share of the frame without lacking detail."""
+    if group:
+        if short_side is not None and short_side < params.group_min_side_px:
+            return INSUFFICIENT_FRAMING, "small"
+    elif area_frac < params.min_box_area_fraction and not (short_side is not None and short_side >= params.min_framing_side_px):
         return INSUFFICIENT_FRAMING, "small"
     if area_frac > min(params.max_box_area_fraction, params.too_close_area_fraction):
         return INSUFFICIENT_FRAMING, "large"
@@ -64,7 +85,7 @@ def _framing_status(area_frac, params, short_side=None):
 
 
 def validate_detections(boxes: list[dict], width: int, height: int,
-                        calibration: dict, params: ScanParams) -> list[dict]:
+                        calibration: dict, params: ScanParams, group: bool = False) -> list[dict]:
     frame_area = float(width * height)
     margin_x = params.edge_margin_fraction * width
     margin_y = params.edge_margin_fraction * height
@@ -112,7 +133,7 @@ def validate_detections(boxes: list[dict], width: int, height: int,
         elif px_per_cm is not None and params.min_px_per_cm is not None and px_per_cm < params.min_px_per_cm:
             status = TOO_FAR
         else:
-            status, framing = _framing_status(area_frac, params, short_side)
+            status, framing = _framing_status(area_frac, params, short_side, group)
 
         bw = clipped["x2"] - clipped["x1"]
         bh = clipped["y2"] - clipped["y1"]
@@ -130,6 +151,9 @@ def validate_detections(boxes: list[dict], width: int, height: int,
                                  "width": round((shown["x2"] - shown["x1"]) / width, 4),
                                  "height": round((shown["y2"] - shown["y1"]) / height, 4)},
             "count_only": status == COUNT_ONLY,
+            # Advisory only: the bird holds a small share of the frame but has enough pixels, so it proceeds. Not a rejection.
+            "framing_advisory": ("MOVE_CLOSER" if status == READY and group and area_frac < params.min_box_area_fraction else None),
+            "short_side_px": round(short_side, 1),
             "area_fraction": round(area_frac, 4),
             "body_visibility": round(visible, 3),
             "overlap_fraction": round(covered, 3),

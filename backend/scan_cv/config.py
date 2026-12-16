@@ -80,6 +80,12 @@ class ScanParams:
     # changed 0 statuses, and no physical-weight evidence exists, so it is an unvalidated candidate. Opt in with
     # SCAN_MIN_FRAMING_SIDE_PX=224 only after testing on real high-resolution phone photos.
     min_framing_side_px: float = 1e9
+    # GROUP photos (mode=multiple): the frame-share rule above describes ONE bird filling the picture; in a group every bird
+    # legitimately holds a small share. Here a bird is "too far" only when its short side, in ORIGINAL-image pixels, is below
+    # this. 160 px is an engineering choice, not a validated one: it is 2.5x the 64 px count-only floor and about a fifth of the
+    # 768 px the vision model receives; a smaller bird has too little detail for even an approximate estimate. Set
+    # SCAN_GROUP_MIN_SIDE_PX=1e9 to restore the old frame-share rule for groups.
+    group_min_side_px: float = 160.0
     max_box_area_fraction: float = 0.85   # larger => frame too close
     # Chicken fills the picture => "too close" (checked before "cut off"). EXPERIMENTAL; tune on farm photos.
     too_close_area_fraction: float = 0.60        # box covers more than this share of the frame

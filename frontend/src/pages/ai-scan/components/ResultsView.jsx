@@ -16,7 +16,7 @@ import { HEALTH_NOTE, totalOil } from '../../../utils/scanPresentation';
 
 const MAX_CHICKENS = 6;
 
-export default function ResultsView({ onScanAgain, detectionData, predictionData, previewUrl }) {
+export default function ResultsView({ onScanAgain, detectionData, predictionData, previewUrl, framingAdvisory = null }) {
   const detections = detectionData?.detections ?? [];
   const [chickens, setChickens] = useState(() => (predictionData?.chickens ?? []).map(presentChicken));
 
@@ -153,6 +153,10 @@ export default function ResultsView({ onScanAgain, detectionData, predictionData
           )}
         </div>
       </div>
+
+      {framingAdvisory && (
+        <Notice tone="info" title="Tip for a clearer estimate">{framingAdvisory}</Notice>
+      )}
 
       {!single && <ChickenTable chickens={chickens} onMeasurementSaved={handleMeasurementSaved} />}
 

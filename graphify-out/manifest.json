@@ -894,9 +894,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ResultsView.jsx": {
-    "mtime": 1797294175.31093,
-    "seen": 1797294209.7582195,
-    "ast_hash": "d30a4cccbac611f2aef6481776b6deb9",
+    "mtime": 1797392995.4119911,
+    "seen": 1797393037.860281,
+    "ast_hash": "992f5f6ebb806bc3b58943c780627c80",
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/components/ScanningView.jsx": {
@@ -936,9 +936,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ai-scan/page/AiScan.jsx": {
-    "mtime": 1797294920.3461468,
-    "seen": 1797295838.7598112,
-    "ast_hash": "70bfcd6ebcf80d0d8143991cb66d83b6",
+    "mtime": 1797392995.39296,
+    "seen": 1797393037.8639393,
+    "ast_hash": "ef6f33d5b81c2a999d67cdcad8f2c59a",
     "semantic_hash": ""
   },
   "frontend/src/pages/auth/api/auth.js": {
@@ -4530,9 +4530,9 @@
     "semantic_hash": ""
   },
   "backend/scan_cv/config.py": {
-    "mtime": 1797324482.1020684,
-    "seen": 1797325346.8727248,
-    "ast_hash": "03e8dc06d30157c9dae0eb058ade5e1b",
+    "mtime": 1797392417.0156846,
+    "seen": 1797392721.4742696,
+    "ast_hash": "9ce1a70589695bc0b6e91cffaab9467c",
     "semantic_hash": ""
   },
   "backend/scan_cv/detector.py": {
@@ -4548,9 +4548,9 @@
     "semantic_hash": ""
   },
   "backend/scan_cv/pipeline.py": {
-    "mtime": 1797318729.1623437,
-    "seen": 1797319439.992552,
-    "ast_hash": "3a5f42acbd555777ad7b3d26e397f4fd",
+    "mtime": 1797392475.598461,
+    "seen": 1797392721.4768798,
+    "ast_hash": "f7c027093fdc010b211c7e1df6886572",
     "semantic_hash": ""
   },
   "backend/scan_cv/quality.py": {
@@ -4560,9 +4560,9 @@
     "semantic_hash": ""
   },
   "backend/scan_cv/validation.py": {
-    "mtime": 1797323809.981243,
-    "seen": 1797324058.8658094,
-    "ast_hash": "e1bf427952f661b90d9e62e2cf63ff37",
+    "mtime": 1797392417.0658717,
+    "seen": 1797392721.4779146,
+    "ast_hash": "bddc92a24ed7b75cb3be6c0fa009a4ae",
     "semantic_hash": ""
   },
   "backend/scan_cv/weight_model.py": {
@@ -7737,6 +7737,18 @@
     "mtime": 1797391777.3842301,
     "seen": 1797391797.568175,
     "ast_hash": "a0c7914e2fca92ae05f551a1c1bf1e9e",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_adaptive_group_framing.py": {
+    "mtime": 1797392451.225914,
+    "seen": 1797392721.5043855,
+    "ast_hash": "31dda646529d223235a68ad5fb60ba59",
+    "semantic_hash": ""
+  },
+  "backend/docs/ADAPTIVE_GROUP_FRAMING.md": {
+    "mtime": 1797393018.3701923,
+    "seen": 1797393037.8847718,
+    "ast_hash": "458f2b570b0bb74f72739e4d71bac5d1",
     "semantic_hash": ""
   },
   "backend/package-lock.json": {

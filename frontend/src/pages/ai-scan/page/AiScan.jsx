@@ -479,6 +479,7 @@ export default function AiScan() {
             detectionData={resultData?.detectionData}
             predictionData={resultData?.predictionData}
             previewUrl={previewUrl}
+            framingAdvisory={validation?.guidance?.advisory}
           />
         )}
       </div>

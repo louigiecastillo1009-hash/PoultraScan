@@ -12,7 +12,7 @@ from .enrich import enrich_detections
 from .features import extract_features
 from .quality import decode_image, measure_quality
 from .recognition import Evidence, local_verdict, settle
-from .validation import validate_detections
+from .validation import flock_region, validate_detections
 from utils.user_messages import SCAN_MESSAGES, UPLOAD_MESSAGES
 from .weight_model import predict_weight
 
@@ -66,6 +66,8 @@ def guidance(mode: str, quality: dict, detections: list[dict], calibration: dict
               "can_capture": True, "severity": "ok"}
     if not calibration.get("available"):
         result["note"] = "Place the measurement marker beside the chicken for a measured weight."
+    if any(d.get("framing_advisory") for d in detections):   # advisory only: these birds proceed
+        result["advisory"] = "Move slightly closer for a clearer estimate."
     return result
 
 
@@ -233,7 +235,7 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
             recognition["rejected_candidates"] = len(outcome.of(object_validation.NOT_CHICKEN))
     elif verifier is not None:
         boxes, recognition = recognise(image, image_bytes, boxes, weak, quality, params, verifier)
-    detections = validate_detections(boxes, w, h, calibration, params)
+    detections = validate_detections(boxes, w, h, calibration, params, group=(mode == MULTIPLE))
     by_id = {d.candidate_id: d for d in (outcome.decisions if outcome else [])}
     for d, b in zip(detections, boxes):                  # internal ids survive reindexing (detection_id is 1..n)
         d["candidate_id"] = b.get("candidate_id")
@@ -324,6 +326,7 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
                  "upload_message": UPLOAD_MESSAGES["UNVERIFIED"], "can_capture": False, "severity": "blocking"}
     return {
         "mode": mode, "image_width": w, "image_height": h,
+        "flock_region": flock_region(detections, w, h) if mode == MULTIPLE else None,
         "total_detected": len(detections),
         "valid_count": sum(d["valid"] for d in detections),
         "weight_eligible_count": sum(d["weight_eligibility"] == "ELIGIBLE" for d in detections),
