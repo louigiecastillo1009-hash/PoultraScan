@@ -16,6 +16,12 @@ MAX_BYTES = 72
 # Small deny-list of the most common passwords that still satisfy the
 # character-class rules. Compared case-insensitively.
 COMMON_PASSWORDS = {
+    "password1", "password123", "passw0rd", "qwerty123", "welcome1",
+    "welcome123", "admin123", "letmein1", "iloveyou1", "abcd1234",
+    "aa123456", "changeme1", "monkey123", "dragon123", "football1",
+    "baseball1", "sunshine1", "princess1", "chicken123", "poultry123",
+    "poultryscan1", "test1234", "temp1234", "summer2024", "summer2025",
+    "summer2026", "winter2025", "winter2026",
     "password1!", "password123!", "password@123", "p@ssw0rd", "p@ssword1",
     "p@ssw0rd1", "p@ssw0rd123", "passw0rd!", "qwerty123!", "qwerty@123",
     "welcome1!", "welcome123!", "welcome@123", "admin123!", "admin@123",
@@ -48,8 +54,6 @@ def password_policy_errors(
         errors.append("include an uppercase letter")
     if not re.search(r"\d", password):
         errors.append("include a number")
-    if not re.search(r"[^A-Za-z0-9]", password):
-        errors.append("include a symbol (e.g. ! @ # $ %)")
     if password != password.strip():
         errors.append("not start or end with a space")
 

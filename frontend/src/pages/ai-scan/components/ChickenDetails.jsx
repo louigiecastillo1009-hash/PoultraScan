@@ -64,6 +64,18 @@ export default function ChickenDetails({ chicken, onMeasurementSaved }) {
             ))}
           </Row>
         )}
+        {chicken.assessment_completeness && !chicken.assessment_completeness.complete && (
+          <Row label="Assessment">
+            <span className="text-xs text-warn">
+              {chicken.assessment_completeness.action || 'Some measurements could not be completed for this chicken.'}
+            </span>
+          </Row>
+        )}
+        {chicken.perspective_note && (
+          <Row label="Camera view">
+            <span className="text-xs text-muted">{chicken.perspective_note}</span>
+          </Row>
+        )}
         <Row label="Market">
           <span className={chicken.market_ready ? 'font-medium text-sage-dark' : urgent ? 'font-medium text-critical' : ''}>
             {chicken.market_ready_label}

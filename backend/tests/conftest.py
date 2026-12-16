@@ -13,10 +13,18 @@ import pytest  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
-def _production_default_for_experimental_extrapolation(monkeypatch):
-    """A developer's local .env may enable the experimental fat/oil extrapolation; tests must not depend on it.
-    Tests of that path opt in explicitly with monkeypatch.setenv."""
-    monkeypatch.setenv("ENABLE_EXPERIMENTAL_FAT_OIL_EXTRAPOLATION", "false")
+def _deterministic_extrapolation_setting(request, monkeypatch):
+    """Tests are deterministic about the experimental fat/oil extrapolation (code default: ON since 2026-12-15).
+    By default a test runs with it OFF (the fitted 1.6-2.5 kg range only); a test opts in with monkeypatch.setenv, or marks
+    itself `@pytest.mark.app_default_config` to run with the variable REMOVED, i.e. exactly what ordinary scanning uses."""
+    if request.node.get_closest_marker("app_default_config"):
+        monkeypatch.delenv("ENABLE_EXPERIMENTAL_FAT_OIL_EXTRAPOLATION", raising=False)
+    else:
+        monkeypatch.setenv("ENABLE_EXPERIMENTAL_FAT_OIL_EXTRAPOLATION", "false")
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "app_default_config: run with the application's real default configuration (no test override)")
 
 
 @pytest.fixture(autouse=True)

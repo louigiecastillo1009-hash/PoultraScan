@@ -1,0 +1,21 @@
+{
+  "GEL": {
+    "name": "Roboflow Universe gel/broiler-chicken-hh3fw v8",
+    "license": "CC BY 4.0 (Roboflow Universe gel/broiler-chicken-hh3fw v8; attribution: HAFL, Switzerland) - self-declared, unverified",
+    "images_used": 1285,
+    "attribution": "University of Agricultural, Forest and Food Sciences HAFL, Switzerland (via Roboflow Universe)"
+  },
+  "PIO": {
+    "name": "Poultry-in-Overhead Zenodo 10.5281/zenodo.16686320",
+    "license": "CC BY 4.0 (Zenodo 10.5281/zenodo.16686320)",
+    "images_used": 2372
+  },
+  "models": "Ultralytics YOLOv8 code and weights are AGPL-3.0 (or Ultralytics enterprise licence). Decide before distributing weights.",
+  "excluded_from_package": [
+    "API keys",
+    ".env files",
+    "raw unused datasets",
+    "private/unauthorised photographs",
+    "training artifacts"
+  ]
+}

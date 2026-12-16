@@ -1,0 +1,11 @@
+{
+ "copied_from": "docs\\gel\\model_comparison",
+ "dump_sha256": {
+  "original_dev": "bdcc56843a0c1ca5419c5b1d6de772a684e2482f4a3095d8b0d6a9374efa68f3",
+  "original_test": "8622913ab141424f2742c052731e53a77b8e77e6ba05f9920c234a98e985528a",
+  "pio_v1_dev": "b66ec56d3c9b6a1552173c05b3db23f2a868efbe021da4bdb9b86554e5977b9a",
+  "pio_v1_test": "78d286d0ef8e57a5db9d3b06afad60e770f90bfb3d5d87a2fc15260d88ab3df2"
+ },
+ "manifest_sha256": "4eae15c6e4bb8faef5a1c2b6bcd17f0f29c8d466d2e0279b49e20ea320a1eb18",
+ "rule_sha256": "3331227b0f21b041eba610db8ad5364d97d01ba1e0c54f930b6a026d36b9748f"
+}

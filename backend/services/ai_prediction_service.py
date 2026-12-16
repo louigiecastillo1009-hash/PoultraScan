@@ -200,6 +200,13 @@ class AIPredictionService:
             data = AIPredictionService._mask_json(chicken)
             note = AIPredictionService._describe(data, chicken, "side view: " if data.get("top_view") else "")
             out.append(note)
+        from services import perspective_evidence
+        if perspective_evidence.context_enabled():   # experimental, default off
+            try:
+                extra = perspective_evidence.context_notes(chickens)
+                out = [f"{n}; {e}" if n and e else (n or e) for n, e in zip(out, extra)]
+            except Exception:  # noqa: BLE001 - optional context must never break a scan
+                pass
         return out
 
     @staticmethod
@@ -392,7 +399,9 @@ class AIPredictionService:
         """Totals cover ONLY the analyzed (eligible) chickens; say so explicitly."""
         weights = [c["effective_weight"] for c in chickens_result if c["effective_weight"]]
         total = round(sum(weights), 2)
+        from services import assessment_completeness
         return {
+            "assessment_coverage": assessment_completeness.summarize(chickens_result, skipped),
             "total_detected": len(chickens_result) + len(skipped),
             "analyzed_count": len(chickens_result),
             "needs_rescan_count": len(skipped),
@@ -1075,6 +1084,10 @@ class AIPredictionService:
             if failures and not chickens_result:
                 raise RuntimeError("no chicken could be assessed")
             skipped = skipped + failures
+            from services import assessment_completeness
+            # Validate completeness and automatically recover omitted local fat/oil BEFORE the scan is finalised.
+            recovery = assessment_completeness.recover_results(db, chickens_result)
+            obs_meta = {**obs_meta, "completeness_recovery": recovery}
             db.commit()
         except Exception:
             db.rollback()
@@ -1082,6 +1095,16 @@ class AIPredictionService:
         mark = lap("persist_ms", mark)
         total_weight = round(sum(c["effective_weight"] or 0 for c in chickens_result), 2)
         aggregate = AIPredictionService._aggregate(chickens_result, skipped)
+        try:   # diagnostic context only (never alters a weight); optional, must never break a scan
+            from services import perspective_evidence
+            aggregate["perspective"] = perspective_evidence.analyse(detected_chickens)
+            flagged = {i for p in aggregate["perspective"]["ambiguous_pairs"]
+                       for i in (p["nearer_chicken_id"], p["farther_chicken_id"])}
+            for c in chickens_result:      # a plain-language note on the chickens involved; their weights are untouched
+                if c.get("detected_chicken_id") in flagged:
+                    c["perspective_note"] = aggregate["perspective"]["notes"][0]
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("perspective evidence skipped: %s", type(exc).__name__)
         total_oil_ml = round(sum(c["effective_oil_ml"] or 0 for c in chickens_result), 2)
         market_ready_count = sum(1 for c in chickens_result if c["market_ready"])
 

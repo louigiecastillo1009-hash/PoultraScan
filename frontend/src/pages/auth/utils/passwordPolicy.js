@@ -6,7 +6,6 @@ export const PASSWORD_RULES = [
   { id: "lower", label: "A lowercase letter", test: (p) => /[a-z]/.test(p) },
   { id: "upper", label: "An uppercase letter", test: (p) => /[A-Z]/.test(p) },
   { id: "number", label: "A number", test: (p) => /\d/.test(p) },
-  { id: "symbol", label: "A symbol (! @ # $ %)", test: (p) => /[^A-Za-z0-9]/.test(p) },
 ];
 
 const MAX_BYTES = 72;

@@ -1,0 +1,46 @@
+[
+ {
+  "depth_enabled": "false",
+  "chickens": 1,
+  "rss_after_app_import_mb": 165.7578125,
+  "enrich_ms": 0.02239999594166875,
+  "enrich_summary": {
+   "depth": "off"
+  },
+  "rss_after_depth_mb": 171.0859375,
+  "depth_features_per_chicken": [
+   false
+  ]
+ },
+ {
+  "depth_enabled": "true",
+  "chickens": 1,
+  "rss_after_app_import_mb": 166.38671875,
+  "enrich_ms": 1269.739399998798,
+  "enrich_summary": {
+   "depth": "ok"
+  },
+  "rss_after_depth_mb": 210.69921875,
+  "depth_features_per_chicken": [
+   true
+  ]
+ },
+ {
+  "depth_enabled": "true",
+  "chickens": 6,
+  "rss_after_app_import_mb": 165.86328125,
+  "enrich_ms": 1672.849499998847,
+  "enrich_summary": {
+   "depth": "ok"
+  },
+  "rss_after_depth_mb": 211.93359375,
+  "depth_features_per_chicken": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ }
+]

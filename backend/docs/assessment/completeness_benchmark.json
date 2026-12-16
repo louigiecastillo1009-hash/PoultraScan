@@ -1,0 +1,142 @@
+{
+ "kind": "SYNTHETIC grid - software/arithmetic coverage only, not field coverage, not accuracy",
+ "grid_kg": [
+  0.7,
+  3.6
+ ],
+ "before_extrapolation_off": {
+  "by_group_size": {
+   "1": {
+    "chickens": 30,
+    "weight_pct": 100.0,
+    "fat_pct": 33.333333333333336,
+    "oil_pct": 33.333333333333336,
+    "complete_measurement_pct": 33.333333333333336
+   },
+   "2": {
+    "chickens": 60,
+    "weight_pct": 100.0,
+    "fat_pct": 33.333333333333336,
+    "oil_pct": 33.333333333333336,
+    "complete_measurement_pct": 33.333333333333336
+   },
+   "3": {
+    "chickens": 90,
+    "weight_pct": 100.0,
+    "fat_pct": 33.333333333333336,
+    "oil_pct": 33.333333333333336,
+    "complete_measurement_pct": 33.333333333333336
+   },
+   "4": {
+    "chickens": 120,
+    "weight_pct": 100.0,
+    "fat_pct": 33.333333333333336,
+    "oil_pct": 33.333333333333336,
+    "complete_measurement_pct": 33.333333333333336
+   },
+   "5": {
+    "chickens": 150,
+    "weight_pct": 100.0,
+    "fat_pct": 33.333333333333336,
+    "oil_pct": 33.333333333333336,
+    "complete_measurement_pct": 33.333333333333336
+   },
+   "6": {
+    "chickens": 180,
+    "weight_pct": 100.0,
+    "fat_pct": 33.333333333333336,
+    "oil_pct": 33.333333333333336,
+    "complete_measurement_pct": 33.333333333333336
+   }
+  },
+  "by_weight_band": {
+   "research_1.6-2.5": {
+    "weights": 10,
+    "fat_pct": 100.0,
+    "oil_pct": 100.0
+   },
+   "experimental_0.8-1.59_and_2.51-3.4": {
+    "weights": 17,
+    "fat_pct": 0.0,
+    "oil_pct": 0.0
+   },
+   "unsupported_<0.8_or_>3.4": {
+    "weights": 3,
+    "fat_pct": 0.0,
+    "oil_pct": 0.0
+   }
+  },
+  "elapsed_ms_total": 49.854600001708604,
+  "estimate_calls": 630.0
+ },
+ "after_extrapolation_on": {
+  "by_group_size": {
+   "1": {
+    "chickens": 30,
+    "weight_pct": 100.0,
+    "fat_pct": 90.0,
+    "oil_pct": 90.0,
+    "complete_measurement_pct": 90.0
+   },
+   "2": {
+    "chickens": 60,
+    "weight_pct": 100.0,
+    "fat_pct": 90.0,
+    "oil_pct": 90.0,
+    "complete_measurement_pct": 90.0
+   },
+   "3": {
+    "chickens": 90,
+    "weight_pct": 100.0,
+    "fat_pct": 90.0,
+    "oil_pct": 90.0,
+    "complete_measurement_pct": 90.0
+   },
+   "4": {
+    "chickens": 120,
+    "weight_pct": 100.0,
+    "fat_pct": 90.0,
+    "oil_pct": 90.0,
+    "complete_measurement_pct": 90.0
+   },
+   "5": {
+    "chickens": 150,
+    "weight_pct": 100.0,
+    "fat_pct": 90.0,
+    "oil_pct": 90.0,
+    "complete_measurement_pct": 90.0
+   },
+   "6": {
+    "chickens": 180,
+    "weight_pct": 100.0,
+    "fat_pct": 90.0,
+    "oil_pct": 90.0,
+    "complete_measurement_pct": 90.0
+   }
+  },
+  "by_weight_band": {
+   "research_1.6-2.5": {
+    "weights": 10,
+    "fat_pct": 100.0,
+    "oil_pct": 100.0
+   },
+   "experimental_0.8-1.59_and_2.51-3.4": {
+    "weights": 17,
+    "fat_pct": 100.0,
+    "oil_pct": 100.0
+   },
+   "unsupported_<0.8_or_>3.4": {
+    "weights": 3,
+    "fat_pct": 0.0,
+    "oil_pct": 0.0
+   }
+  },
+  "elapsed_ms_total": 40.263700000650715,
+  "estimate_calls": 630.0
+ },
+ "ai_requests_for_fat_oil": {
+  "before": 0,
+  "after": 0,
+  "note": "fat and oil are local arithmetic in both"
+ }
+}

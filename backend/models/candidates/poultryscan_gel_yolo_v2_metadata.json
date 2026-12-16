@@ -1,0 +1,359 @@
+{
+  "name": "poultryscan_gel_yolo_v2",
+  "version": "gel-v2-experimental",
+  "run_mode": "full",
+  "init": "C_coco",
+  "init_file": "yolov8n.pt",
+  "init_sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+  "selected_checkpoint": "last.pt",
+  "epochs_completed_in_this_run": 50,
+  "status": "trained, NOT evaluated on held-out data, NOT approved, NOT activated",
+  "seed": 42,
+  "config": {
+    "run_name": "poultryscan_gel_yolo_v2",
+    "init": "C_coco",
+    "imgsz": 640,
+    "epochs": 50,
+    "patience": 12,
+    "batch": 16,
+    "seed": 42,
+    "deterministic": true,
+    "amp": true,
+    "workers": 2,
+    "pretrained": true,
+    "save": true,
+    "save_period": 5,
+    "optimizer": "AdamW",
+    "lr0": 0.001,
+    "lrf": 0.02,
+    "cos_lr": true,
+    "warmup_epochs": 2,
+    "weight_decay": 0.0005,
+    "freeze": 0,
+    "close_mosaic": 10,
+    "single_cls": true,
+    "hsv_h": 0.015,
+    "hsv_s": 0.5,
+    "hsv_v": 0.4,
+    "degrees": 5.0,
+    "translate": 0.1,
+    "scale": 0.5,
+    "shear": 0.0,
+    "perspective": 0.0005,
+    "flipud": 0.0,
+    "fliplr": 0.5,
+    "mosaic": 0.8,
+    "mixup": 0.0,
+    "copy_paste": 0.0,
+    "smoke": {
+      "epochs": 1,
+      "fraction": 0.03,
+      "batch": 4,
+      "workers": 0,
+      "patience": 0,
+      "close_mosaic": 0,
+      "save_period": -1
+    },
+    "pilot": {
+      "epochs": 8
+    },
+    "budget": {
+      "gpu_hours": 2.0,
+      "stop_margin_epochs": 1.5
+    },
+    "export": {
+      "format": "onnx",
+      "opset": 17,
+      "simplify": false,
+      "dynamic": false,
+      "nms": false,
+      "half": false
+    },
+    "eval_fixed": {
+      "conf": 0.35,
+      "iou": 0.5,
+      "match_iou": 0.5
+    },
+    "parity_images": 20,
+    "selection_rule_file": "selection_rule.yaml"
+  },
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda_available": true,
+    "cuda": "13.0",
+    "ultralytics": "8.4.87",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "gpu": "Tesla T4",
+    "gpu_count": 2,
+    "gpu_memory_gb": 15.6,
+    "free_disk_gb": 20.5
+  },
+  "training_seconds_sum_of_epochs": 2361,
+  "budget": {
+    "gpu_hours": 2.0,
+    "epoch_seconds": {
+      "1": 51.8,
+      "2": 48.4,
+      "3": 48.2,
+      "4": 47.6,
+      "5": 48.3,
+      "6": 47.9,
+      "7": 47.3,
+      "8": 48.2,
+      "9": 47.9,
+      "10": 49.1,
+      "11": 48.1,
+      "12": 48.1,
+      "13": 47.3,
+      "14": 47.5,
+      "15": 48.4,
+      "16": 48.4,
+      "17": 48.0,
+      "18": 48.3,
+      "19": 47.6,
+      "20": 48.4,
+      "21": 49.2,
+      "22": 47.8,
+      "23": 47.1,
+      "24": 48.6,
+      "25": 47.4,
+      "26": 49.6,
+      "27": 48.8,
+      "28": 48.5,
+      "29": 47.9,
+      "30": 47.6,
+      "31": 48.2,
+      "32": 48.4,
+      "33": 47.8,
+      "34": 47.9,
+      "35": 48.1,
+      "36": 48.3,
+      "37": 48.4,
+      "38": 47.4,
+      "39": 48.3,
+      "40": 47.8,
+      "41": 44.4,
+      "42": 42.8,
+      "43": 43.2,
+      "44": 43.0,
+      "45": 43.2,
+      "46": 43.4,
+      "47": 43.1,
+      "48": 43.7,
+      "49": 42.6,
+      "50": 43.6
+    },
+    "sessions": [
+      {
+        "mode": "pilot",
+        "resumed": false,
+        "seconds": 513,
+        "gpu": "Tesla T4"
+      },
+      {
+        "mode": "full",
+        "resumed": false,
+        "seconds": 2389,
+        "gpu": "Tesla T4"
+      }
+    ]
+  },
+  "dataset": {
+    "images_by_split_domain": {
+      "heldout_dev/D": 120,
+      "heldout_test/D": 150,
+      "test/A": 427,
+      "train/A": 1518,
+      "train/D": 889,
+      "val/A": 427,
+      "val/D": 126
+    },
+    "train_images": 2407,
+    "val_images": 553,
+    "manifest_sha256": "7dcfb719140d24e325e18429890bf3eeb4876a079b79dcc6994fe0105fd43096"
+  },
+  "validation": {
+    "val_selection_ultralytics": {
+      "precision": 0.9459291466374228,
+      "recall": 0.6624355719670744,
+      "mAP50": 0.6680331765663154,
+      "mAP50_95": 0.4452083133816912
+    },
+    "val_selection_counting_fixed_setting": {
+      "images": 553,
+      "precision": 0.9510187827702927,
+      "recall": 0.661389337641357,
+      "f1": 0.780191658499401,
+      "tp": 42987,
+      "fp": 2214,
+      "missed": 22008,
+      "exact_count_1to6": 0.5971731448763251,
+      "by_group": {
+        "0": {
+          "images": 8,
+          "exact": 0.875,
+          "mae": 0.125,
+          "bias": 0.125
+        },
+        "1": {
+          "images": 50,
+          "exact": 0.68,
+          "mae": 0.36,
+          "bias": 0.16
+        },
+        "2": {
+          "images": 46,
+          "exact": 0.6521739130434783,
+          "mae": 0.41304347826086957,
+          "bias": 0.10869565217391304
+        },
+        "3": {
+          "images": 47,
+          "exact": 0.6170212765957447,
+          "mae": 0.5531914893617021,
+          "bias": 0.1702127659574468
+        },
+        "4": {
+          "images": 46,
+          "exact": 0.5,
+          "mae": 0.8043478260869565,
+          "bias": -0.5
+        },
+        "5": {
+          "images": 47,
+          "exact": 0.5531914893617021,
+          "mae": 0.5957446808510638,
+          "bias": -0.1702127659574468
+        },
+        "6": {
+          "images": 47,
+          "exact": 0.574468085106383,
+          "mae": 0.7659574468085106,
+          "bias": -0.3404255319148936
+        },
+        ">6": {
+          "images": 262,
+          "exact": 0.10687022900763359,
+          "mae": 80.8206106870229,
+          "bias": -75.45419847328245
+        }
+      },
+      "negative_images_with_any_detection": "1/8",
+      "score": 0.688682401687863
+    }
+  },
+  "checkpoint_selection_table": {
+    "best.pt": {
+      "f1": 0.7798069326262067,
+      "precision": 0.9515314037498338,
+      "recall": 0.6605892760981614,
+      "exact_count_1to6": 0.5865724381625441,
+      "score": 0.6831896853943754
+    },
+    "last.pt": {
+      "f1": 0.780191658499401,
+      "precision": 0.9510187827702927,
+      "recall": 0.661389337641357,
+      "exact_count_1to6": 0.5971731448763251,
+      "score": 0.688682401687863
+    },
+    "epoch0.pt": {
+      "f1": 0.6601389949447597,
+      "precision": 0.8878373459518486,
+      "recall": 0.5253942610970075,
+      "exact_count_1to6": 0.22968197879858657,
+      "score": 0.4449104868716731
+    },
+    "epoch10.pt": {
+      "f1": 0.7572558396174359,
+      "precision": 0.9411818493542119,
+      "recall": 0.633464112624048,
+      "exact_count_1to6": 0.4840989399293286,
+      "score": 0.6206773897733823
+    },
+    "epoch15.pt": {
+      "f1": 0.7700014493803898,
+      "precision": 0.9362072383637685,
+      "recall": 0.6539118393722594,
+      "exact_count_1to6": 0.4452296819787986,
+      "score": 0.6076155656795942
+    },
+    "epoch20.pt": {
+      "f1": 0.7595603091923555,
+      "precision": 0.9551737802745984,
+      "recall": 0.6304484960381568,
+      "exact_count_1to6": 0.5547703180212014,
+      "score": 0.6571653136067784
+    },
+    "epoch25.pt": {
+      "f1": 0.7748172557872793,
+      "precision": 0.9487270943867314,
+      "recall": 0.6547888299099931,
+      "exact_count_1to6": 0.4876325088339223,
+      "score": 0.6312248823106008
+    },
+    "epoch30.pt": {
+      "f1": 0.7761505706321897,
+      "precision": 0.9467726930403579,
+      "recall": 0.6576352027079007,
+      "exact_count_1to6": 0.5477031802120141,
+      "score": 0.6619268754221019
+    },
+    "epoch35.pt": {
+      "f1": 0.7789311314762725,
+      "precision": 0.9493088576799734,
+      "recall": 0.6604046465112701,
+      "exact_count_1to6": 0.5653710247349824,
+      "score": 0.6721510781056275
+    },
+    "epoch40.pt": {
+      "f1": 0.7791507607692725,
+      "precision": 0.945445764088604,
+      "recall": 0.662604815755058,
+      "exact_count_1to6": 0.568904593639576,
+      "score": 0.6740276772044242
+    },
+    "epoch45.pt": {
+      "f1": 0.7800872000797672,
+      "precision": 0.9493447469443587,
+      "recall": 0.6620509269943842,
+      "exact_count_1to6": 0.5901060070671378,
+      "score": 0.6850966035734525
+    },
+    "epoch5.pt": {
+      "f1": 0.7449689325790597,
+      "precision": 0.9376677950274308,
+      "recall": 0.6179706131240865,
+      "exact_count_1to6": 0.3674911660777385,
+      "score": 0.5562300493283991
+    }
+  },
+  "onnx_contract": {
+    "input_shape": [
+      1,
+      3,
+      640,
+      640
+    ],
+    "input_type": "tensor(float)",
+    "output_shape": [
+      1,
+      5,
+      8400
+    ]
+  },
+  "pytorch_onnx_identical_counts": {
+    "identical": 20,
+    "checked": 20
+  },
+  "resumable_snapshot": {
+    "epoch": 49,
+    "has_optimizer": true,
+    "has_train_args": true,
+    "has_ema": true
+  },
+  "selection_rule": "training/gel_v2/selection_rule.yaml (frozen before training; sha256 in the repo report)",
+  "licence_note": "Ultralytics YOLOv8 is AGPL-3.0; GEL CC BY 4.0 (attribution HAFL); PIO CC BY 4.0. See docs/GEL_V2_TRAINING_GUIDE.md"
+}

@@ -1,91 +1,227 @@
 {
-  "tool": "scripts/prepare_pio_dataset.py",
+  "tool": "scripts/prepare_gel_v2_dataset.py",
+  "pipeline": "gel_v2_prep_1",
   "seed": 42,
-  "hash_distance": 6,
-  "fractions": {
-    "train": 0.7,
-    "val": 0.15,
-    "test": 0.15
+  "args": {
+    "v1": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\prepared\\pio_detection",
+    "out": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\prepared\\poultryscan_gel_v2_experimental",
+    "sources": "",
+    "hard_negatives": "",
+    "val_fraction": 0.15,
+    "pio_crops_per_count": 100,
+    "gel_crops_per_count": 70,
+    "gel_val_crops_per_count": 12,
+    "crop_max_boxes": 60,
+    "gel_empty_train": 40,
+    "gel_empty_val": 8,
+    "cap_per_camera_day_train": 6,
+    "cap_per_camera_day_val": 3,
+    "original_max_side": 1280,
+    "hash_distance": 6,
+    "seed": 42,
+    "force": true,
+    "zip": true
   },
-  "crop_quota_per_count": {
-    "train": 160,
-    "val": 34,
-    "test": 34
+  "gel_grouping": {
+    "near_duplicate_pairs": 432,
+    "components": 380
   },
-  "source": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\PIO",
-  "output": "C:\\Users\\user\\Documents\\Poultry Scanner\\backend\\datasets\\prepared\\pio_detection",
-  "source_images_used": 1487,
-  "invalid_label_rows_dropped": {
-    "invalid_box_size": 5
+  "gel_exclusion": {
+    "benchmark_images": 270,
+    "benchmark_components": 184,
+    "benchmark_camera_days": 195,
+    "images_excluded_from_training_due_to_shared_component": 1879,
+    "images_remaining": 719,
+    "images_dropped_for_label_problems": [
+      {
+        "file": "train/images/rpi_20240516_1115_cam_19_secs_06_jpg.rf.7b1a3be3dadda34f7d2fa1e8ae0dafcc.jpg",
+        "detail": [
+          [
+            17,
+            "invalid_box_size",
+            "w=0.0 h=0.11609375"
+          ]
+        ]
+      },
+      {
+        "file": "train/images/rpi_20240811_1100_cam_12_secs_04_jpg.rf.e13f50ba422b22336cbece92b92d75a7.jpg",
+        "detail": [
+          [
+            50,
+            "invalid_box_size",
+            "w=0.0 h=0.00078125"
+          ]
+        ]
+      }
+    ],
+    "all_gel_images_with_label_problems": 3
   },
-  "exact_duplicate_groups": 122,
-  "components": 788,
-  "largest_components": [
-    259,
-    36,
-    28,
-    24,
-    17
-  ],
-  "official_split_components_that_mixed_train_and_val": 79,
-  "split_policy": "whole near-duplicate components are assigned to one split; crops stay in their source image's split",
-  "crop_policy": {
-    "keep_visible_fraction": 0.7,
-    "ignore_below": 0.15,
-    "rejects_ambiguous_partial_chickens": true,
-    "crop_native_pixels_no_resize": true,
-    "max_crops_per_image_per_count": 2,
-    "max_crop_overlap_iou": 0.3
+  "gel_pool_split_images": {
+    "train": 610,
+    "val": 109
   },
-  "images_per_split": {
-    "val": 223,
-    "test": 223,
-    "train": 1041
-  },
-  "crops_per_split": {
-    "train": 960,
-    "val": 204,
-    "test": 204
-  },
-  "crops_by_count": {
-    "train": {
-      "1": 160,
-      "2": 160,
-      "3": 160,
-      "4": 160,
-      "5": 160,
-      "6": 160
+  "stats": {
+    "gel_train_originals_by_bucket": {
+      "16-40": 140,
+      "1": 32,
+      "7-15": 84,
+      "5": 11,
+      "3": 17,
+      "41-100": 88,
+      "6": 11,
+      "4": 11,
+      "2": 17,
+      ">100": 18
     },
-    "val": {
+    "gel_train_empty_negatives": 40,
+    "gel_train_empty_available": 49,
+    "gel_train_crops_by_count": {
+      "1": 70,
+      "2": 70,
+      "3": 70,
+      "4": 70,
+      "5": 70,
+      "6": 70
+    },
+    "gel_val_originals_by_bucket": {
+      "16-40": 21,
+      "41-100": 6,
+      "5": 1,
+      ">100": 4,
+      "7-15": 8,
+      "1": 4,
+      "6": 1,
+      "3": 1
+    },
+    "gel_val_empty_negatives": 8,
+    "gel_val_empty_available": 8,
+    "gel_val_crops_by_count": {
+      "1": 12,
+      "2": 12,
+      "3": 12,
+      "4": 12,
+      "5": 12,
+      "6": 12
+    },
+    "pio": {
+      "subpixel_boxes_dropped": 1,
+      "originals_val": 223,
+      "originals_train": 1041,
+      "crop_clean_train": 477,
+      "originals_test": 223,
+      "crop_v1_val": 204,
+      "crop_v1_test": 204
+    },
+    "external_sources": {},
+    "hard_negatives_external": 0
+  },
+  "quality": {
+    "problem_count": 0,
+    "problems": [],
+    "label_rows": 353633,
+    "images_with_zero_boxes": 62,
+    "heldout_components_excluded": 184,
+    "benchmark_dev_test_shared_components_under_strict_grouping": [
+      "GEL:train/images/rpi_20240508_2110_cam_19_secs_07_jpg.rf.bc3a946446c1e5103a0b9392c34f2040.jpg"
+    ]
+  },
+  "unique_images_by_split_domain_kind": {
+    "heldout_dev/D/heldout": 120,
+    "heldout_test/D/heldout": 150,
+    "test/A/crop_v1": 204,
+    "test/A/original": 223,
+    "train/A/crop_clean": 477,
+    "train/A/original": 1041,
+    "train/D/crop_clean": 420,
+    "train/D/negative_empty": 40,
+    "train/D/original": 429,
+    "val/A/crop_v1": 204,
+    "val/A/original": 223,
+    "val/D/crop_clean": 72,
+    "val/D/negative_empty": 8,
+    "val/D/original": 46
+  },
+  "group_size_distribution": {
+    "heldout_dev/D": {
+      "0": 6,
+      "1": 10,
+      "2": 10,
+      "3": 10,
+      "4": 10,
+      "5": 10,
+      "6": 10,
+      ">6": 54
+    },
+    "heldout_test/D": {
+      "0": 8,
+      "1": 12,
+      "2": 12,
+      "3": 12,
+      "4": 12,
+      "5": 12,
+      "6": 12,
+      ">6": 70
+    },
+    "test/A": {
       "1": 34,
       "2": 34,
       "3": 34,
       "4": 34,
       "5": 34,
-      "6": 34
+      "6": 34,
+      ">6": 223
     },
-    "test": {
+    "train/A": {
+      "1": 101,
+      "2": 101,
+      "3": 101,
+      "4": 67,
+      "5": 75,
+      "6": 39,
+      ">6": 1034
+    },
+    "train/D": {
+      "0": 40,
+      "1": 102,
+      "2": 87,
+      "3": 87,
+      "4": 81,
+      "5": 81,
+      "6": 81,
+      ">6": 330
+    },
+    "val/A": {
       "1": 34,
       "2": 34,
       "3": 34,
       "4": 34,
       "5": 34,
-      "6": 34
+      "6": 34,
+      ">6": 223
+    },
+    "val/D": {
+      "0": 8,
+      "1": 16,
+      "2": 12,
+      "3": 13,
+      "4": 12,
+      "5": 13,
+      "6": 13,
+      ">6": 39
     }
   },
-  "crops_distinct_source_images": 502,
-  "dry_run": false,
-  "verification": {
-    "files_checked": 2855,
-    "per_split": {
-      "val": 427,
-      "test": 427,
-      "train": 2001
-    },
-    "problems": [],
-    "problem_count": 0,
-    "no_source_image_in_two_splits": true,
-    "no_component_in_two_splits": true
+  "train_images": 2407,
+  "train_source_proportions": {
+    "A": 0.631,
+    "D": 0.369
   },
-  "seconds": 354.6
+  "val_images": 553,
+  "limitations": [
+    "No human-verified side-view / smartphone / hard-negative equipment photographs exist locally: the dataset is overhead/fixed-camera only.",
+    "GEL empty-label images are source-curated negatives that were not verified by us; GEL dense scenes are known to miss some birds.",
+    "GEL grouping is by camera-day + near-duplicate + identical bytes (conservative); true acquisition groups beyond that cannot be known.",
+    "PIO val/test crops use the V1 visibility policy (some half-visible birds), kept for comparability with V1."
+  ],
+  "seconds": 349,
+  "selection_rule_sha256": "3331227b0f21b041eba610db8ad5364d97d01ba1e0c54f930b6a026d36b9748f"
 }

@@ -1,0 +1,3 @@
+GEL: CC BY 4.0 (Roboflow Universe gel/broiler-chicken-hh3fw v8; attribution: HAFL, Switzerland) - self-declared, unverified
+PIO: CC BY 4.0 (Zenodo 10.5281/zenodo.16686320)
+Ultralytics YOLOv8: AGPL-3.0 unless an enterprise licence is obtained.

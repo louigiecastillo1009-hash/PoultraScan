@@ -1,0 +1,351 @@
+{
+  "pt": "models/candidates/poultryscan_gel_yolo_v2.pt",
+  "onnx": "models/candidates/poultryscan_gel_yolo_v2.onnx",
+  "images": 50,
+  "confidence": 0.5,
+  "iou": 0.5,
+  "identical_counts": 41,
+  "total_boxes": {
+    "pytorch": 1696,
+    "onnx": 1705,
+    "matched_iou_0.5": 1690
+  },
+  "glob": "*.jpg",
+  "count_difference": {
+    "mean_abs": 0.3,
+    "within_1": 47,
+    "max_abs": 5
+  },
+  "match_rate": {
+    "of_pytorch_boxes": 0.9964622641509434,
+    "of_onnx_boxes": 0.9912023460410557
+  },
+  "mean_matched_iou": 0.9876283196651359,
+  "mean_abs_confidence_gap": 0.004325288287281285,
+  "contract": {
+    "opset": [
+      17
+    ],
+    "input": [
+      "images",
+      [
+        1,
+        3,
+        640,
+        640
+      ],
+      "tensor(float)"
+    ],
+    "output": [
+      "output0",
+      [
+        1,
+        5,
+        8400
+      ]
+    ]
+  },
+  "per_image": [
+    {
+      "image": "A1_C-W1-0084__c00n3.jpg",
+      "pytorch": 3,
+      "onnx": 3,
+      "matched": 3
+    },
+    {
+      "image": "A1_C-W1-0084__c02n5.jpg",
+      "pytorch": 3,
+      "onnx": 3,
+      "matched": 3
+    },
+    {
+      "image": "A1_C-W1-0085__c00n2.jpg",
+      "pytorch": 2,
+      "onnx": 1,
+      "matched": 1
+    },
+    {
+      "image": "A1_C-W1-0109__c00n3.jpg",
+      "pytorch": 2,
+      "onnx": 2,
+      "matched": 2
+    },
+    {
+      "image": "A1_C-W1-0130__c01n4.jpg",
+      "pytorch": 4,
+      "onnx": 4,
+      "matched": 4
+    },
+    {
+      "image": "A1_C-W1-V0011__c01n6.jpg",
+      "pytorch": 7,
+      "onnx": 7,
+      "matched": 7
+    },
+    {
+      "image": "A1_C-W1-V0011__c02n6.jpg",
+      "pytorch": 6,
+      "onnx": 6,
+      "matched": 6
+    },
+    {
+      "image": "A1_C-W2-0037__c00n4.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "A1_C-W2-0037__c01n2.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "A1_C-W2-0037__c04n1.jpg",
+      "pytorch": 1,
+      "onnx": 1,
+      "matched": 1
+    },
+    {
+      "image": "A1_C-W6-0013__c01n1.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "A1_C-W6-0042__c02n6.jpg",
+      "pytorch": 6,
+      "onnx": 6,
+      "matched": 6
+    },
+    {
+      "image": "A1_C-W6-0059__c02n5.jpg",
+      "pytorch": 4,
+      "onnx": 4,
+      "matched": 4
+    },
+    {
+      "image": "A1_C-W6-V0042__c00n3.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "A1_P-W4-0008__c02n6.jpg",
+      "pytorch": 5,
+      "onnx": 6,
+      "matched": 4
+    },
+    {
+      "image": "A1_P-W4-0068__c02n4.jpg",
+      "pytorch": 4,
+      "onnx": 4,
+      "matched": 4
+    },
+    {
+      "image": "A1_P-W4-V0011__c02n2.jpg",
+      "pytorch": 2,
+      "onnx": 2,
+      "matched": 2
+    },
+    {
+      "image": "A1_P-W4-V0036__c00n2.jpg",
+      "pytorch": 2,
+      "onnx": 2,
+      "matched": 2
+    },
+    {
+      "image": "A1_P-W6-0008__c01n1.jpg",
+      "pytorch": 1,
+      "onnx": 1,
+      "matched": 1
+    },
+    {
+      "image": "A_C-W1-0085.jpg",
+      "pytorch": 115,
+      "onnx": 115,
+      "matched": 115
+    },
+    {
+      "image": "A_C-W1-0142.jpg",
+      "pytorch": 653,
+      "onnx": 658,
+      "matched": 652
+    },
+    {
+      "image": "A_C-W6-V0053.jpg",
+      "pytorch": 171,
+      "onnx": 173,
+      "matched": 170
+    },
+    {
+      "image": "A_C-W6-V0056.jpg",
+      "pytorch": 154,
+      "onnx": 155,
+      "matched": 154
+    },
+    {
+      "image": "A_P-W1-V0036.jpg",
+      "pytorch": 82,
+      "onnx": 83,
+      "matched": 82
+    },
+    {
+      "image": "A_P-W4-0037.jpg",
+      "pytorch": 52,
+      "onnx": 51,
+      "matched": 51
+    },
+    {
+      "image": "A_P-W4-0044.jpg",
+      "pytorch": 50,
+      "onnx": 50,
+      "matched": 50
+    },
+    {
+      "image": "A_P-W4-0045.jpg",
+      "pytorch": 54,
+      "onnx": 54,
+      "matched": 54
+    },
+    {
+      "image": "A_P-W5-0007.jpg",
+      "pytorch": 57,
+      "onnx": 57,
+      "matched": 57
+    },
+    {
+      "image": "A_P-W5-0019.jpg",
+      "pytorch": 49,
+      "onnx": 51,
+      "matched": 49
+    },
+    {
+      "image": "A_P-W6-0009.jpg",
+      "pytorch": 41,
+      "onnx": 40,
+      "matched": 40
+    },
+    {
+      "image": "D_cam11_20240811_f623619d0d.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "D_cam13_20240517_5e4c2c4839__k000950n4.jpg",
+      "pytorch": 3,
+      "onnx": 3,
+      "matched": 3
+    },
+    {
+      "image": "D_cam13_20240517_70edac49ea.jpg",
+      "pytorch": 38,
+      "onnx": 38,
+      "matched": 38
+    },
+    {
+      "image": "D_cam14_20240805_2f2489eb36__k000997n3.jpg",
+      "pytorch": 3,
+      "onnx": 3,
+      "matched": 3
+    },
+    {
+      "image": "D_cam14_20240805_2f2489eb36__k001000n5.jpg",
+      "pytorch": 5,
+      "onnx": 5,
+      "matched": 5
+    },
+    {
+      "image": "D_cam15_20240508_da588f0219.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "D_cam15_20240518_1c84aa9856__k000994n6.jpg",
+      "pytorch": 6,
+      "onnx": 6,
+      "matched": 6
+    },
+    {
+      "image": "D_cam15_20240518_1c84aa9856__k000995n5.jpg",
+      "pytorch": 5,
+      "onnx": 5,
+      "matched": 5
+    },
+    {
+      "image": "D_cam15_20240518_f0f150e01d__k000958n1.jpg",
+      "pytorch": 1,
+      "onnx": 1,
+      "matched": 1
+    },
+    {
+      "image": "D_cam15_20240518_f0f150e01d__k000960n5.jpg",
+      "pytorch": 5,
+      "onnx": 5,
+      "matched": 5
+    },
+    {
+      "image": "D_cam19_20240731_5bc57e29eb.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "D_cam1_20240810_45d67622ba.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "D_cam3_20240522_2d209884e0.jpg",
+      "pytorch": 1,
+      "onnx": 1,
+      "matched": 1
+    },
+    {
+      "image": "D_cam3_20240811_406858857e.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "D_cam5_20240511_654994f627.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "D_cam6_20240522_38f21371b2.jpg",
+      "pytorch": 0,
+      "onnx": 0,
+      "matched": 0
+    },
+    {
+      "image": "D_cam6_20240808_e262a10eea.jpg",
+      "pytorch": 21,
+      "onnx": 21,
+      "matched": 21
+    },
+    {
+      "image": "D_cam7_20240519_f5cfb6711c.jpg",
+      "pytorch": 36,
+      "onnx": 36,
+      "matched": 36
+    },
+    {
+      "image": "D_cam7_20240805_772a0b3107.jpg",
+      "pytorch": 23,
+      "onnx": 23,
+      "matched": 23
+    },
+    {
+      "image": "D_unparsed_rpicam_9_240513063507_jp_3e4384398f.jpg",
+      "pytorch": 19,
+      "onnx": 19,
+      "matched": 19
+    }
+  ],
+  "note": "PyTorch uses Ultralytics preprocessing; the ONNX goes through scan_cv.detector (OpenCV letterbox). Small differences are expected."
+}

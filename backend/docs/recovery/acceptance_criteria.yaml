@@ -1,0 +1,48 @@
+# PRE-REGISTERED acceptance criteria for conditional / adaptive missed-chicken recovery.  Written 2026-12-16 BEFORE any strategy was evaluated.
+# Do not edit after results exist; a change needs a new dated file with a justification and this one stays. scripts/evaluate_recovery.py records the sha256.
+version: 1
+status: frozen
+inherits_decisions:
+  - "GEL V2 stays REJECTED as a standalone replacement (training/gel_v2/selection_rule.yaml is not touched)."
+  - "PIO V1 stays rejected as a standalone replacement (docs/PIO_MODEL_EVALUATION.md)."
+data_roles:
+  development_pool:            # strategy selection, trigger choice, candidate confidence, fusion method. Nothing else may be used for selection.
+    - "GEL held-out DEV, 120 images (overhead, labelled)"
+    - "PIO prepared VAL 1-6 bird crops, 204 images (overhead, labelled; checkpoint selection of PIO V1 used this split)"
+  final_pool:                  # PREVIOUSLY INSPECTED research benchmarks, used once per strategy after the choice; never for selection
+    - "GEL held-out TEST, 150 images"
+    - "PIO prepared TEST 1-6 bird crops, 204 images"
+  diagnostic_only:             # not independent, not human-verified: counts were read by eye in an earlier session
+    - "research_local/recognition_eval, 178 Wikimedia photos (categories incl. empty scenes, objects, humans, flocks); used ONLY as a false-positive / side-view guard"
+  absent: ["human-verified smartphone or side-view boxes", "human-verified equipment hard negatives", "the original failed six-chicken photograph"]
+  domains_reported_separately: ["GEL overhead", "PIO overhead crops", "diagnostic side-view guard"]
+metrics_scope: "scanner-relevant images = ground truth 0..6 birds. Over-limit recognition is measured on GEL images with >6 birds. Matching: greedy one-to-one IoU>=0.5, descending confidence."
+baseline: "Strategy A = existing production behaviour, original detector, conf 0.5 / NMS 0.5 and the application's filters. Strategy B = A + existing recovery.recover()."
+trigger_rules:                 # no ground truth may be used to decide a trigger; selection on development pool only
+  forbidden: ["triggering because fewer than six birds were found", "triggering on every image", "using GT to accept or reject a recovered box"]
+  selection_rule: "among triggers that fire on <= 40% of development images, pick the one maximising (correct recovered birds - 2 x incorrectly recovered boxes); ties -> lower firing rate"
+  candidate_confidence_selection: "grid {0.5, 0.6, 0.7} on the development pool with the same objective"
+  fusion_methods_compared: ["append non-overlapping (IoU<0.3 and containment<0.85)", "union + hard NMS 0.5", "union + Gaussian soft-NMS", "weighted box fusion"]
+criteria:                      # a strategy is a MEANINGFUL IMPROVEMENT over A only if every line holds on the development pool AND on the final pool, per domain with n>=60
+  C1_missed_birds_1to6_images_relative_reduction_min: 0.20
+  C2_exact_count_1to6_min_gain_points: 5.0
+  C3_precision_max_drop: 0.03
+  C3b_false_positives_per_image_max_increase: 0.10
+  C4_duplicates_max_increase_count: 2
+  C5_false_over_limit_alarm_on_1to6_max_increase_points: 2.0
+  C5b_over_limit_detection_min_vs_A: -0.02          # may not fall by more than 0.02
+  C6_empty_images_with_detection_max_increase: 0
+  C7_mean_added_latency_ms_max: 150                 # invocation-weighted mean over ALL images
+  C7b_p95_latency_max_ratio_vs_A: 3.0
+  C7c_p95_latency_max_ms: 3000
+  C8_peak_process_rss_max_mb_above_A: 60            # whole process, candidate loaded lazily
+  C9_side_view_guard:                               # diagnostic set, candidate-assisted strategies only
+    non_chicken_category_images_with_added_detections_max: 1
+    chicken_category_exact_count_agreement_max_drop_points: 2.0
+  C10_downstream_contract: "recovered boxes keep the detector dict contract {x1,y1,x2,y2,confidence} (structural test); they stay PROVISIONAL until object validation"
+decision_mapping:
+  A_experimental_recovery_improvement: "some strategy meets every criterion INCLUDING C9; promoted only to 'warrants independent smartphone validation'"
+  B_original_detector_optimization: "an original-model-only strategy meets C1-C8,C10 and no candidate-assisted strategy does better under the same criteria"
+  C_no_meaningful_improvement: "no strategy meets C1-C8 on both pools, or the models mostly miss the same birds"
+  D_insufficient_target_domain_evidence: "a strategy meets C1-C8 on overhead data only, but C9 fails or the target domain (smartphone/side view) cannot be verified. Overhead success is never promoted"
+  note: "if both C and D could apply, D is reported when any strategy cleared C1-C8, otherwise C"

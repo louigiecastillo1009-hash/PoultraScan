@@ -1,0 +1,30 @@
+{
+ "gel_dev": {
+  "gt_birds_in_0to6_images": 210,
+  "found_at_conf_0.25": 62,
+  "found_at_conf_0.5": 37,
+  "weak_only": 25,
+  "never_found_even_at_0.25": 148
+ },
+ "gel_final": {
+  "gt_birds_in_0to6_images": 252,
+  "found_at_conf_0.25": 69,
+  "found_at_conf_0.5": 46,
+  "weak_only": 23,
+  "never_found_even_at_0.25": 183
+ },
+ "pio_dev": {
+  "gt_birds_in_0to6_images": 714,
+  "found_at_conf_0.25": 82,
+  "found_at_conf_0.5": 60,
+  "weak_only": 22,
+  "never_found_even_at_0.25": 632
+ },
+ "pio_final": {
+  "gt_birds_in_0to6_images": 714,
+  "found_at_conf_0.25": 101,
+  "found_at_conf_0.5": 68,
+  "weak_only": 33,
+  "never_found_even_at_0.25": 613
+ }
+}

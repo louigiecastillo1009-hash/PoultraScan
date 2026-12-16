@@ -1,0 +1,72 @@
+# PRE-REGISTERED checkpoint-selection, pilot, full-training and approval rule for the EXPERIMENTAL GEL-assisted V2 detector.
+# Written 2026-12-16 BEFORE any GEL-V2 training or evaluation exists. Margins are declared relative to baselines that were already measured
+# (docs/gel_v2/val_baselines.json on the VALIDATION list; docs/gel/model_comparison on GEL dev/test for original and PIO V1). Do not edit after
+# results exist: if a change is truly needed, create selection_rule_v2.yaml with a dated justification and keep this file.
+# scripts/evaluate_gel_v2.py records this file's sha256 in every report so a silent edit is visible.
+version: 1
+written_on: 2026-12-16
+status: frozen
+claims_limit: >
+  All data is overhead / fixed-camera (GEL, PIO). No human-verified smartphone, side-view or equipment hard-negative photographs exist locally.
+  Passing this rule therefore supports at most "EXPERIMENTAL - LIMITED DOMAIN IMPROVEMENT"; it never supports production activation or any
+  smartphone claim. GEL test images come from the same 18 cameras/houses as GEL train (different camera-days), so they are not a new-farm test.
+
+data_used_for_selection:
+  - val_selection.txt (PIO val originals + PIO V1 val crops + GEL val originals/clean crops/empty negatives)
+  - GEL held-out DEV pool (120 images) ONLY to freeze deployment thresholds, after the checkpoint is chosen
+data_never_used_for_selection_or_tuning:
+  - GEL held-out TEST pool (150 images)
+  - PIO prepared TEST split (originals + V1 crops)
+  - official 2025 PIO test images (unlabelled)
+
+checkpoint_selection:       # applied inside the notebook, validation list only
+  candidates: [best.pt, last.pt, every saved epochN.pt]
+  score: "0.5 * F1 + 0.5 * exact_count_accuracy(images with 1-6 labelled birds)"
+  fixed_setting: {conf: 0.35, nms_iou: 0.5, match_iou: 0.5, imgsz: 640}
+  tie_break: earlier epoch
+
+baselines_on_val_selection:   # measured 2026-12-16 with the same evaluator and fixed setting (docs/gel_v2/val_baselines.json)
+  original: {precision: 0.514, recall: 0.024, f1: 0.046, exact_count_1to6: 0.113, empty_images_with_detection: "2/8"}
+  pio_v1:   {precision: 0.877, recall: 0.664, f1: 0.756, exact_count_1to6: 0.509, empty_images_with_detection: "8/8"}
+
+pilot:                        # after 8 epochs (notebook prints this check); continue to 50 epochs only if ALL hold
+  val_recall_min: 0.55
+  val_precision_min: 0.80
+  val_exact_count_1to6_min: 0.35
+  note: "A floor, not a target: 8 of 50 epochs at a high learning rate. A failed pilot means stop and diagnose, not spend the remaining budget."
+
+full_training_acceptance_on_val_selection:   # selected checkpoint, same fixed setting
+  recall_min: 0.70                 # > PIO V1 0.664
+  precision_min: 0.85              # at most 0.03 below PIO V1 0.877
+  f1_min: 0.78                     # PIO V1 0.756 + 0.025
+  exact_count_1to6_min: 0.60       # PIO V1 0.509 + 0.09
+  empty_images_with_detection_max: "4/8"   # PIO V1 8/8 (n=8: indicative only)
+
+postprocessing_freeze:        # on GEL DEV, production mode; nothing here sees the TEST pool
+  grid: {conf: [0.25, 0.35, 0.5, 0.6], nms_iou: [0.45, 0.5, 0.6, 0.7]}
+  rule: "maximise F1@IoU0.5 subject to precision >= 0.85; tie-break lowest counting MAE. min-box-size filters and the 50-box cap stay at production values; the model is not allowed to lower confidence below 0.25"
+
+guards_on_gel_heldout_test:   # all compared with PIO V1 measured on the same 150 images (production defaults 0.5/0.5 in the published report, and each model at its own frozen thresholds)
+  f1_min_delta_vs_pio_v1: 0.03
+  recall_min_delta_vs_pio_v1: 0.05
+  precision_max_drop_vs_pio_v1: 0.05
+  exact_count_1to6_min_delta_vs_pio_v1: 0.05      # n=72 images: report the group-bootstrap interval, indicative only
+  false_over_limit_alarm_on_1to6_max_pct_points_above_pio_v1: 2.0
+  over_limit_detection_min: 0.88                  # 7+ birds must still be recognised (PIO V1 88.6 %, original 58.6 %)
+  empty_images_with_detection_not_worse_than_pio_v1: true
+  duplicates_not_worse_than_pio_v1: true
+guards_on_pio_test:           # V1 is in-domain here: V2 must not regress materially
+  f1_max_drop_vs_pio_v1: 0.05
+  exact_count_1to6_max_drop_vs_pio_v1: 0.05
+resources:                    # vs the existing production detector measured by the same evaluator
+  median_cpu_latency_max_ratio_vs_original: 1.25
+  peak_rss_max_mb_above_original: 30
+  onnx_file_size_max_mb: 20
+  pytorch_onnx_parity_boxes_matched_fraction_min: 0.95
+  browser_decoder_check: "required before any activation; not evaluated by this offline study"
+
+decision:                     # exactly one is reported
+  REJECTED: "any resource guard fails, OR parity fails, OR fewer than 6 of the 8 guards_on_gel_heldout_test hold (a guard must hold both at the model's own frozen thresholds AND at production defaults 0.5/0.5), OR a PIO-test guard fails, OR the full-training acceptance on val fails"
+  EXPERIMENTAL_LIMITED_DOMAIN_IMPROVEMENT: "not REJECTED, and any of: smartphone/side-view verified evidence absent, equipment hard negatives absent (currently both absent)"
+  APPROVED_FOR_FURTHER_VALIDATION: "all guards hold AND independently verified smartphone evidence is supplied and shows no regression versus the existing detector (impossible with today's data)"
+development_targets_not_guaranteed: "precision >= 95 %, recall >= 95 %, exact count >= 95 % for 1-6 chicken groups"
