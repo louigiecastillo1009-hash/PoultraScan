@@ -199,6 +199,11 @@ class AIPredictionService:
         for chicken in chickens:
             data = AIPredictionService._mask_json(chicken)
             note = AIPredictionService._describe(data, chicken, "side view: " if data.get("top_view") else "")
+            vis = data.get("visibility") or {}
+            if vis.get("edges") and vis.get("level") == "SUFFICIENT":
+                edge = ("part of this bird may be outside the photo (it touches the " + "/".join(vis["edges"])
+                        + " edge): judge only what is visible, do not assume the hidden part, and return null if the body is not clear")
+                note = f"{note}; {edge}" if note else edge
             out.append(note)
         from services import perspective_evidence
         if perspective_evidence.context_enabled():   # experimental, default off
@@ -395,6 +400,24 @@ class AIPredictionService:
         }
 
     @staticmethod
+    def _weight_trace(chicken, raw_provider_weight, effective_weight, fat_oil, weight_info, fallback_note) -> dict:
+        """Where each weight number came from, per chicken, so identical figures can be told apart from a mapping or
+        truncation artefact. Numbers only: no provider response text, key or configuration."""
+        fo = fat_oil or {}
+        regression_input = fo.get("processed_weight_kg")
+        return {
+            "detected_chicken_id": chicken.id, "tracking_id": chicken.tracking_id,
+            "raw_provider_weight_kg": float(raw_provider_weight) if raw_provider_weight is not None else None,
+            "validated_weight_kg": effective_weight,
+            "regression_input_kg": regression_input,
+            "displayed_weight_kg": fo.get("display_weight_kg"),
+            "truncated_before_regression": (regression_input is not None and effective_weight is not None
+                                            and abs(float(effective_weight) - float(regression_input)) > 1e-9),
+            "weight_source": weight_info.get("weight_source"), "weight_method": weight_info.get("weight_method"),
+            "fallback_reason": fallback_note,
+        }
+
+    @staticmethod
     def _aggregate(chickens_result, skipped):
         """Totals cover ONLY the analyzed (eligible) chickens; say so explicitly."""
         weights = [c["effective_weight"] for c in chickens_result if c["effective_weight"]]
@@ -403,6 +426,9 @@ class AIPredictionService:
         return {
             "assessment_coverage": assessment_completeness.summarize(chickens_result, skipped),
             "total_detected": len(chickens_result) + len(skipped),
+            # Every persisted chicken is an object-VERIFIED chicken (rejected candidates are never stored), so this is the
+            # verified count; analyzed_count = verified chickens that received an assessment; the rest need another scan.
+            "verified_count": len(chickens_result) + len(skipped),
             "analyzed_count": len(chickens_result),
             "needs_rescan_count": len(skipped),
             "weighed_count": len(weights),
@@ -847,6 +873,10 @@ class AIPredictionService:
                 weight_status(detected_chicken, effective_weight, note=(screening or {}).get("visual_weight_note")),
                 oil_status(effective_weight, oil_est), oil_est, screening, classification.get("eligibility")),
             "weight_experimental": weight_info["weight_experimental"],
+            "visibility": AIPredictionService._mask_json(detected_chicken).get("visibility"),
+            "weight_trace": AIPredictionService._weight_trace(
+                detected_chicken, estimated_weight, effective_weight, fat_oil_engine.public_record(fat_record), weight_info,
+                (screening or {}).get("visual_weight_note")),
             **AIPredictionService._validation_fields(detected_chicken),
             "oil_source": "user" if measured_oil is not None else ("ai" if estimated_oil is not None else None),
             "market_target_kg": readiness["market_target_kg"],

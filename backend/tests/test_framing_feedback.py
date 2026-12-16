@@ -51,10 +51,12 @@ def test_two_borders_with_a_big_box_is_too_close_not_cut_off():
 
 
 def test_small_chicken_cut_by_a_border_is_whole_chicken_message():
-    d = one(box(0, 200, 400, 600))
+    d = one(box(0, 0, 400, 600))                                  # a corner: two borders, the clearest case of a cut-off bird
     assert d["validation_status"] == "PARTIALLY_VISIBLE" and d["framing"] == "cut"
-    assert d["message"] == "Keep the whole chicken visible."
-    assert d["upload_message"] == "Upload a photo showing the whole chicken."
+    assert d["message"] == "This chicken is cut off at the edge of the photo. Keep more of it in view."
+    assert d["upload_message"] == "This chicken is cut off at the edge of the photo. Upload a photo with more of it in view."
+    one_edge = one(box(0, 200, 400, 600))                         # one border only: minor contact now proceeds (adaptive visibility)
+    assert one_edge["validation_status"] == "READY" and one_edge["visibility"]["level"] == "SUFFICIENT"
 
 
 def test_guidance_carries_the_specific_problem_not_a_generic_one():
@@ -66,7 +68,7 @@ def test_guidance_carries_the_specific_problem_not_a_generic_one():
 
 
 def test_cut_off_bird_is_explained_before_closer_or_farther():
-    g = guide([box(450, 350, 560, 440), box(0, 200, 400, 600)], mode="multiple")
+    g = guide([box(450, 350, 560, 440), box(0, 0, 400, 600)], mode="multiple")
     assert g["code"] == "PARTIALLY_VISIBLE" and g["framing"] == "cut"
     assert "INSUFFICIENT_FRAMING" in g["details"]
 

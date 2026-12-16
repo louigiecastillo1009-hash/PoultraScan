@@ -29,6 +29,12 @@ export default function ChickenDetails({ chicken, onMeasurementSaved }) {
         <Row label="Weight">
           {f.weight ?? 'Not available'}
           <span className="block text-xs text-muted">{weightNote(chicken)}</span>
+          {chicken.weight_trace?.truncated_before_regression && (
+            <span className="block text-xs text-muted">
+              Estimate before rounding: {Number(chicken.weight_trace.validated_weight_kg).toFixed(2)} kg. Fat and oil use{' '}
+              {Number(chicken.weight_trace.regression_input_kg).toFixed(1)} kg.
+            </span>
+          )}
           {chicken.weight_status?.hints?.[0] && (
             <span className="block text-xs text-muted">
               {chicken.weight_status.hints[0].message} {chicken.weight_status.hints[0].action}
@@ -68,6 +74,14 @@ export default function ChickenDetails({ chicken, onMeasurementSaved }) {
           <Row label="Assessment">
             <span className="text-xs text-warn">
               {chicken.assessment_completeness.action || 'Some measurements could not be completed for this chicken.'}
+            </span>
+          </Row>
+        )}
+        {chicken.visibility?.level === 'SUFFICIENT' && (
+          <Row label="Visibility">
+            <span className="text-xs text-muted">
+              Part of this chicken touches the edge of the photo, so the estimate uses only what is visible and is less certain.
+              Outline measurements are not used for it.
             </span>
           </Row>
         )}

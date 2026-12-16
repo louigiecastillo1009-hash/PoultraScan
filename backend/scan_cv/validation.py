@@ -70,6 +70,48 @@ def display_box(box: dict, others: list[dict], width: int, height: int, pad: flo
     return {k: float(box[k]) for k in ("x1", "y1", "x2", "y2")}
 
 
+FULL, SUFFICIENT, INSUFFICIENT = "FULL", "SUFFICIENT", "INSUFFICIENT"
+
+
+def _edges(box, width, height, mx, my) -> list[str]:
+    return [name for name, hit in (("left", box["x1"] <= mx), ("top", box["y1"] <= my),
+                                   ("right", box["x2"] >= width - mx), ("bottom", box["y2"] >= height - my)) if hit]
+
+
+def visibility_assessment(visible_share: float, edges: list[str], short_side: float, long_side: float,
+                          peer_area: float | None, area: float, params: ScanParams) -> dict:
+    """Is there enough of THIS bird in the photo to assess it approximately? Three levels instead of a yes/no edge test.
+
+      FULL          no edge contact: normal assessment, calibrated geometry allowed.
+      SUFFICIENT    minor edge contact (one edge): the bird still has a body-sized box of its own, is not a sliver along the
+                    border and is not far smaller than its un-clipped neighbours. It proceeds to the approximate visual
+                    estimate; calibrated GEOMETRY is withheld because a clipped box under-measures the body.
+      INSUFFICIENT  the detector's box itself extends well outside the frame, or the bird sits in a corner, is tiny, is a thin
+                    strip, or is much smaller than its neighbours: not enough individual evidence, rescan requested.
+
+    Box-only evidence: a box touching the border says WHERE the bird is, not how much of it is missing, so the missing share is
+    never inferred from position. The vision stage still sees the real pixels (its own visibility ratings and chicken_visible
+    flag can withhold a result later). Thresholds are engineering choices, not validated body-visibility percentages."""
+    ratio = (area / peer_area) if peer_area else None
+    base = {"edges": edges, "geometry_eligible": not edges and visible_share >= params.min_body_visibility,
+            "peer_area_ratio": None if ratio is None else round(ratio, 2), "evidence": "bounding_box_only", "reason": None}
+    if visible_share < params.min_body_visibility:
+        return {**base, "level": INSUFFICIENT, "reason": "BOX_EXCEEDS_FRAME"}      # the detector itself extrapolates outside
+    if not edges:
+        return {**base, "level": FULL}
+    if not params.edge_visibility_enabled:
+        return {**base, "level": INSUFFICIENT, "reason": "EDGE_CONTACT"}            # previous rule, restorable by one setting
+    if len(edges) >= 2:
+        return {**base, "level": INSUFFICIENT, "reason": "EDGE_CORNER"}
+    if short_side < params.edge_min_side_px:
+        return {**base, "level": INSUFFICIENT, "reason": "EDGE_SMALL"}
+    if short_side > 0 and long_side / short_side > params.edge_max_aspect:
+        return {**base, "level": INSUFFICIENT, "reason": "EDGE_SLIVER"}
+    if ratio is not None and ratio < params.edge_min_peer_area_ratio:
+        return {**base, "level": INSUFFICIENT, "reason": "EDGE_SMALLER_THAN_PEERS"}
+    return {**base, "level": SUFFICIENT, "reason": "EDGE_CONTACT_MINOR"}
+
+
 def _framing_status(area_frac, params, short_side=None, group=False):
     """Image-space only (never a physical distance). Returns (status, 'small'|'large'|None).
     Single bird: frame share (unchanged). Group photo: the bird's own original-resolution size decides, because every bird in a
@@ -91,15 +133,18 @@ def validate_detections(boxes: list[dict], width: int, height: int,
     margin_y = params.edge_margin_fraction * height
     px_per_cm = calibration.get("px_per_cm") if calibration.get("available") else None
     out = []
+    # Median area of the neighbours that do NOT touch an edge: the in-scene reference an edge-touching bird is compared with.
+    unclipped = [_clip(b, width, height) for b in boxes if not _edges(b, width, height, margin_x, margin_y)]
+    free = sorted(_area(c) for c in unclipped if min(c["x2"] - c["x1"], c["y2"] - c["y1"]) >= params.min_analysis_side_px)
+    peer_median = ((free[len(free) // 2] if len(free) % 2 else (free[len(free) // 2 - 1] + free[len(free) // 2]) / 2)
+                   if free else None)
     for i, box in enumerate(boxes):
         clipped = _clip(box, width, height)
         full = _area(box)
         visible = _area(clipped) / full if full > 0 else 0.0
         area_frac = _area(clipped) / frame_area if frame_area else 0.0
-        touches_edge = (
-            box["x1"] <= margin_x or box["y1"] <= margin_y
-            or box["x2"] >= width - margin_x or box["y2"] >= height - margin_y
-        )
+        edges = _edges(box, width, height, margin_x, margin_y)
+        touches_edge = bool(edges)
         covered = 0.0
         if full > 0:
             for j, other in enumerate(boxes):
@@ -116,6 +161,9 @@ def validate_detections(boxes: list[dict], width: int, height: int,
                        or (edges_touched >= 2 and area_frac > params.too_close_edge_area_fraction))
 
         short_side = min(clipped["x2"] - clipped["x1"], clipped["y2"] - clipped["y1"])
+        long_side = max(clipped["x2"] - clipped["x1"], clipped["y2"] - clipped["y1"])
+        vis = visibility_assessment(visible, edges, short_side, long_side, peer_median if touches_edge else None,
+                                    _area(clipped), params)
         framing = None
         if box["confidence"] < params.low_confidence_below:
             status = LOW_CONFIDENCE
@@ -124,7 +172,7 @@ def validate_detections(boxes: list[dict], width: int, height: int,
             framing = "small"
         elif fills_frame:
             status, framing = INSUFFICIENT_FRAMING, "large"
-        elif visible < params.min_body_visibility or touches_edge:
+        elif vis["level"] == INSUFFICIENT:
             status, framing = PARTIALLY_VISIBLE, "cut"
         elif covered > params.max_overlap_fraction:
             status = OBSTRUCTED
@@ -154,6 +202,10 @@ def validate_detections(boxes: list[dict], width: int, height: int,
             # Advisory only: the bird holds a small share of the frame but has enough pixels, so it proceeds. Not a rejection.
             "framing_advisory": ("MOVE_CLOSER" if status == READY and group and area_frac < params.min_box_area_fraction else None),
             "short_side_px": round(short_side, 1),
+            # Adaptive visibility: edge contact is evidence, not a verdict. `geometry_eligible` is separate from whether the
+            # bird may be assessed visually (status READY with level SUFFICIENT).
+            "visibility": vis,
+            "visibility_advisory": "EDGE_CONTACT" if status == READY and vis["level"] == SUFFICIENT else None,
             "area_fraction": round(area_frac, 4),
             "body_visibility": round(visible, 3),
             "overlap_fraction": round(covered, 3),
@@ -163,9 +215,11 @@ def validate_detections(boxes: list[dict], width: int, height: int,
             "framing": framing,
             "message": (MESSAGES["TOO_FAR"] if status == INSUFFICIENT_FRAMING and framing == "small"
                         else MESSAGES["TOO_CLOSE"] if status == INSUFFICIENT_FRAMING and framing == "large"
+                        else MESSAGES["EDGE_CUT"] if status == PARTIALLY_VISIBLE and edges and vis["reason"] != "EDGE_CONTACT"
                         else MESSAGES[status]),
             "upload_message": (UPLOAD_MESSAGES["TOO_FAR"] if status == INSUFFICIENT_FRAMING and framing == "small"
                                else UPLOAD_MESSAGES["TOO_CLOSE"] if status == INSUFFICIENT_FRAMING and framing == "large"
+                               else UPLOAD_MESSAGES["EDGE_CUT"] if status == PARTIALLY_VISIBLE and edges and vis["reason"] != "EDGE_CONTACT"
                                else UPLOAD_MESSAGES.get(status, MESSAGES[status])),
         })
     return out

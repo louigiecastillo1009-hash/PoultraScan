@@ -43,8 +43,9 @@ def test_good_box_is_ready():
     assert status([box(300, 200, 700, 600)]) == ["READY"]
 
 
-def test_edge_touching_is_partially_visible():
-    assert status([box(0, 200, 400, 600)]) == ["PARTIALLY_VISIBLE"]
+def test_corner_touching_is_partially_visible_but_one_edge_is_minor_contact():
+    assert status([box(0, 0, 400, 400)]) == ["PARTIALLY_VISIBLE"]             # two borders: cut off
+    assert status([box(0, 200, 400, 600)]) == ["READY"]                       # one border: adaptive visibility (SUFFICIENT)
 
 
 def test_box_extending_past_frame_is_partial():
@@ -70,8 +71,8 @@ def test_overlap_marks_obstructed_and_other_stays_valid_independently():
 
 
 def test_one_bad_chicken_does_not_invalidate_others():
-    s = status([box(100, 100, 400, 400), box(600, 300, 640, 330), box(0, 500, 300, 780)])
-    assert s == ["READY", "COUNT_ONLY", "PARTIALLY_VISIBLE"]
+    s = status([box(100, 100, 400, 400), box(600, 300, 640, 330), box(0, 400, 300, 800)])
+    assert s == ["READY", "COUNT_ONLY", "PARTIALLY_VISIBLE"]                  # the third sits in a corner
 
 
 def test_too_close_far_only_when_calibrated_window_is_configured():

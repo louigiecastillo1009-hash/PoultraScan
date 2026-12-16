@@ -160,10 +160,12 @@ test('a single well framed chicken is ready', () => {
   assert.equal(ev(tracks([boxAt(0.5, 0.5, 0.3, 0.7)])).message, 'Ready to scan');
 });
 
-test('too small -> move closer; too large -> move back; cut off at the edge -> move back', () => {
+test('too small -> move closer; too large -> move back; a bird at the edge is advisory only (capture still allowed)', () => {
   assert.equal(ev(tracks([boxAt(0.5, 0.5, 0.06, 0.15)])).message, 'Move a little closer');
   assert.equal(ev(tracks([boxAt(0.5, 0.5, 0.5, 0.97)])).code, 'MOVE_BACK');
-  assert.equal(ev(tracks([boxAt(0.05, 0.5, 0.2, 0.5)])).code, 'MOVE_BACK');
+  const edge = ev(tracks([boxAt(0.05, 0.5, 0.2, 0.5)]));
+  assert.equal(edge.code, 'KEEP_VISIBLE');
+  assert.equal(edge.ready, true);                      // the backend judges how much of the bird is visible, not the live camera
 });
 
 test('size bands follow the group size (proxy for the proposed 1 m / 1.5 m / 2 m targets, not a distance)', () => {
@@ -294,12 +296,12 @@ test('one cut-off box among several is a problem of that box, not of the whole s
   assert.deepEqual(g.boxProblems, { 4: 'cut' });       // ...and only that box carries a warning
 });
 
-test('when most boxes are cut off the whole frame is told once to move back', () => {
+test('when most boxes touch the edge the frame is only advised to keep them in view (capture is not blocked)', () => {
   const t = tracks([boxAt(0.05, 0.5, 0.2, 0.5), boxAt(0.5, 0.5, 0.2, 0.5), boxAt(0.95, 0.5, 0.2, 0.5)].map((b, i) => (i === 1 ? b : b)));
   t.push(...tracks([boxAt(0.5, 0.97, 0.2, 0.2)]).map((x) => ({ ...x, label: 4 })));
   const g = ev(t);
-  assert.equal(g.code, 'MOVE_BACK');
-  assert.equal(g.ready, false);
+  assert.equal(g.code, 'KEEP_VISIBLE');
+  assert.equal(g.ready, true);
 });
 
 test('overlapping neighbours in a huddle are advisory, not a refusal', () => {

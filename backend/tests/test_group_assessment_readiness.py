@@ -37,8 +37,8 @@ def test_a_bird_with_few_pixels_is_still_too_far_whatever_the_frame_size():
 
 
 def test_the_pixel_waiver_only_applies_to_the_small_rule_never_to_cut_off_or_overlap():
-    d = validate_detections([{"x1": 0.0, "y1": 100.0, "x2": 420.0, "y2": 480.0, "confidence": 0.9}], 4000, 3000, {"available": False}, P)[0]
-    assert d["validation_status"] == "PARTIALLY_VISIBLE"                       # touches the border: still cut off
+    d = validate_detections([{"x1": 0.0, "y1": 0.0, "x2": 420.0, "y2": 480.0, "confidence": 0.9}], 4000, 3000, {"available": False}, P)[0]
+    assert d["validation_status"] == "PARTIALLY_VISIBLE"                       # touches two borders (a corner): still cut off
 
 
 def test_the_waiver_is_a_configurable_parameter():

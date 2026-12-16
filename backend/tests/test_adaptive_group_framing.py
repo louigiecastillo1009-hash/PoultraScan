@@ -51,7 +51,7 @@ def test_below_the_count_only_floor_a_bird_is_counted_but_never_assessed():
 def test_overlap_cut_off_and_low_confidence_safeguards_are_unchanged_in_groups():
     ds = validate_detections([box(200, 200, 300, 300), box(220, 220, 300, 300)], 1536, 2048, NOCAL, P, group=True)
     assert all(d["validation_status"] == OBSTRUCTED for d in ds)                                  # heavy overlap
-    edge = validate_detections([box(0, 500, 300, 300)], 1536, 2048, NOCAL, P, group=True)[0]
+    edge = validate_detections([box(0, 0, 300, 300)], 1536, 2048, NOCAL, P, group=True)[0]      # a corner: two borders
     assert edge["validation_status"] == PARTIALLY_VISIBLE
     weak = validate_detections([box(500, 500, 300, 300, conf=0.2)], 1536, 2048, NOCAL, P, group=True)[0]
     assert weak["validation_status"] == "LOW_CONFIDENCE"

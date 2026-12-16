@@ -68,6 +68,9 @@ def guidance(mode: str, quality: dict, detections: list[dict], calibration: dict
         result["note"] = "Place the measurement marker beside the chicken for a measured weight."
     if any(d.get("framing_advisory") for d in detections):   # advisory only: these birds proceed
         result["advisory"] = "Move slightly closer for a clearer estimate."
+    if any(d.get("visibility_advisory") for d in detections):
+        # Advisory only: a bird touching the edge still gets an approximate estimate; the tip says how to improve it.
+        result["visibility_advisory"] = "Part of a chicken touches the edge of the photo. Keep it fully in view for a better estimate."
     return result
 
 
@@ -253,14 +256,23 @@ def analyze(image_bytes: bytes, mode: str, params: ScanParams | None = None,
             d["weight_eligibility"] = "INELIGIBLE"
             continue
         feats = extract_features(d, calibration)
+        # Geometry eligibility is separate from visual eligibility. A bird that touches the frame edge may still be assessed
+        # visually, but its box under-measures the body, so no calibrated centimetres or calibrated weight come from it.
+        clipped_geometry = d["valid"] and not (d.get("visibility") or {}).get("geometry_eligible", True)
+        if clipped_geometry:
+            feats.update(body_length_cm=None, body_width_cm=None, body_area_cm2=None, scale_method=None)
         d["features"] = feats
-        if d["valid"]:
+        if clipped_geometry:
+            weight = {"weight_kg": None, "method": "unavailable", "model_version": None, "reason": "EDGE_CLIPPED_GEOMETRY"}
+        elif d["valid"]:
             weight = predict_weight(feats)
         else:
             weight = {"weight_kg": None, "method": "unavailable", "model_version": None, "reason": "NOT_VALID"}
         d["weight"] = weight
         if not d["valid"]:
             d["weight_eligibility"] = "INELIGIBLE"
+        elif clipped_geometry:
+            d["weight_eligibility"] = "GEOMETRY_EDGE_CLIPPED"       # visual estimate allowed, calibrated geometry is not
         elif weight["weight_kg"] is not None:
             d["weight_eligibility"] = "ELIGIBLE"
         elif not calibration.get("available"):

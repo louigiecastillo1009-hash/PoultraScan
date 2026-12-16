@@ -90,7 +90,16 @@ class ScanParams:
     # Chicken fills the picture => "too close" (checked before "cut off"). EXPERIMENTAL; tune on farm photos.
     too_close_area_fraction: float = 0.60        # box covers more than this share of the frame
     too_close_edge_area_fraction: float = 0.40   # ...or more than this while reaching two borders
-    edge_margin_fraction: float = 0.01   # box touching the frame edge => partially visible
+    edge_margin_fraction: float = 0.01   # a box this close to a frame edge has EDGE CONTACT (evidence, not an automatic rejection)
+    # Adaptive visibility (see validation.visibility_assessment). Edge contact alone no longer rejects a bird: a bird that
+    # touches ONE edge keeps usable body evidence when its own box is large enough, is not a thin sliver along the border and
+    # (in a group) is not far smaller than its un-clipped neighbours. These numbers are engineering choices for deciding
+    # whether a bird is worth ASSESSING approximately; none is validated as a body-visibility percentage and none is used as a
+    # physical measurement. SCAN_EDGE_VISIBILITY_ENABLED=false restores the previous "any edge contact = cut off" rule.
+    edge_visibility_enabled: bool = True
+    edge_min_side_px: float = 160.0       # an edge-touching box must still hold this many ORIGINAL pixels on its short side
+    edge_max_aspect: float = 2.5          # long/short side above this along a border looks like a sliver of a bird, not a body
+    edge_min_peer_area_ratio: float = 0.40  # group: box area vs the median of neighbours that do NOT touch an edge
     min_body_visibility: float = 0.80     # visible fraction of the box inside the frame
     max_overlap_iou: float = 0.30         # box overlap above this => obstructed
     max_overlap_fraction: float = 0.35    # share of a box covered by another bird

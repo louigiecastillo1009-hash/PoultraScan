@@ -276,8 +276,12 @@ class DetectionService:
                 detected_chicken.calibrated_weight_kg = weight["weight_kg"]
                 detected_chicken.weight_method = weight["method"] if has_weight else None
                 detected_chicken.weight_model_version = weight["model_version"] if has_weight else None
-                if check.get("segmentation"):
-                    stored = dict(check["segmentation"])
+                vis = check.get("visibility")
+                if check.get("segmentation") or (vis and vis.get("edges")):
+                    stored = dict(check.get("segmentation") or {})
+                    if vis and vis.get("edges"):
+                        # Edge-contact evidence for the assessment notes and the result card. Box-only; no pixels.
+                        stored["visibility"] = {k: vis.get(k) for k in ("level", "edges", "reason", "geometry_eligible", "peer_area_ratio")}
                     # Optional evidence (geometry / relative depth / landmarks) rides along with the mask JSON:
                     # no schema change, and readers that only know the mask keys are unaffected.
                     for extra in ("geometry", "depth", "landmarks"):
@@ -304,6 +308,7 @@ class DetectionService:
                 # needs no knowledge of file resizing or EXIF rotation.
                 "box_norm": check.get("box_norm") if check else None,
                 "mask": mask_summary(check.get("segmentation")) if check else None,
+                "visibility": check.get("visibility") if check else None,
             })
 
         db.commit()

@@ -81,7 +81,8 @@ export function evaluate({ confirmed, frame, metrics = {}, maxGroup = MAX_GROUP,
   const typical = median(longSides);
   const band = sizeBandFor(Math.min(count, maxGroup), quality);
 
-  if (cut / count >= quality.problemShareBlock) return result('MOVE_BACK', { ...extra, typical });
+  // Edge contact is ADVISORY here (KEEP_VISIBLE still allows capture): a box touching the border says where the bird is,
+  // not how much of it is missing, and the backend decides with its own evidence. Only distance blocks capture.
   if (typical < band.min) return result('MOVE_CLOSER', { ...extra, typical });
   if (typical > band.max) return result('MOVE_BACK', { ...extra, typical });
   if (crowded / count >= quality.problemShareBlock) return result('KEEP_SEPARATED', extra);
